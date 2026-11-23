@@ -65,7 +65,7 @@ const SECTIONS: { id: string; title: string; body: string[] }[] = [
 export const Route = createFileRoute("/help")({
   component: HelpPage,
   head: () => ({
-    meta: [{ title: "Help · Touchline Awards" }],
+    meta: [{ title: "Help · TouchAwards" }],
   }),
 });
 
@@ -77,7 +77,7 @@ function HelpPage() {
       <p className="mt-4 text-ink-soft">
         If the answer is not here, WhatsApp is the channel we actually watch. {BRAND.hours}.
       </p>
-      <a href={waLink("Hello Touchline Awards, I have a question about an order.")} className="mt-4 inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream">
+      <a href={waLink("Hello TouchAwards, I have a question about an order.")} className="mt-4 inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream">
         WhatsApp the desk
       </a>
       <div className="mt-10 grid gap-3">

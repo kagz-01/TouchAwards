@@ -1,4 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Check, Search, SlidersHorizontal, X } from "lucide-react";
+import { useState } from "react";
 import { ProductCard } from "@/components/product-card";
 import {
   BUDGETS,
@@ -35,7 +37,7 @@ export const Route = createFileRoute("/shop/")({
     return out;
   },
   component: ShopPage,
-  head: () => ({ meta: [{ title: "Shop awards · Touchline Awards" }] }),
+  head: () => ({ meta: [{ title: "Shop awards · TouchAwards" }] }),
 });
 
 function ShopPage() {
@@ -43,108 +45,259 @@ function ShopPage() {
   const navigate = useNavigate({ from: "/shop/" });
   const list = sortProducts(filterProducts(search), search.sort);
   const occasion = OCCASIONS.find((item) => item.id === search.occasion);
+  const [query, setQuery] = useState(search.q ?? "");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterMode, setFilterMode] = useState<"all" | "occasion" | "type" | "material" | "budget">("all");
+  const [quickFilterOpen, setQuickFilterOpen] = useState(false);
+  const [draft, setDraft] = useState<ShopQuery>(search);
 
   function patch(next: Partial<ShopQuery>) {
     void navigate({ search: (prev) => ({ ...prev, ...next }) });
   }
 
+  function clear() {
+    setQuery("");
+    setDraft({});
+    void navigate({ search: {} });
+  }
+
+  function openFilters(mode: "all" | "occasion" | "type" | "material" | "budget" = "all") {
+    setDraft(search);
+    setFilterMode(mode);
+    if (mode === "all") {
+      setQuickFilterOpen(false);
+      setFilterOpen(true);
+    } else {
+      setFilterOpen(false);
+      setQuickFilterOpen(true);
+    }
+  }
+
+  function applyFilters() {
+    void navigate({ search: draft });
+    setFilterOpen(false);
+  }
+
+  const active = [
+    search.q ? { key: "q", label: `“${search.q}”` } : null,
+    occasion ? { key: "occasion", label: occasion.short } : null,
+    search.sub ? {
+      key: "sub",
+      label: occasion?.subs.find((item) => item.id === search.sub)?.label ?? search.sub,
+    } : null,
+    search.type ? {
+      key: "type",
+      label: TYPES.find((item) => item.id === search.type)?.label ?? search.type,
+    } : null,
+    search.material ? {
+      key: "material",
+      label: MATERIALS.find((item) => item.id === search.material)?.label ?? search.material,
+    } : null,
+    search.budget ? {
+      key: "budget",
+      label: BUDGETS.find((item) => item.id === search.budget)?.label ?? search.budget,
+    } : null,
+    search.qty ? {
+      key: "qty",
+      label: QTY_BANDS.find((item) => item.id === search.qty)?.label ?? search.qty,
+    } : null,
+    search.ready === "1" ? { key: "ready", label: "Ready from a blank" } : null,
+    search.kenyan === "1" ? { key: "kenyan", label: "Kenyan" } : null,
+    search.bulk === "1" ? { key: "bulk", label: "Bulk saving" } : null,
+  ].filter((item): item is { key: keyof ShopQuery; label: string } => item !== null);
+
+  function removeFilter(key: keyof ShopQuery) {
+    patch({
+      [key]: "",
+      ...(key === "occasion" ? { sub: "" } : {}),
+    } as Partial<ShopQuery>);
+  }
+
+  const draftList = sortProducts(filterProducts(draft), draft.sort);
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <p className="text-xs tracking-widest text-brass uppercase">The house catalogue</p>
-      <h1 className="mt-2 font-display text-4xl">
-        {occasion ? occasion.title : search.q ? `Results for “${search.q}”` : "All awards"}
+      <p className="text-xs font-medium tracking-widest text-brass uppercase">The house catalogue</p>
+      <h1 className="mt-2 font-display text-4xl sm:text-5xl">
+        {occasion ? occasion.title : search.q ? `Results for “${search.q}”` : "Find the right award"}
       </h1>
-      <p className="mt-2 max-w-2xl text-ink-soft">
-        {list.length} pieces
-        {search.qty ? ` · prices shown for ${QTY_BANDS.find((b) => b.id === search.qty)?.label.toLowerCase() ?? "your quantity"}` : ""}.
-        Every one can be engraved. Bulk prices appear on the piece.
-      </p>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[15rem_1fr]">
-        <aside className="grid content-start gap-4">
-          <FilterSelect
-            label="Occasion"
-            value={search.occasion ?? ""}
-            onChange={(occasion) => patch({ occasion, sub: "" })}
-            options={OCCASIONS.map((item) => ({ id: item.id, label: item.short }))}
+      <form
+        className="mt-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          patch({ q: query.trim() });
+        }}
+      >
+        <label className="relative block">
+          <span className="sr-only">Search awards</span>
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-stone" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search by award, occasion, material or name"
+            className="min-h-14 w-full border border-line bg-cream py-3 pr-24 pl-12 text-base outline-none focus:border-brass"
           />
-          {occasion ? (
-            <FilterSelect
-              label="Within that"
-              value={search.sub ?? ""}
-              onChange={(sub) => patch({ sub })}
-              options={occasion.subs}
-            />
-          ) : null}
-          <FilterSelect
-            label="Type"
-            value={search.type ?? ""}
-            onChange={(type) => patch({ type })}
-            options={TYPES}
-          />
-          <FilterSelect
-            label="Material"
-            value={search.material ?? ""}
-            onChange={(material) => patch({ material })}
-            options={MATERIALS}
-          />
-          <FilterSelect
-            label="Budget each"
-            value={search.budget ?? ""}
-            onChange={(budget) => patch({ budget })}
-            options={BUDGETS.map((item) => ({ id: item.id, label: item.label }))}
-          />
-          <FilterSelect
-            label="Quantity"
-            value={search.qty ?? ""}
-            onChange={(qty) => patch({ qty })}
-            options={QTY_BANDS.map((item) => ({ id: item.id, label: item.label }))}
-          />
-          <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={search.ready === "1"}
-              onChange={(e) => patch({ ready: e.target.checked ? "1" : "" })}
-            />
-            Ready from a blank
-          </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={search.kenyan === "1"}
-              onChange={(e) => patch({ kenyan: e.target.checked ? "1" : "" })}
-            />
-            Kenyan in spirit
-          </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={search.bulk === "1"}
-              onChange={(e) => patch({ bulk: e.target.checked ? "1" : "" })}
-            />
-            Strong bulk saving
-          </label>
-          <button type="button" className="text-left text-sm text-stone underline" onClick={() => void navigate({ search: {} })}>
-            Clear filters
+          <button
+            type="submit"
+            className="absolute top-1/2 right-2 min-h-11 -translate-y-1/2 bg-ink px-4 text-sm text-cream"
+          >
+            Search
           </button>
-        </aside>
+        </label>
+      </form>
 
-        <div>
-          <div className="mb-4 flex items-center justify-end">
-            <label className="text-sm text-stone">
-              Sort{" "}
-              <select
-                value={search.sort ?? "best"}
-                onChange={(e) => patch({ sort: e.target.value })}
-                className="ml-2 min-h-11 border border-line bg-cream px-2"
+      <div className="relative mt-5">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <FilterChip
+          label={occasion ? occasion.short : "Occasion"}
+          active={Boolean(search.occasion)}
+          onClick={() => openFilters("occasion")}
+        />
+        <FilterChip
+          label={search.type ? TYPES.find((item) => item.id === search.type)?.label ?? "Type" : "Award type"}
+          active={Boolean(search.type)}
+          onClick={() => openFilters("type")}
+        />
+        <FilterChip
+          label={search.material ? MATERIALS.find((item) => item.id === search.material)?.label ?? "Material" : "Material"}
+          active={Boolean(search.material)}
+          onClick={() => openFilters("material")}
+        />
+        <FilterChip
+          label={search.budget ? "Budget set" : "Budget"}
+          active={Boolean(search.budget)}
+          onClick={() => openFilters("budget")}
+        />
+        <button
+          type="button"
+          onClick={() => openFilters("all")}
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 border border-line bg-cream px-4 text-sm"
+        >
+          <SlidersHorizontal className="size-4" />
+          Filters
+          {active.length > 0 ? (
+            <span className="grid size-5 place-items-center bg-brass text-xs text-cream">{active.length}</span>
+          ) : null}
+        </button>
+      </div>
+
+      {quickFilterOpen ? (
+        <div className="absolute top-full left-0 z-30 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-80">
+          <div className="overflow-hidden rounded-2xl border border-line bg-cream shadow-[var(--shadow-border-hover)]">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+              <p className="font-display text-lg">
+                {filterMode === "occasion"
+                  ? "Choose occasion"
+                  : filterMode === "type"
+                    ? "Choose award type"
+                    : filterMode === "material"
+                      ? "Choose material"
+                      : "Choose budget"}
+              </p>
+              <button
+                type="button"
+                onClick={() => setQuickFilterOpen(false)}
+                className="grid size-10 place-items-center"
+                aria-label="Close filter options"
               >
-                <option value="best">Proven first</option>
-                <option value="price-asc">Price, low</option>
-                <option value="price-desc">Price, high</option>
-                <option value="fast">Fastest</option>
-              </select>
-            </label>
+                <X className="size-4" />
+              </button>
+            </div>
+            <div className="max-h-80 overflow-y-auto p-2">
+              {filterMode === "occasion"
+                ? [
+                    { id: "", label: "Any occasion" },
+                    ...OCCASIONS.map((item) => ({ id: item.id, label: item.title })),
+                  ].map((item) => (
+                    <QuickOption
+                      key={item.id || "any"}
+                      label={item.label}
+                      selected={(search.occasion ?? "") === item.id}
+                      onClick={() => {
+                        patch({ occasion: item.id, sub: "" });
+                        setQuickFilterOpen(false);
+                      }}
+                    />
+                  ))
+                : filterMode === "type"
+                  ? [{ id: "", label: "Any award type" }, ...TYPES].map((item) => (
+                      <QuickOption
+                        key={item.id || "any"}
+                        label={item.label}
+                        selected={(search.type ?? "") === item.id}
+                        onClick={() => {
+                          patch({ type: item.id });
+                          setQuickFilterOpen(false);
+                        }}
+                      />
+                    ))
+                  : filterMode === "material"
+                    ? [{ id: "", label: "Any material" }, ...MATERIALS].map((item) => (
+                        <QuickOption
+                          key={item.id || "any"}
+                          label={item.label}
+                          selected={(search.material ?? "") === item.id}
+                          onClick={() => {
+                            patch({ material: item.id });
+                            setQuickFilterOpen(false);
+                          }}
+                        />
+                      ))
+                    : [{ id: "", label: "Any budget" }, ...BUDGETS].map((item) => (
+                        <QuickOption
+                          key={item.id || "any"}
+                          label={item.label}
+                          selected={(search.budget ?? "") === item.id}
+                          onClick={() => {
+                            patch({ budget: item.id });
+                            setQuickFilterOpen(false);
+                          }}
+                        />
+                      ))}
+            </div>
           </div>
+        </div>
+      ) : null}
+      </div>
+
+      {active.length > 0 ? (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {active.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => removeFilter(item.key)}
+              className="inline-flex min-h-10 items-center gap-2 border border-brass/50 bg-cream px-3 text-sm"
+              aria-label={`Remove ${item.label} filter`}
+            >
+              {item.label}
+              <X className="size-3.5" />
+            </button>
+          ))}
+          <button type="button" onClick={clear} className="min-h-10 px-2 text-sm text-ink-soft underline underline-offset-4">
+            Clear all
+          </button>
+        </div>
+      ) : null}
+
+      <div className="mt-8">
+        <div className="mb-5 flex items-center justify-between gap-4">
+          <p className="text-sm text-ink-soft">{list.length} {list.length === 1 ? "piece" : "pieces"}</p>
+          <label className="text-sm text-stone">
+            <span className="mr-2 hidden sm:inline">Sort</span>
+            <select
+              value={search.sort ?? "best"}
+              onChange={(event) => patch({ sort: event.target.value })}
+              className="min-h-11 border border-line bg-cream px-3"
+            >
+              <option value="best">Proven first</option>
+              <option value="price-asc">Price, low</option>
+              <option value="price-desc">Price, high</option>
+              <option value="fast">Fastest</option>
+            </select>
+          </label>
+        </div>
           {list.length === 0 ? (
             <div className="border border-line bg-cream p-8">
               <h2 className="font-display text-2xl">Nothing sits in that box.</h2>
@@ -157,15 +310,245 @@ function ShopPage() {
               </Link>
             </div>
           ) : (
-            <div className="grid gap-x-4 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {list.map((product) => (
                 <ProductCard key={product.slug} product={product} />
               ))}
             </div>
           )}
-        </div>
       </div>
+
+      {filterOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-end bg-ink/40 sm:items-stretch"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filter awards"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setFilterOpen(false);
+          }}
+        >
+          <div className="max-h-[92svh] w-full overflow-y-auto border-t border-line bg-cream sm:max-h-none sm:max-w-md sm:border-t-0 sm:border-l">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-cream px-4 py-3 sm:px-6">
+              <h2 className="font-display text-2xl">
+                {filterMode === "occasion"
+                  ? "Choose an occasion"
+                  : filterMode === "type"
+                    ? "Choose award type"
+                    : filterMode === "material"
+                      ? "Choose material"
+                      : filterMode === "budget"
+                        ? "Choose budget"
+                        : "Filter awards"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setFilterOpen(false)}
+                className="grid size-11 place-items-center border border-line"
+                aria-label="Close filters"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+
+            {filterMode !== "all" ? (
+              <div className="grid gap-2 px-4 py-5 sm:px-6">
+                {filterMode === "occasion"
+                  ? [
+                      { id: "", label: "Any occasion", count: undefined },
+                      ...OCCASIONS.map((item) => ({
+                        id: item.id,
+                        label: item.title,
+                        count: filterProducts({ ...search, occasion: item.id }).length,
+                      })),
+                    ].map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => {
+                          patch({ occasion: item.id, sub: "" });
+                          setFilterOpen(false);
+                        }}
+                        className={
+                          (search.occasion ?? "") === item.id
+                            ? "flex min-h-14 items-center justify-between border border-ink bg-ink px-4 text-left text-sm text-cream"
+                            : "flex min-h-14 items-center justify-between border border-line bg-cream px-4 text-left text-sm"
+                        }
+                      >
+                        <span>{item.label}</span>
+                        {item.count !== undefined ? <span className="text-xs opacity-75">{item.count}</span> : null}
+                      </button>
+                    ))
+                  : filterMode === "type"
+                    ? [
+                        { id: "", label: "Any award type" },
+                        ...TYPES,
+                      ].map((item) => (
+                        <button
+                          key={item.id || "any"}
+                          type="button"
+                          onClick={() => {
+                            patch({ type: item.id });
+                            setFilterOpen(false);
+                          }}
+                          className={
+                            (search.type ?? "") === item.id
+                              ? "flex min-h-14 items-center border border-ink bg-ink px-4 text-left text-sm text-cream"
+                              : "flex min-h-14 items-center border border-line bg-cream px-4 text-left text-sm"
+                          }
+                        >
+                          {item.label}
+                        </button>
+                      ))
+                    : filterMode === "material"
+                      ? [
+                          { id: "", label: "Any material" },
+                          ...MATERIALS,
+                        ].map((item) => (
+                          <button
+                            key={item.id || "any"}
+                            type="button"
+                            onClick={() => {
+                              patch({ material: item.id });
+                              setFilterOpen(false);
+                            }}
+                            className={
+                              (search.material ?? "") === item.id
+                                ? "flex min-h-14 items-center border border-ink bg-ink px-4 text-left text-sm text-cream"
+                                : "flex min-h-14 items-center border border-line bg-cream px-4 text-left text-sm"
+                            }
+                          >
+                            {item.label}
+                          </button>
+                        ))
+                      : [
+                          { id: "", label: "Any budget" },
+                          ...BUDGETS.map((item) => ({ id: item.id, label: item.label })),
+                        ].map((item) => (
+                          <button
+                            key={item.id || "any"}
+                            type="button"
+                            onClick={() => {
+                              patch({ budget: item.id });
+                              setFilterOpen(false);
+                            }}
+                            className={
+                              (search.budget ?? "") === item.id
+                                ? "flex min-h-14 items-center border border-ink bg-ink px-4 text-left text-sm text-cream"
+                                : "flex min-h-14 items-center border border-line bg-cream px-4 text-left text-sm"
+                            }
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-5 px-4 py-5 sm:px-6">
+                  <FilterSelect
+                    label="Occasion"
+                    value={draft.occasion ?? ""}
+                    onChange={(occasion) => setDraft((prev) => ({ ...prev, occasion, sub: "" }))}
+                    options={OCCASIONS.map((item) => ({ id: item.id, label: item.short }))}
+                  />
+                  {draft.occasion ? (
+                    <FilterSelect
+                      label="Within that occasion"
+                      value={draft.sub ?? ""}
+                      onChange={(sub) => setDraft((prev) => ({ ...prev, sub }))}
+                      options={OCCASIONS.find((item) => item.id === draft.occasion)?.subs ?? []}
+                    />
+                  ) : null}
+                  <FilterSelect label="Award type" value={draft.type ?? ""} onChange={(type) => setDraft((prev) => ({ ...prev, type }))} options={TYPES} />
+                  <FilterSelect label="Material" value={draft.material ?? ""} onChange={(material) => setDraft((prev) => ({ ...prev, material }))} options={MATERIALS} />
+                  <FilterSelect label="Budget each" value={draft.budget ?? ""} onChange={(budget) => setDraft((prev) => ({ ...prev, budget }))} options={BUDGETS.map((item) => ({ id: item.id, label: item.label }))} />
+                  <FilterSelect label="Quantity" value={draft.qty ?? ""} onChange={(qty) => setDraft((prev) => ({ ...prev, qty }))} options={QTY_BANDS.map((item) => ({ id: item.id, label: item.label }))} />
+                  <div className="grid gap-2 border-t border-line pt-5">
+                    {[
+                      ["ready", "Ready from a blank"],
+                      ["kenyan", "Kenyan in spirit"],
+                      ["bulk", "Strong bulk saving"],
+                    ].map(([key, label]) => (
+                      <label key={key} className="flex min-h-11 items-center gap-3 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={draft[key as keyof ShopQuery] === "1"}
+                          onChange={(event) =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              [key]: event.target.checked ? "1" : "",
+                            }))
+                          }
+                          className="size-5 accent-[var(--color-brass)]"
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="sticky bottom-0 grid grid-cols-[auto_1fr] gap-3 border-t border-line bg-cream p-4 sm:px-6">
+                  <button type="button" onClick={() => setDraft({ q: draft.q, sort: draft.sort })} className="min-h-12 border border-line px-4 text-sm">
+                    Reset
+                  </button>
+                  <button type="button" onClick={applyFilters} className="min-h-12 bg-ink px-4 text-sm text-cream">
+                    Show {draftList.length} {draftList.length === 1 ? "piece" : "pieces"}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+function QuickOption({
+  label,
+  selected,
+  onClick,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={
+        selected
+          ? "flex min-h-12 w-full items-center justify-between rounded-xl bg-ink px-3 text-left text-sm text-cream"
+          : "flex min-h-12 w-full items-center justify-between rounded-xl px-3 text-left text-sm hover:bg-paper"
+      }
+    >
+      <span>{label}</span>
+      {selected ? <Check className="size-4" /> : null}
+    </button>
+  );
+}
+
+function FilterChip({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={
+        active
+          ? "inline-flex min-h-11 shrink-0 items-center border border-ink bg-ink px-4 text-sm text-cream"
+          : "inline-flex min-h-11 shrink-0 items-center border border-line bg-cream px-4 text-sm"
+      }
+    >
+      {label}
+    </button>
   );
 }
 

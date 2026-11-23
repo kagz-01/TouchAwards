@@ -4,7 +4,7 @@ const PAGES: Record<string, { title: string; paras: string[] }> = {
   terms: {
     title: "Terms of sale",
     paras: [
-      "This is a working draft for Touchline Branding Limited, trading here as Touchline Awards. It is not the binding version until our lawyer has reviewed it. Do not treat it as legal advice.",
+      "This is a working draft for Touchline Branding Limited, trading here as TouchAwards. It is not the binding version until our lawyer has reviewed it. Do not treat it as legal advice.",
       "An order is an offer to buy the pieces described, with the engraving in the proof you approve. We may decline an order we cannot make by the date, or that we cannot engrave cleanly.",
       "The price is the price shown at checkout, in Kenya shillings, at the quantity you ordered. Codes EARLY10 and WELCOME5 reduce the goods total by the rate stated on the help page. One code at a time.",
       "Orders of KSh 50,000 and above require a 50% deposit before engraving. The balance is due before dispatch. We do not offer credit terms on this site.",
@@ -38,7 +38,7 @@ const PAGES: Record<string, { title: string; paras: string[] }> = {
 export const Route = createFileRoute("/legal/$page")({
   component: LegalPage,
   head: ({ params }) => ({
-    meta: [{ title: `${PAGES[params.page]?.title ?? "Legal"} · Touchline Awards` }],
+    meta: [{ title: `${PAGES[params.page]?.title ?? "Legal"} · TouchAwards` }],
   }),
 });
 

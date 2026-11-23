@@ -9,7 +9,7 @@ import { formatDay, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/checkout")({
   component: CheckoutPage,
-  head: () => ({ meta: [{ title: "Checkout · Touchline Awards" }] }),
+  head: () => ({ meta: [{ title: "Checkout · TouchAwards" }] }),
 });
 
 function CheckoutPage() {

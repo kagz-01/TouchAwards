@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Copy, Minus, Plus, ShieldCheck, Trash2, Truck, MessageCircle, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { EngraveFields } from "@/components/engrave";
@@ -12,7 +13,7 @@ import { formatDay, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/cart")({
   component: CartPage,
-  head: () => ({ meta: [{ title: "Cart · Touchline Awards" }] }),
+  head: () => ({ meta: [{ title: "Cart · TouchAwards" }] }),
 });
 
 function cartText(lines: CartLine[], code: string) {
@@ -30,7 +31,7 @@ function cartText(lines: CartLine[], code: string) {
         .join("\n");
     })
     .join("\n\n");
-  return `Touchline Awards cart\n${body}\n\nTotal ${kes(priced.total)}${code ? `\nCode ${code}` : ""}`;
+  return `TouchAwards cart\n${body}\n\nTotal ${kes(priced.total)}${code ? `\nCode ${code}` : ""}`;
 }
 
 function CartPage() {
@@ -39,6 +40,7 @@ function CartPage() {
   const draft = useShop((s) => s.draft);
   const updateLine = useShop((s) => s.updateLine);
   const removeLine = useShop((s) => s.removeLine);
+  const restoreLine = useShop((s) => s.restoreLine);
   const setDraft = useShop((s) => s.setDraft);
   const navigate = useNavigate();
   const priced = priceCart(lines, draft.code);
@@ -47,117 +49,207 @@ function CartPage() {
   const rateKnown = CODES[draft.code.trim().toUpperCase()] != null;
 
   if (!ready) {
-    return <p className="mx-auto max-w-3xl px-4 py-16 text-sm text-stone">Opening your cart…</p>;
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <p className="text-sm text-stone">Opening your cart…</p>
+      </div>
+    );
   }
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.3fr_0.7fr]">
-      <div>
-        <h1 className="font-display text-4xl">Cart</h1>
-        {lines.length === 0 ? (
-          <div className="mt-6">
-            <p className="text-ink-soft">Nothing waiting for a proof.</p>
-            <Link to="/shop" className="mt-4 inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream">
-              Shop awards
-            </Link>
+    <div className="mx-auto max-w-6xl px-4 py-8 pb-28 sm:px-6 lg:py-10 lg:pb-10">
+      <nav aria-label="Checkout progress" className="mb-7 flex items-center gap-2 text-xs">
+        <span className="font-medium text-ink">Cart</span>
+        <span className="h-px w-8 bg-line" />
+        <span className="text-stone">Proof</span>
+        <span className="h-px w-8 bg-line" />
+        <span className="text-stone">Checkout</span>
+      </nav>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_22rem] lg:items-start">
+        <section>
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium tracking-widest text-brass uppercase">Your selection</p>
+              <h1 className="mt-1 font-display text-4xl sm:text-5xl">Review your cart</h1>
+            </div>
+            {lines.length > 0 ? (
+              <p className="hidden text-sm text-ink-soft sm:block">{lines.length} {lines.length === 1 ? "item" : "items"}</p>
+            ) : null}
           </div>
-        ) : (
-          <ul className="mt-6 grid gap-6">
-            {lines.map((line) => (
-              <CartRow key={line.id} line={line} onChange={updateLine} onRemove={removeLine} />
-            ))}
-          </ul>
-        )}
+
+          {lines.length === 0 ? (
+            <div className="grid min-h-80 place-items-center rounded-2xl border border-line/70 bg-cream px-6 text-center shadow-[var(--shadow-border)]">
+              <div className="max-w-sm">
+                <div className="mx-auto grid size-14 place-items-center rounded-full border border-line bg-paper text-ink">
+                  <ShieldCheck className="size-6" />
+                </div>
+                <h2 className="mt-4 font-display text-2xl">Nothing is waiting for a proof.</h2>
+                <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                  Browse the catalogue, add a piece, then review names and wording here.
+                </p>
+                <Link to="/shop" className="mt-5 inline-flex min-h-12 items-center justify-center rounded-lg bg-ink px-5 text-sm text-cream">
+                  Shop awards
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <ul className="grid gap-4">
+              {lines.map((line) => (
+                <CartRow
+                  key={line.id}
+                  line={line}
+                  onChange={updateLine}
+                  onRemove={(id) => {
+                    removeLine(id);
+                    toast("Item removed", {
+                      action: {
+                        label: "Undo",
+                        onClick: () => restoreLine(line),
+                      },
+                    });
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {lines.length > 0 ? (
+          <aside className="h-fit rounded-2xl border border-line/70 bg-cream p-5 shadow-[var(--shadow-border)] lg:sticky lg:top-24">
+            <h2 className="font-display text-2xl">Order summary</h2>
+
+            <div className="mt-5 grid gap-4 border-b border-line pb-5">
+              <Field label="Event date" hint={draft.eventDate ? "Used to check whether delivery is possible." : "Add the date for a clearer estimate."}>
+                <TextInput
+                  type="date"
+                  value={draft.eventDate}
+                  onChange={(e) => setDraft({ eventDate: e.target.value })}
+                />
+              </Field>
+              <Field label="Delivery">
+                <select
+                  value={draft.place}
+                  onChange={(e) => setDraft({ place: e.target.value as PlaceId })}
+                  className="min-h-11 w-full rounded-lg border border-line bg-cream px-3 text-base"
+                >
+                  <option value="nairobi">Nairobi delivery</option>
+                  <option value="upcountry">Upcountry</option>
+                  <option value="pickup">Collect at Park Towers</option>
+                </select>
+              </Field>
+              {draft.place === "upcountry" ? (
+                <Field label="Town">
+                  <TextInput value={draft.town} onChange={(e) => setDraft({ town: e.target.value })} />
+                </Field>
+              ) : null}
+            </div>
+
+            <div className="mt-5 rounded-xl bg-paper px-4 py-3">
+              <div className="flex gap-3">
+                <Truck className="mt-0.5 size-4 shrink-0 text-brass-deep" />
+                <div>
+                  <p className="text-xs font-medium text-ink">Estimated readiness</p>
+                  <p className="mt-1 text-sm text-ink-soft">{formatDay(eta)}</p>
+                </div>
+              </div>
+              {miss ? (
+                <p className="mt-3 text-xs text-brass-deep">
+                  This is before the estimated date. Checkout will ask you to acknowledge the risk.
+                </p>
+              ) : null}
+            </div>
+
+            <div className="mt-5">
+              <label className="block text-sm">
+                <span className="mb-1.5 block text-xs font-medium tracking-widest text-stone uppercase">Discount code</span>
+                <div className="flex gap-2">
+                  <TextInput
+                    value={draft.code}
+                    onChange={(e) => setDraft({ code: e.target.value.toUpperCase() })}
+                    placeholder="EARLY10"
+                    className="min-w-0"
+                  />
+                  {draft.code ? (
+                    <button type="button" onClick={() => setDraft({ code: "" })} className="size-11 shrink-0 rounded-lg border border-line" aria-label="Clear discount code">
+                      <X className="mx-auto size-4" />
+                    </button>
+                  ) : null}
+                </div>
+              </label>
+              {draft.code && !rateKnown ? <p className="mt-2 text-xs text-brass-deep">That code is not active.</p> : null}
+            </div>
+
+            <dl className="mt-5 grid gap-2 text-sm">
+              <div className="flex justify-between text-ink-soft">
+                <dt>Subtotal</dt>
+                <dd className="tabular-nums">{kes(priced.sub)}</dd>
+              </div>
+              {priced.discount > 0 ? (
+                <div className="flex justify-between text-brass-deep">
+                  <dt>Discount</dt>
+                  <dd className="tabular-nums">−{kes(priced.discount)}</dd>
+                </div>
+              ) : null}
+              <div className="mt-2 flex items-end justify-between border-t border-line pt-4">
+                <dt className="font-medium">Estimated total</dt>
+                <dd className="font-display text-2xl tabular-nums">{kes(priced.total)}</dd>
+              </div>
+              {priced.deposit ? (
+                <div className="flex justify-between text-xs text-ink-soft">
+                  <dt>Deposit now (50%)</dt>
+                  <dd className="tabular-nums">{kes(priced.dueNow)}</dd>
+                </div>
+              ) : null}
+            </dl>
+
+            <Button
+              type="button"
+              className="mt-5 w-full rounded-lg"
+              onClick={() => void navigate({ to: "/checkout" })}
+            >
+              Continue to checkout
+            </Button>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line text-xs"
+                onClick={() => {
+                  void navigator.clipboard.writeText(cartText(lines, draft.code)).then(
+                    () => toast.success("Cart summary copied."),
+                    () => toast.error("Could not copy the summary."),
+                  );
+                }}
+              >
+                <Copy className="size-3.5" />
+                Copy summary
+              </button>
+              <a
+                className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line text-xs"
+                href={waLink(cartText(lines, draft.code))}
+              >
+                <MessageCircle className="size-3.5" />
+                WhatsApp
+              </a>
+            </div>
+          </aside>
+        ) : null}
       </div>
-      <aside className="grid h-fit gap-4 border border-line bg-cream p-5 lg:sticky lg:top-24">
-        <h2 className="font-display text-2xl">Before you pay</h2>
-        <Field label="Event date" hint="Awards are for a room, on a day.">
-          <TextInput
-            type="date"
-            value={draft.eventDate}
-            onChange={(e) => setDraft({ eventDate: e.target.value })}
-          />
-        </Field>
-        <Field label="Where it needs to be">
-          <select
-            value={draft.place}
-            onChange={(e) => setDraft({ place: e.target.value as PlaceId })}
-            className="min-h-11 w-full border border-line bg-paper px-3 text-base"
-          >
-            <option value="nairobi">Nairobi delivery</option>
-            <option value="upcountry">Upcountry</option>
-            <option value="pickup">Collect at Park Towers</option>
-          </select>
-        </Field>
-        {draft.place === "upcountry" ? (
-          <Field label="Town">
-            <TextInput value={draft.town} onChange={(e) => setDraft({ town: e.target.value })} />
-          </Field>
-        ) : null}
-        <p className="text-sm text-ink-soft">
-          If you approve a proof today, the slowest piece can be with you by {formatDay(eta)}.
-        </p>
-        {miss ? (
-          <p className="mt-2 text-sm text-brass-deep">
-            That event is before this estimate. You can still continue, and checkout will ask you to acknowledge it.
-          </p>
-        ) : null}
-        <Field label="Code" hint="EARLY10 or WELCOME5.">
-          <TextInput
-            value={draft.code}
-            onChange={(e) => setDraft({ code: e.target.value.toUpperCase() })}
-            placeholder="EARLY10"
-          />
-        </Field>
-        {draft.code && !rateKnown ? <p className="text-sm text-brass-deep">That code is not active.</p> : null}
-        <dl className="grid gap-1 text-sm">
-          <div className="flex justify-between">
-            <dt>Goods</dt>
-            <dd className="tabular-nums">{kes(priced.sub)}</dd>
-          </div>
-          {priced.discount > 0 ? (
-            <div className="flex justify-between">
-              <dt>Reduction</dt>
-              <dd className="tabular-nums">−{kes(priced.discount)}</dd>
+
+      {lines.length > 0 ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-cream/95 p-3 backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-md items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-stone">Estimated total</p>
+              <p className="font-display text-xl tabular-nums">{kes(priced.total)}</p>
             </div>
-          ) : null}
-          <div className="flex justify-between font-medium">
-            <dt>Total</dt>
-            <dd className="tabular-nums">{kes(priced.total)}</dd>
+            <Button type="button" className="min-w-44 rounded-lg" onClick={() => void navigate({ to: "/checkout" })}>
+              Checkout
+            </Button>
           </div>
-          {priced.deposit ? (
-            <div className="flex justify-between">
-              <dt>Deposit now (50%)</dt>
-              <dd className="tabular-nums">{kes(priced.dueNow)}</dd>
-            </div>
-          ) : null}
-        </dl>
-        <Button
-          type="button"
-          className="w-full"
-          disabled={lines.length === 0}
-          onClick={() => void navigate({ to: "/checkout" })}
-        >
-          Continue to checkout
-        </Button>
-        <div className="mt-3 flex flex-wrap gap-3 text-sm">
-          <button
-            type="button"
-            className="min-h-11 underline"
-            onClick={() => {
-              void navigator.clipboard.writeText(cartText(lines, draft.code)).then(
-                () => toast.success("Cart summary copied. Send it to whoever has to approve the spend."),
-                () => toast.error("Could not copy. Use WhatsApp instead."),
-              );
-            }}
-          >
-            Copy summary
-          </button>
-          <a className="inline-flex min-h-11 items-center underline" href={waLink(cartText(lines, draft.code))}>
-            WhatsApp this cart
-          </a>
         </div>
-      </aside>
+      ) : null}
     </div>
   );
 }
@@ -179,54 +271,81 @@ function CartRow({
   const size = SIZES.find((item) => item.id === line.sizeId);
 
   return (
-    <li className="grid gap-4 border border-line bg-cream p-4 sm:grid-cols-[8rem_1fr]">
-      <AwardPreview
-        product={product}
-        engraving={line.engraving}
-        name={line.names[0]}
-        className="aspect-[4/5] w-full"
-      />
-      <div>
+    <li className="rounded-2xl border border-line/70 bg-cream p-3 shadow-[var(--shadow-border)] sm:p-4">
+      <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+        <div className="relative overflow-hidden rounded-xl border border-white/60 bg-paper-deep">
+          <AwardPreview
+            product={product}
+            engraving={line.engraving}
+            name={line.names[0]}
+            className="aspect-square w-full"
+          />
+        </div>
+        <div className="min-w-0">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <Link to="/shop/$slug" params={{ slug: product.slug }} className="font-display text-xl">
+          <div className="min-w-0">
+            <Link to="/shop/$slug" params={{ slug: product.slug }} className="block font-display text-xl leading-tight hover:text-brass-deep">
               {product.name}
             </Link>
-            <p className="text-sm text-stone">
+            <p className="mt-1 text-xs text-stone sm:text-sm">
               {size ? `${size.label} · ` : ""}
               {line.engraving.lines.filter(Boolean).join(" · ") || "No wording yet"}
             </p>
           </div>
-          <p className="tabular-nums">{kes(lineTotal(product, qty, line.sizeId, line.addons))}</p>
+          <p className="shrink-0 font-display text-lg tabular-nums sm:text-xl">{kes(lineTotal(product, qty, line.sizeId, line.addons))}</p>
         </div>
         {line.names.length > 1 ? (
-          <p className="mt-2 text-sm text-ink-soft">{line.names.length} names on this line. First: {line.names[0]}</p>
+          <p className="mt-2 rounded-lg bg-paper px-3 py-2 text-xs text-ink-soft">
+            {line.names.length} names · First name: <span className="font-medium text-ink">{line.names[0]}</span>
+          </p>
         ) : null}
         {line.addons.length > 0 ? (
           <p className="mt-1 text-xs text-stone">
             {line.addons.map((id) => ADDONS.find((addon) => addon.id === id)?.label).filter(Boolean).join(", ")}
           </p>
         ) : null}
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <label className="text-sm text-ink-soft">
-            Qty
-            <input
-              type="number"
-              min={1}
-              value={line.qty}
-              onChange={(e) => onChange(line.id, { qty: Math.max(1, Number(e.target.value) || 1) })}
-              className="ml-2 min-h-11 w-20 border border-line bg-paper px-2 text-base"
-            />
-          </label>
-          <button type="button" className="min-h-11 text-sm underline" onClick={() => setOpen((v) => !v)}>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="flex min-h-11 items-center rounded-lg border border-line bg-cream" aria-label="Quantity">
+            <button
+              type="button"
+              className="grid size-11 place-items-center"
+              disabled={qty <= Math.max(line.names.length, 1)}
+              onClick={() => onChange(line.id, { qty: Math.max(Math.max(line.names.length, 1), qty - 1) })}
+              aria-label="Decrease quantity"
+            >
+              <Minus className="size-4" />
+            </button>
+            <span className="min-w-8 text-center text-sm tabular-nums">{qty}</span>
+            <button
+              type="button"
+              className="grid size-11 place-items-center"
+              onClick={() => onChange(line.id, { qty: qty + 1 })}
+              aria-label="Increase quantity"
+            >
+              <Plus className="size-4" />
+            </button>
+          </div>
+          <button
+            type="button"
+            className="min-h-11 rounded-lg border border-line px-3 text-xs sm:text-sm"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+          >
             {open ? "Close wording" : "Edit wording"}
           </button>
-          <button type="button" className="min-h-11 text-sm text-stone underline" onClick={() => onRemove(line.id)}>
-            Remove
+          <button
+            type="button"
+            className="ml-auto grid size-11 place-items-center rounded-lg text-stone hover:bg-paper hover:text-ink"
+            onClick={() => onRemove(line.id)}
+            aria-label={`Remove ${product.name}`}
+          >
+            <Trash2 className="size-4" />
           </button>
         </div>
+        </div>
+      </div>
         {open ? (
-          <div className="mt-4 grid gap-3">
+          <div className="mt-4 grid gap-3 rounded-xl border-t border-line bg-paper px-3 py-4 sm:px-4">
             <EngraveFields
               product={product}
               value={line.engraving}
@@ -257,7 +376,6 @@ function CartRow({
             </label>
           </div>
         ) : null}
-      </div>
     </li>
   );
 }

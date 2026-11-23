@@ -15,7 +15,7 @@ export const Route = createFileRoute("/custom")({
   component: CustomPage,
   head: () => ({
     meta: [
-      { title: "Custom awards · Touchline Awards" },
+      { title: "Custom awards · TouchAwards" },
       { name: "description", content: "Choose a base, place your logo and wording, and approve a proof before we cut." },
     ],
   }),
@@ -113,7 +113,7 @@ function CustomPage() {
             Tell us the occasion, the quantity, the date, and what it has to feel like. We reply within one working day with a quote, not a catalogue dump. Logos and sketches can come across on WhatsApp after the request.
           </p>
           <div className="mt-6 grid grid-cols-3 gap-2">
-            {["/products/AWD-064-01.jpeg", "/products/AWD-208-01.jpeg", "/products/AWD-203.jpg"].map((src) => (
+            {["/products/AWD-064-01.webp", "/products/AWD-208-01.webp", "/products/AWD-203.webp"].map((src) => (
               <img key={src} src={src} alt="Example of engraved or branded award work" className="aspect-[3/4] w-full object-cover" />
             ))}
           </div>

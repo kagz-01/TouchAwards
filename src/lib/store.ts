@@ -89,6 +89,7 @@ type ShopState = {
   addLine: (line: Omit<CartLine, "id">) => string;
   updateLine: (id: string, patch: Partial<CartLine>) => void;
   removeLine: (id: string) => void;
+  restoreLine: (line: CartLine) => void;
   clearCart: () => void;
   setDraft: (patch: Partial<Draft>) => void;
   placeOrder: (order: Omit<Order, "id" | "createdAt">) => string;
@@ -120,6 +121,7 @@ export const useShop = create<ShopState>()(
           cart: get().cart.map((line) => (line.id === id ? { ...line, ...patch } : line)),
         }),
       removeLine: (id) => set({ cart: get().cart.filter((line) => line.id !== id) }),
+      restoreLine: (line) => set({ cart: [...get().cart, line] }),
       clearCart: () => set({ cart: [] }),
       setDraft: (patch) => set({ draft: { ...get().draft, ...patch } }),
       placeOrder: (order) => {

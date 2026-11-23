@@ -13,7 +13,7 @@ export const Route = createFileRoute("/bulk")({
   component: BulkPage,
   head: () => ({
     meta: [
-      { title: "Bulk and quotes · Touchline Awards" },
+      { title: "Bulk and quotes · TouchAwards" },
       { name: "description", content: "One proof, many names, volume pricing, and a quote a finance colleague can read." },
     ],
   }),

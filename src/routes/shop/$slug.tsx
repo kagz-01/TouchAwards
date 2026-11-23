@@ -24,7 +24,7 @@ export const Route = createFileRoute("/shop/$slug")({
   head: ({ loaderData }) => ({
     meta: [
       {
-        title: loaderData ? `${loaderData.name} · Touchline Awards` : "Award · Touchline Awards",
+        title: loaderData ? `${loaderData.name} · TouchAwards` : "Award · TouchAwards",
       },
       { name: "description", content: loaderData?.blurb ?? "" },
     ],
@@ -77,17 +77,18 @@ function ProductPage() {
     );
   }
 
+  const selectedProduct = product;
   const orderQty = names.length > 1 ? names.length : qty;
-  const unit = unitPrice(product, orderQty, product.sized ? sizeId : undefined);
+  const unit = unitPrice(selectedProduct, orderQty, selectedProduct.sized ? sizeId : undefined);
   const addonEach = addons.reduce((sum, id) => sum + (ADDONS.find((a) => a.id === id)?.price ?? 0), 0);
   const total = (unit + addonEach) * orderQty;
-  const eta = readyDate(product.lead, place);
+  const eta = readyDate(selectedProduct.lead, place);
   const event = eventDate ? new Date(`${eventDate}T12:00:00`) : null;
   const misses = event ? event < eta : false;
   const shownName = names.length ? names[Math.min(nameIndex, names.length - 1)] : undefined;
-  const gallery = product.gallery.length ? product.gallery : [product.image];
-  const active = gallery[Math.min(photo, gallery.length - 1)] ?? product.image;
-  const previewProduct = { ...product, image: active };
+  const gallery = selectedProduct.gallery.length ? selectedProduct.gallery : [selectedProduct.image];
+  const active = gallery[Math.min(photo, gallery.length - 1)] ?? selectedProduct.image;
+  const previewProduct = { ...selectedProduct, image: active };
 
   function toggleAddon(id: AddonId) {
     setAddons((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
@@ -100,14 +101,14 @@ function ProductPage() {
       return;
     }
     addLine({
-      slug: product.slug,
+      slug: selectedProduct.slug,
       qty: orderQty,
-      sizeId: product.sized ? sizeId : undefined,
+      sizeId: selectedProduct.sized ? sizeId : undefined,
       engraving,
       names,
       addons,
     });
-    toast.success(`${product.name} added. You still approve a proof before we cut.`);
+    toast.success(`${selectedProduct.name} added. You still approve a proof before we cut.`);
   }
 
   return (

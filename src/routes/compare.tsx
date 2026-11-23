@@ -5,7 +5,7 @@ import { kes } from "@/lib/utils";
 
 export const Route = createFileRoute("/compare")({
   component: ComparePage,
-  head: () => ({ meta: [{ title: "Compare · Touchline Awards" }] }),
+  head: () => ({ meta: [{ title: "Compare · TouchAwards" }] }),
 });
 
 const ROWS: { label: string; value: (slug: string) => string }[] = [

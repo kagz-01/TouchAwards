@@ -5,7 +5,7 @@ export const Route = createFileRoute("/inspiration/$slug")({
   loader: ({ params }) => ARTICLES.find((article) => article.slug === params.slug) ?? null,
   head: ({ loaderData }) => ({
     meta: [
-      { title: loaderData ? `${loaderData.title} · Touchline Awards` : "Guide · Touchline Awards" },
+      { title: loaderData ? `${loaderData.title} · TouchAwards` : "Guide · TouchAwards" },
       { name: "description", content: loaderData?.dek ?? "" },
     ],
   }),

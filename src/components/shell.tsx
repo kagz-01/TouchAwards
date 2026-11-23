@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Menu, MessageCircle, Search, ShoppingBag, X } from "lucide-react";
+import { Menu, MessageCircle, Moon, Search, ShoppingBag, Sun, X } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { BRAND, waLink } from "@/lib/brand";
@@ -26,10 +26,41 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const [q, setQ] = useState("");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+
+  useEffect(() => {
+    const saved =
+      window.localStorage.getItem("touchawards-theme") ??
+      window.localStorage.getItem("touchline-theme");
+    const next =
+      saved === "dark" || saved === "light"
+        ? saved
+        : window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    window.localStorage.setItem("touchawards-theme", next);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute(
+      "content",
+      next === "dark" ? "#712125" : "#fbf7ef",
+    );
+  }, []);
 
   useEffect(() => {
     setOpen(false);
   }, [path]);
+
+  function toggleTheme() {
+    const next = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    window.localStorage.setItem("touchawards-theme", next);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute(
+      "content",
+      next === "dark" ? "#712125" : "#fbf7ef",
+    );
+  }
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
@@ -38,10 +69,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
   }
 
   const links = [
-    { to: "/shop" as const, label: "Shop" },
     { to: "/custom" as const, label: "Custom" },
     { to: "/bulk" as const, label: "Bulk & quotes" },
-    { to: "/schools" as const, label: "Schools & sports" },
   ];
 
   return (
@@ -70,32 +99,56 @@ export function SiteShell({ children }: { children: ReactNode }) {
               T
             </span>
             <span className="leading-tight">
-              <span className="block font-display text-lg">Touchline Awards</span>
+              <span className="block font-display text-lg">TouchAwards</span>
               <span className="hidden text-xs text-stone sm:block">Nairobi</span>
             </span>
           </Link>
           <nav className="ml-6 hidden items-center gap-5 lg:flex">
-            <div className="group relative">
-              <Link to="/shop" className="text-sm text-ink-soft hover:text-ink">
-                Occasions
-              </Link>
-              <div className="invisible absolute top-full left-0 z-20 pt-2 opacity-0 transition group-hover:visible group-hover:opacity-100">
-                <div className="w-64 border border-line bg-cream p-2 shadow-sm">
-                  {OCCASIONS.map((occasion) => (
-                    <Link
-                      key={occasion.id}
-                      to="/occasion/$slug"
-                      params={{ slug: occasion.id }}
-                      className="block px-3 py-2 text-sm hover:bg-paper"
-                    >
-                      {occasion.title}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <Link
+              to="/"
+              className={cn(
+                "border-b-2 py-2 text-sm transition-colors",
+                path === "/"
+                  ? "border-brass text-ink"
+                  : "border-transparent text-ink-soft hover:border-line hover:text-ink",
+              )}
+            >
+              Hub
+            </Link>
+            <Link
+              to="/categories"
+              className={cn(
+                "border-b-2 py-2 text-sm transition-colors",
+                path === "/categories" ||
+                  path.startsWith("/occasion/")
+                  ? "border-brass text-ink"
+                  : "border-transparent text-ink-soft hover:border-line hover:text-ink",
+              )}
+            >
+              Categories
+            </Link>
+            <Link
+              to="/shop"
+              className={cn(
+                "border-b-2 py-2 text-sm transition-colors",
+                path === "/shop" || path.startsWith("/shop/")
+                  ? "border-brass text-ink"
+                  : "border-transparent text-ink-soft hover:border-line hover:text-ink",
+              )}
+            >
+              Shop
+            </Link>
             {links.map((link) => (
-              <Link key={link.to} to={link.to} className="text-sm text-ink-soft hover:text-ink">
+              <Link
+                key={link.to}
+                to={link.to}
+                className={cn(
+                  "border-b-2 py-2 text-sm transition-colors",
+                  path === link.to
+                    ? "border-brass text-ink"
+                    : "border-transparent text-ink-soft hover:border-line hover:text-ink",
+                )}
+              >
                 {link.label}
               </Link>
             ))}
@@ -113,8 +166,17 @@ export function SiteShell({ children }: { children: ReactNode }) {
               />
             </label>
           </form>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="grid size-11 place-items-center border border-line bg-cream text-ink transition-colors hover:border-brass"
+            aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+            title={theme === "light" ? "Dark theme" : "Light theme"}
+          >
+            {theme === "light" ? <Moon className="size-4" /> : <Sun className="size-4" />}
+          </button>
           <a
-            href={waLink("Hello Touchline Awards, I need help choosing an award.")}
+            href={waLink("Hello TouchAwards, I need help choosing an award.")}
             className="grid size-11 place-items-center text-ink"
             aria-label="WhatsApp"
           >
@@ -138,6 +200,33 @@ export function SiteShell({ children }: { children: ReactNode }) {
               />
             </form>
             <div className="grid gap-1">
+              <Link
+                to="/"
+                className={cn(
+                  "min-h-11 py-2 text-lg font-display",
+                  path === "/" && "text-brass-deep",
+                )}
+              >
+                Hub
+              </Link>
+              <Link
+                to="/categories"
+                className={cn(
+                  "min-h-11 py-2 text-lg font-display",
+                  (path === "/categories" || path.startsWith("/occasion/")) && "text-brass-deep",
+                )}
+              >
+                Categories
+              </Link>
+              <Link
+                to="/shop"
+                className={cn(
+                  "min-h-11 py-2 text-lg font-display",
+                  (path === "/shop" || path.startsWith("/shop/")) && "text-brass-deep",
+                )}
+              >
+                Shop
+              </Link>
               {OCCASIONS.map((occasion) => (
                 <Link
                   key={occasion.id}
@@ -153,6 +242,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   {link.label}
                 </Link>
               ))}
+              <Link to="/schools" className="min-h-11 py-2 text-lg font-display">
+                Schools & sports
+              </Link>
               <Link to="/orders" className="min-h-11 py-2 text-lg font-display">
                 Your orders
               </Link>
@@ -183,10 +275,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       ) : null}
+      {path === "/" ? (
       <footer className={cn("border-t border-line bg-ink text-cream", compare.length > 0 && "pb-16")}>
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-4">
           <div className="md:col-span-2">
-            <p className="font-display text-2xl">Touchline Awards</p>
+            <p className="font-display text-2xl">TouchAwards</p>
             <p className="mt-2 max-w-sm text-sm text-paper-deep">
               The awards house of {BRAND.parent}. Engraved, proofed, and sent in time for the room.
             </p>
@@ -225,6 +318,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </footer>
+      ) : null}
     </div>
   );
 }

@@ -17,7 +17,7 @@ const SEASONS = [
 export const Route = createFileRoute("/schools")({
   component: SchoolsPage,
   head: () => ({
-    meta: [{ title: "Schools and sports · Touchline Awards" }],
+    meta: [{ title: "Schools and sports · TouchAwards" }],
   }),
 });
 
@@ -32,13 +32,13 @@ function SchoolsPage() {
     <div>
       <section className="grid lg:grid-cols-2">
         <div className="bg-paper-deep">
-          <img src="/products/AWD-231.jpg" alt="Wooden star plaques in three sizes" className="h-72 w-full object-contain sm:h-96 lg:min-h-[24rem]" />
+          <img src="/products/AWD-231.webp" alt="Wooden star plaques in three sizes" className="h-72 w-full object-contain sm:h-96 lg:min-h-[24rem]" />
         </div>
         <div className="flex flex-col justify-center px-4 py-10 sm:px-10">
           <Eyebrow>Schools and sports</Eyebrow>
           <h1 className="mt-2 font-display text-4xl sm:text-5xl">A hall full of names, spelled, and in time for the photograph.</h1>
           <p className="mt-4 max-w-md text-ink-soft">
-            Parents notice the pronunciation and whether the prize looks meant. Spend on the top of the hall. Keep everything else consistent. Tuzo za shule, kwa bei ya idadi.
+            Parents notice the spelling and whether each prize feels carefully chosen. Spend on the top of the hall. Keep every other award consistent.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link to="/shop" search={{ occasion: "school" }} className="inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream">

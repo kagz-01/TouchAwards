@@ -11,7 +11,7 @@ export function Finder() {
 
   return (
     <form
-      className="grid gap-4 border border-line bg-cream p-4 sm:p-6 md:grid-cols-4 md:items-end"
+      className="grid gap-4 rounded-2xl border border-line/70 bg-cream p-4 shadow-[var(--shadow-border)] sm:p-6 md:grid-cols-4 md:items-end"
       onSubmit={(e) => {
         e.preventDefault();
         void navigate({ to: "/shop", search: { occasion, qty, budget } });
@@ -22,7 +22,7 @@ export function Finder() {
         <select
           value={occasion}
           onChange={(e) => setOccasion(e.target.value)}
-          className="min-h-11 w-full border border-line bg-paper px-3"
+          className="min-h-11 w-full rounded-lg border border-line bg-cream px-3 text-ink"
         >
           {OCCASIONS.map((item) => (
             <option key={item.id} value={item.id}>{item.short}</option>
@@ -34,7 +34,7 @@ export function Finder() {
         <select
           value={qty}
           onChange={(e) => setQty(e.target.value)}
-          className="min-h-11 w-full border border-line bg-paper px-3"
+          className="min-h-11 w-full rounded-lg border border-line bg-cream px-3 text-ink"
         >
           {QTY_BANDS.map((item) => (
             <option key={item.id} value={item.id}>{item.label}</option>
@@ -46,7 +46,7 @@ export function Finder() {
         <select
           value={budget}
           onChange={(e) => setBudget(e.target.value)}
-          className="min-h-11 w-full border border-line bg-paper px-3"
+          className="min-h-11 w-full rounded-lg border border-line bg-cream px-3 text-ink"
         >
           {BUDGETS.map((item) => (
             <option key={item.id} value={item.id}>{item.label}</option>

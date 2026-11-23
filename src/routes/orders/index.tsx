@@ -4,7 +4,7 @@ import { formatDay, kes } from "@/lib/utils";
 
 export const Route = createFileRoute("/orders/")({
   component: OrdersPage,
-  head: () => ({ meta: [{ title: "Your orders · Touchline Awards" }] }),
+  head: () => ({ meta: [{ title: "Your orders · TouchAwards" }] }),
 });
 
 function OrdersPage() {

@@ -9,13 +9,13 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Touchline Awards" },
+      { title: "TouchAwards" },
       {
         name: "description",
         content:
           "Awards worth being remembered for. Engraved, proofed, and delivered by your event date. Nairobi.",
       },
-      { name: "theme-color", content: "#1c1915" },
+      { name: "theme-color", content: "#712125" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
@@ -34,6 +34,12 @@ export const Route = createRootRoute({
     <html lang="en" className="antialiased" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var t=localStorage.getItem('touchawards-theme')||localStorage.getItem('touchline-theme');if(t!=='dark'&&t!=='light'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t;localStorage.setItem('touchawards-theme',t)}catch(e){document.documentElement.dataset.theme='light'}})();",
+          }}
+        />
       </head>
       <body>
         <PreviewHostBridge />

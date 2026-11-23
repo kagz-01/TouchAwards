@@ -1,5 +1,5 @@
 export const BRAND = {
-  name: "Touchline Awards",
+  name: "TouchAwards",
   line: "Awards worth being remembered for.",
   promise: "Engraved, proofed, delivered by your event date.",
   parent: "Touchline Branding Limited",

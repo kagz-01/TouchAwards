@@ -11,7 +11,7 @@ import { formatDay, kes } from "@/lib/utils";
 
 export const Route = createFileRoute("/proof/$orderId")({
   component: ProofPage,
-  head: () => ({ meta: [{ title: "Proof · Touchline Awards" }] }),
+  head: () => ({ meta: [{ title: "Proof · TouchAwards" }] }),
 });
 
 function ProofPage() {
@@ -32,12 +32,13 @@ function ProofPage() {
     );
   }
 
-  const locked = !["received", "proof", "change"].includes(order.status);
+  const currentOrder = order;
+  const locked = !["received", "proof", "change"].includes(currentOrder.status);
 
   function patchLine(id: string, patch: Partial<CartLine>) {
     updateOrderLines(
-      order.id,
-      order.lines.map((line) => (line.id === id ? { ...line, ...patch } : line)),
+      currentOrder.id,
+      currentOrder.lines.map((line) => (line.id === id ? { ...line, ...patch } : line)),
     );
   }
 

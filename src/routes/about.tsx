@@ -12,7 +12,7 @@ const STEPS = [
 export const Route = createFileRoute("/about")({
   component: AboutPage,
   head: () => ({
-    meta: [{ title: "About · Touchline Awards" }],
+    meta: [{ title: "About · TouchAwards" }],
   }),
 });
 
@@ -26,8 +26,8 @@ function AboutPage() {
           {BRAND.name} is the awards desk of {BRAND.parent}, beside {BRAND.sister}. Corporate buyers come first: HR, procurement, events, the assistant who cannot afford a misspelled farewell. Schools, clubs, churches, and families use the same proof and the same clock.
         </p>
         <div className="mt-8 grid gap-6 sm:grid-cols-2">
-          <img src="/products/AWD-067-01.jpeg" alt="Rising Star awards on a studio bench" className="aspect-[4/3] w-full object-cover" />
-          <img src="/products/AWD-143.jpg" alt="Laurel crystal awards on walnut bases" className="aspect-[4/3] w-full object-cover" />
+          <img src="/products/AWD-067-01.webp" alt="Rising Star awards on a studio bench" className="aspect-[4/3] w-full object-cover" />
+          <img src="/products/AWD-143.webp" alt="Laurel crystal awards on walnut bases" className="aspect-[4/3] w-full object-cover" />
         </div>
       </section>
 

@@ -1,76 +1,75 @@
-import { Link } from "@tanstack/react-router";
-import { Check } from "lucide-react";
-import { materialLabel, unitPrice, type Product } from "@/lib/catalog";
-import { useShop } from "@/lib/store";
-import { cn, kes } from "@/lib/utils";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ShoppingBag } from "lucide-react";
+import { toast } from "sonner";
+import { unitPrice, type Product } from "@/lib/catalog";
+import { blankEngraving, useShop } from "@/lib/store";
+import { kes } from "@/lib/utils";
 
 export function ProductCard({ product }: { product: Product }) {
-  const compare = useShop((s) => s.compare);
-  const toggle = useShop((s) => s.toggleCompare);
-  const on = compare.includes(product.slug);
-  const full = compare.length >= 3 && !on;
+  const addLine = useShop((s) => s.addLine);
+  const navigate = useNavigate();
 
   return (
-    <article className="flex flex-col">
+    <article className="group/card flex flex-col overflow-hidden rounded-2xl border border-line/70 bg-cream shadow-[var(--shadow-border)] transition-[box-shadow,transform] duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-border-hover)]">
       <Link
         to="/shop/$slug"
         params={{ slug: product.slug }}
-        className="group block bg-cream"
+        className="group block"
       >
-        <div className="relative aspect-[4/5] overflow-hidden bg-paper-deep">
-          <img
-            src={product.image}
-            alt={product.name}
-            className="h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.03]"
-          />
+        <div className="relative aspect-square overflow-hidden bg-paper-deep">
+          <div className="absolute inset-2.5 overflow-hidden rounded-xl border border-white/50 bg-cream/70 shadow-[0_8px_24px_rgb(62_7_25/10%)] backdrop-blur-sm sm:inset-3 sm:rounded-2xl">
+            <img
+              src={product.image}
+              alt={product.name}
+              className="h-full w-full object-contain p-2.5 transition-transform duration-300 group-hover:scale-[1.025] sm:p-3"
+            />
+          </div>
           {product.ready ? (
-            <span className="absolute top-3 left-3 bg-ink px-2 py-1 text-xs text-cream">
+            <span className="absolute top-3 left-3 rounded-full bg-ink px-2.5 py-1 text-xs text-cream">
               Stocked blank
             </span>
           ) : null}
           {product.kenyan ? (
-            <span className="absolute top-3 right-3 bg-cream px-2 py-1 text-xs text-brass-deep">
+            <span className="absolute top-3 right-3 rounded-full border border-line bg-cream px-2.5 py-1 text-xs text-brass-deep">
               Kenyan
             </span>
           ) : null}
         </div>
-        <div className="space-y-1 px-1 pt-3">
-          <p className="text-xs tracking-wide text-stone uppercase">
-            {materialLabel(product.material)}
-            {product.ready ? " · next working day" : ` · ${product.lead} days`}
-          </p>
-          <h3 className="font-display text-xl leading-tight text-ink">{product.name}</h3>
-          <p className="text-sm text-ink-soft">{product.ideal}</p>
-          <p className="pt-1 text-sm tabular-nums text-ink">from {kes(unitPrice(product, 1))}</p>
+        <div className="grid min-h-24 content-start gap-2 px-4 pt-3 pb-2">
+          <h3 className="font-display text-base leading-tight text-ink sm:text-lg">{product.name}</h3>
+          <p className="text-sm font-medium tabular-nums text-ink">{kes(unitPrice(product, 1))}</p>
         </div>
       </Link>
-      <div className="mt-3 flex items-center gap-3 px-1">
+      <div className="mt-auto grid grid-cols-1 gap-2 border-t border-line/70 p-2.5 sm:grid-cols-2">
         <Link
           to="/shop/$slug"
           params={{ slug: product.slug }}
-          hash="engrave"
-          className="text-sm text-brass-deep underline decoration-brass/40 underline-offset-4"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-2 text-xs font-medium text-ink sm:text-sm"
         >
-          Engrave this
+          View details
         </Link>
         <button
           type="button"
-          disabled={full}
-          onClick={() => toggle(product.slug)}
-          className={cn(
-            "ml-auto inline-flex min-h-11 items-center gap-1.5 text-xs text-stone disabled:opacity-40",
-            on && "text-ink",
-          )}
+          onClick={() => {
+            addLine({
+              slug: product.slug,
+              qty: 1,
+              sizeId: product.sized ? "classic" : undefined,
+              engraving: blankEngraving(),
+              names: [],
+              addons: [],
+            });
+            toast.success(`${product.name} added to cart`, {
+              action: {
+                label: "View cart",
+                onClick: () => void navigate({ to: "/cart" }),
+              },
+            });
+          }}
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-ink px-2 text-xs font-medium text-cream sm:text-sm"
         >
-          <span
-            className={cn(
-              "grid size-4 place-items-center border",
-              on ? "border-ink bg-ink text-cream" : "border-line",
-            )}
-          >
-            {on ? <Check className="size-3" /> : null}
-          </span>
-          Compare
+          <ShoppingBag className="hidden size-4 sm:block" />
+          Add to cart
         </button>
       </div>
     </article>

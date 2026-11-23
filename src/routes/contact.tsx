@@ -6,7 +6,7 @@ import { BRAND, waLink } from "@/lib/brand";
 export const Route = createFileRoute("/contact")({
   component: ContactPage,
   head: () => ({
-    meta: [{ title: "Contact · Touchline Awards" }],
+    meta: [{ title: "Contact · TouchAwards" }],
   }),
 });
 
@@ -23,7 +23,7 @@ function ContactPage() {
           <div>
             <dt className="text-stone">WhatsApp</dt>
             <dd>
-              <a className="underline" href={waLink("Hello Touchline Awards, I need a quote.")}>
+              <a className="underline" href={waLink("Hello TouchAwards, I need a quote.")}>
                 {BRAND.phoneDisplay}
               </a>
             </dd>

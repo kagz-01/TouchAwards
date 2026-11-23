@@ -21,7 +21,7 @@ const GUIDE: Record<string, string> = {
 export const Route = createFileRoute("/occasion/$slug")({
   loader: ({ params }) => occasionById(params.slug) ?? null,
   head: ({ loaderData }) => ({
-    meta: [{ title: loaderData ? `${loaderData.title} · Touchline Awards` : "Occasion · Touchline Awards" }],
+    meta: [{ title: loaderData ? `${loaderData.title} · TouchAwards` : "Occasion · TouchAwards" }],
   }),
   component: OccasionPage,
 });

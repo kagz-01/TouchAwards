@@ -15,37 +15,78 @@ function Home() {
 
   return (
     <div>
-      <section className="grid lg:grid-cols-2">
-        <div className="order-1 min-h-80 bg-paper-deep lg:order-2 lg:min-h-[36rem]">
-          <img
-            src="/products/AWD-067-01.jpeg"
-            alt="Rising Star award: a gold figure lifting a star inside a crystal ring"
-            className="h-full max-h-[70vh] w-full object-cover object-center lg:max-h-none lg:min-h-[36rem]"
-          />
-        </div>
-        <div className="order-2 flex flex-col justify-center px-4 py-12 sm:px-8 lg:order-1 lg:px-12 lg:py-20">
-          <Eyebrow>Touchline Awards · Nairobi</Eyebrow>
-          <h1 className="mt-3 font-display text-4xl leading-tight sm:text-5xl">
-            Recognition worth remembering.
-          </h1>
-          <p className="mt-3 font-display text-xl text-brass-deep">Tuzo zinazostahili kukumbukwa.</p>
-          <p className="mt-4 max-w-md text-ink-soft">
-            {BRAND.promise} Find the right piece in under a minute, approve the exact wording, and know the date before you pay.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/shop" className="inline-flex min-h-11 items-center bg-ink px-5 text-sm text-cream">
-              Shop awards
-            </Link>
-            <Link to="/bulk" className="inline-flex min-h-11 items-center border border-line bg-cream px-5 text-sm">
-              Get a bulk quote
-            </Link>
+      <section
+        aria-labelledby="home-hero-title"
+        className="grid min-h-[calc(100svh-7.75rem)] border-b border-line lg:min-h-[40rem] lg:grid-cols-[52%_48%]"
+      >
+        <div className="order-1 flex flex-col justify-center px-4 py-12 sm:px-8 lg:px-12 lg:py-16 xl:px-16">
+          <div className="hero-enter max-w-xl">
+            <Eyebrow>Corporate awards · Nairobi</Eyebrow>
+            <h1
+              id="home-hero-title"
+              className="mt-5 max-w-[11ch] font-display text-4xl leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.75rem]"
+            >
+              Recognition people remember.
+            </h1>
+            <p className="mt-5 font-display text-xl text-brass-deep sm:text-2xl">
+              Awards designed to be remembered.
+            </p>
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-soft sm:text-lg">
+              {BRAND.promise} From the first shortlist to the final name, we help you choose with confidence and deliver before the room fills.
+            </p>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link
+                to="/shop"
+                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-ink px-6 text-sm font-medium text-cream shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:brightness-110 sm:justify-start"
+              >
+                Find an award
+              </Link>
+              <Link
+                to="/bulk"
+                className="inline-flex min-h-12 items-center justify-center rounded-lg border border-line bg-cream px-6 text-sm font-medium transition-transform duration-200 hover:-translate-y-0.5 hover:border-brass sm:justify-start"
+              >
+                Request a bulk quote
+              </Link>
+            </div>
+
+            <ul className="mt-9 grid grid-cols-1 gap-3 border-t border-line pt-5 text-sm text-ink-soft sm:grid-cols-3">
+              {[
+                "Free proof before production",
+                "Delivered for your event date",
+                "M-Pesa accepted",
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-2 leading-snug">
+                  <span className="size-1.5 shrink-0 bg-brass" aria-hidden="true" />
+                  {item}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="mt-8 flex flex-wrap gap-x-4 gap-y-2 text-sm text-ink-soft">
-            <li>Free proof before production</li>
-            <li>Delivered by your event date</li>
-            <li>M-Pesa accepted</li>
-          </ul>
         </div>
+
+        <figure className="hero-visual order-2 relative min-h-[24rem] overflow-hidden bg-paper-deep lg:min-h-full">
+          <img
+            src="/products/AWD-067-01.webp"
+            alt="Rising Star awards arranged in a row"
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-ink/30 via-transparent to-transparent" aria-hidden="true" />
+          <figcaption className="absolute right-4 bottom-4 left-4 flex items-end justify-between gap-4 rounded-xl border border-white/30 bg-ink/90 px-4 py-3 text-cream backdrop-blur-sm sm:right-6 sm:bottom-6 sm:left-auto sm:min-w-64">
+            <div>
+              <p className="text-xs tracking-[0.18em] text-paper-deep uppercase">Featured piece</p>
+              <p className="mt-1 font-display text-xl">Rising Star</p>
+            </div>
+            <Link
+              to="/shop/$slug"
+              params={{ slug: "rising-star" }}
+              className="grid size-11 shrink-0 place-items-center border border-white/35 text-lg transition-colors hover:bg-cream hover:text-ink"
+              aria-label="View Rising Star award"
+            >
+              →
+            </Link>
+          </figcaption>
+        </figure>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -68,8 +109,8 @@ function Home() {
               params={{ slug: occasion.id }}
               className={
                 index === 0
-                  ? "group relative min-h-64 overflow-hidden bg-ink sm:col-span-2 lg:col-span-2 lg:row-span-2 lg:min-h-full"
-                  : "group relative min-h-52 overflow-hidden bg-ink"
+                  ? "group relative min-h-64 overflow-hidden rounded-2xl bg-ink shadow-[var(--shadow-border)] sm:col-span-2 lg:col-span-2 lg:row-span-2 lg:min-h-full"
+                  : "group relative min-h-52 overflow-hidden rounded-2xl bg-ink shadow-[var(--shadow-border)]"
               }
             >
               <img
@@ -101,7 +142,7 @@ function Home() {
         </div>
       </section>
 
-      <section className="bg-cream">
+      <section className="rounded-none bg-cream">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-4">
           {[
             ["01", "Choose", "Occasion, quantity, budget. Or go straight to a piece you already know."],
@@ -109,7 +150,7 @@ function Home() {
             ["03", "Approve", "A free proof by email and WhatsApp. We do not cut before you say yes."],
             ["04", "Deliver", "Produced, checked, and sent to arrive before the event."],
           ].map(([n, title, copy]) => (
-            <div key={n}>
+            <div key={n} className="rounded-xl border border-line/60 bg-cream px-5 py-6 shadow-[var(--shadow-border)]">
               <p className="text-xs tracking-widest text-brass">{n}</p>
               <h3 className="mt-2 font-display text-2xl">{title}</h3>
               <p className="mt-2 text-sm text-ink-soft">{copy}</p>
@@ -120,9 +161,9 @@ function Home() {
 
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 sm:px-6 lg:grid-cols-2">
         <img
-          src="/products/AWD-064-01.jpeg"
+          src="/products/AWD-064-01.webp"
           alt="Engraved metal sail award with a name, year, and a short citation"
-          className="w-full bg-paper-deep object-contain"
+          className="w-full rounded-2xl border border-line/60 bg-paper-deep object-contain shadow-[var(--shadow-border)]"
         />
         <div>
           <Eyebrow>The proof</Eyebrow>
@@ -136,12 +177,12 @@ function Home() {
         </div>
       </section>
 
-      <section className="bg-ink text-cream">
+      <section className="mx-4 rounded-2xl bg-ink text-cream sm:mx-6">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
             <h2 className="font-display text-3xl">Running a yearly awards programme?</h2>
             <p className="mt-2 max-w-xl text-sm text-paper-deep">
-              Open a conversation for saved logos, repeat orders, quotes, and invoices. Credit terms, if any, follow Touchline’s finance policy.
+              Open a conversation for saved logos, repeat orders, quotes, and invoices. Credit terms, if any, follow TouchAwards finance policy.
             </p>
           </div>
           <Link to="/bulk" className="inline-flex min-h-11 items-center bg-brass px-5 text-sm text-cream">
@@ -199,7 +240,7 @@ function Home() {
               key={article.slug}
               to="/inspiration/$slug"
               params={{ slug: article.slug }}
-              className="border border-line bg-cream p-5 hover:border-brass"
+              className="rounded-2xl border border-line/70 bg-cream p-5 shadow-[var(--shadow-border)] transition-[box-shadow,border-color] hover:border-brass hover:shadow-[var(--shadow-border-hover)]"
             >
               <p className="text-xs text-stone">{article.minutes} min</p>
               <h3 className="mt-2 font-display text-2xl">{article.title}</h3>
@@ -210,7 +251,7 @@ function Home() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-        <div className="flex flex-col items-start justify-between gap-4 border border-line bg-cream px-6 py-8 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-line/70 bg-cream px-6 py-8 shadow-[var(--shadow-border)] sm:flex-row sm:items-center">
           <div>
             <h2 className="font-display text-3xl">Tell us the date. We’ll tell you if we can hit it.</h2>
             <p className="mt-2 text-sm text-ink-soft">Quote, WhatsApp, or a walk-in at Park Towers.</p>

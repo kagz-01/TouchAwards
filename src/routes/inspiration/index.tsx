@@ -5,7 +5,7 @@ import { ARTICLES } from "@/lib/catalog";
 export const Route = createFileRoute("/inspiration/")({
   component: InspirationIndex,
   head: () => ({
-    meta: [{ title: "Guides · Touchline Awards" }],
+    meta: [{ title: "Guides · TouchAwards" }],
   }),
 });
 
