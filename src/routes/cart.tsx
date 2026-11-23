@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Copy, Minus, Plus, ShieldCheck, Trash2, Truck, MessageCircle, X } from "lucide-react";
+import { Copy, Mail, Minus, Plus, ShieldCheck, Trash2, Truck, MessageCircle, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { EngraveFields } from "@/components/engrave";
 import { AwardPreview } from "@/components/preview";
 import { Button, Field, TextInput } from "@/components/ui";
-import { waLink } from "@/lib/brand";
+import { getBrandingMethod } from "@/lib/branding";
+import { BRAND, waLink } from "@/lib/brand";
 import { ADDONS, SIZES, getProduct, lineTotal, type PlaceId } from "@/lib/catalog";
 import { priceCart } from "@/lib/pricing";
 import { CODES, useShop, useShopReady, type CartLine } from "@/lib/store";
@@ -22,16 +23,32 @@ function cartText(lines: CartLine[], code: string) {
     .map((line) => {
       const product = getProduct(line.slug);
       const names = line.names.filter(Boolean);
+      const brandingMethod = product
+        ? getBrandingMethod(product, line.engraving.brandingMethod)
+        : undefined;
       return [
         `${product?.name ?? line.slug} × ${Math.max(line.qty, names.length)}`,
-        line.engraving.lines.filter(Boolean).join(" / "),
-        names.length > 1 ? names.join(", ") : "",
+        line.engraving.lines
+          .filter((text, index) => Boolean(text) && !(index === 0 && names.length > 0))
+          .join(" / "),
+        `Lettering: ${letteringLabel(line.engraving.font)}`,
+        brandingMethod ? `Marking method: ${brandingMethod.label}` : "",
+        line.engraving.logo
+          ? "Please attach the original logo file separately; it is not included in this message."
+          : "",
+        names.length > 0 ? `Names: ${names.join(", ")}` : "",
       ]
         .filter(Boolean)
         .join("\n");
     })
     .join("\n\n");
   return `TouchAwards cart\n${body}\n\nTotal ${kes(priced.total)}${code ? `\nCode ${code}` : ""}`;
+}
+
+function letteringLabel(font: CartLine["engraving"]["font"]) {
+  if (font === "modern") return "Modern";
+  if (font === "caps") return "Capitals";
+  return "Classic";
 }
 
 function CartPage() {
@@ -44,6 +61,10 @@ function CartPage() {
   const setDraft = useShop((s) => s.setDraft);
   const navigate = useNavigate();
   const priced = priceCart(lines, draft.code);
+  const summary = cartText(lines, draft.code);
+  const emailHref = `mailto:${BRAND.email}?subject=${encodeURIComponent(
+    "TouchAwards custom award request",
+  )}&body=${encodeURIComponent(summary)}`;
   const eta = readyDate(priced.slowest || 2, draft.place);
   const miss = draft.eventDate ? new Date(`${draft.eventDate}T12:00:00`) < eta : false;
   const rateKnown = CODES[draft.code.trim().toUpperCase()] != null;
@@ -211,12 +232,12 @@ function CartPage() {
               Continue to checkout
             </Button>
 
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
               <button
                 type="button"
                 className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line text-xs"
                 onClick={() => {
-                  void navigator.clipboard.writeText(cartText(lines, draft.code)).then(
+                  void navigator.clipboard.writeText(summary).then(
                     () => toast.success("Cart summary copied."),
                     () => toast.error("Could not copy the summary."),
                   );
@@ -232,7 +253,18 @@ function CartPage() {
                 <MessageCircle className="size-3.5" />
                 WhatsApp
               </a>
+              <a
+                className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line text-xs"
+                href={emailHref}
+              >
+                <Mail className="size-3.5" />
+                Email
+              </a>
             </div>
+            <p className="mt-2 text-xs text-stone">
+              Opens a message draft; review it and attach your original logo file
+              separately. Your cart is saved in this browser.
+            </p>
           </aside>
         ) : null}
       </div>
@@ -269,6 +301,7 @@ function CartRow({
   if (!product) return null;
   const qty = Math.max(line.qty, line.names.filter(Boolean).length, 1);
   const size = SIZES.find((item) => item.id === line.sizeId);
+  const brandingMethod = getBrandingMethod(product, line.engraving.brandingMethod);
 
   return (
     <li className="rounded-2xl border border-line/70 bg-cream p-3 shadow-[var(--shadow-border)] sm:p-4">
@@ -291,6 +324,15 @@ function CartRow({
               {size ? `${size.label} · ` : ""}
               {line.engraving.lines.filter(Boolean).join(" · ") || "No wording yet"}
             </p>
+            <p className="mt-1 text-xs text-stone">
+              Lettering: {letteringLabel(line.engraving.font)} · Marking method:{" "}
+              {brandingMethod?.label ?? "confirm with the team"}
+            </p>
+            {line.engraving.logo ? (
+              <p className="mt-1 text-xs text-stone">
+                Logo stays in this browser; it is not attached to checkout.
+              </p>
+            ) : null}
           </div>
           <p className="shrink-0 font-display text-lg tabular-nums sm:text-xl">{kes(lineTotal(product, qty, line.sizeId, line.addons))}</p>
         </div>

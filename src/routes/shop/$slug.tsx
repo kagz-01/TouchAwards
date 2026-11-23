@@ -5,6 +5,7 @@ import { EngraveFields } from "@/components/engrave";
 import { AwardPreview } from "@/components/preview";
 import { ProductCard } from "@/components/product-card";
 import { Button } from "@/components/ui";
+import { getBrandingMethod } from "@/lib/branding";
 import {
   ADDONS,
   QTY_BREAKS,
@@ -104,7 +105,14 @@ function ProductPage() {
       slug: selectedProduct.slug,
       qty: orderQty,
       sizeId: selectedProduct.sized ? sizeId : undefined,
-      engraving,
+      engraving: {
+        ...engraving,
+        brandingMethod: getBrandingMethod(
+          selectedProduct,
+          engraving.brandingMethod,
+        )?.id,
+        logoScale: engraving.logoScale ?? 1,
+      },
       names,
       addons,
     });

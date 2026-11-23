@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Menu, MessageCircle, Moon, Search, ShoppingBag, Sun, X } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { BRAND, waLink } from "@/lib/brand";
 import { OCCASIONS } from "@/lib/catalog";
@@ -24,6 +24,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const compare = useShop((s) => s.compare);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
+  const [mobileMenuTop, setMobileMenuTop] = useState(0);
+  const headerRef = useRef<HTMLElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const mobileSearchRef = useRef<HTMLInputElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -50,6 +55,58 @@ export function SiteShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     setOpen(false);
   }, [path]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const header = headerRef.current;
+    if (!header) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const updateMenuPosition = () => {
+      if (window.matchMedia("(min-width: 1024px)").matches) {
+        setOpen(false);
+        return;
+      }
+      setMobileMenuTop(header.getBoundingClientRect().bottom);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        menuButtonRef.current?.focus();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusable = mobileMenuRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], input:not([disabled]), button:not([disabled])',
+      );
+      if (!focusable?.length) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    updateMenuPosition();
+    mobileSearchRef.current?.focus();
+    window.addEventListener("resize", updateMenuPosition);
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("resize", updateMenuPosition);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
 
   function toggleTheme() {
     const next = theme === "light" ? "dark" : "light";
@@ -84,13 +141,36 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </a>
         </div>
       </div>
-      <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur-sm">
+      {open ? (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          className="fixed inset-0 z-30 bg-ink/35 backdrop-blur-[2px] lg:hidden"
+          onClick={() => {
+            setOpen(false);
+            menuButtonRef.current?.focus();
+          }}
+        />
+      ) : null}
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur-sm"
+      >
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
           <button
+            ref={menuButtonRef}
             type="button"
             className="grid size-11 place-items-center lg:hidden"
             aria-label={open ? "Close menu" : "Open menu"}
-            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="mobile-navigation"
+            onClick={() => {
+              if (!open) {
+                setMobileMenuTop(headerRef.current?.getBoundingClientRect().bottom ?? 0);
+              }
+              setOpen((v) => !v);
+            }}
           >
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
@@ -189,72 +269,148 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </span>
           </Link>
         </div>
-        {open ? (
-          <div className="border-t border-line bg-cream px-4 py-4 lg:hidden">
-            <form onSubmit={onSearch} className="mb-4">
+      </header>
+      {open ? (
+        <div
+          id="mobile-navigation"
+          ref={mobileMenuRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Main menu"
+          className="fixed inset-x-0 bottom-0 z-50 overflow-y-auto overscroll-contain border-t border-line bg-paper px-4 pb-8 pt-4 shadow-2xl lg:hidden"
+          style={{ top: mobileMenuTop }}
+        >
+          <div className="mx-auto max-w-6xl">
+            <form onSubmit={onSearch} className="relative mb-6">
+              <label htmlFor="mobile-award-search" className="sr-only">
+                Search awards
+              </label>
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone" />
               <input
+                ref={mobileSearchRef}
+                id="mobile-award-search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search awards"
-                className="min-h-11 w-full border border-line bg-paper px-3 text-base outline-none focus:border-brass"
+                className="min-h-11 w-full rounded-md border border-line bg-cream pr-3 pl-10 text-base outline-none focus:border-brass focus:ring-2 focus:ring-brass/30"
               />
             </form>
-            <div className="grid gap-1">
-              <Link
-                to="/"
-                className={cn(
-                  "min-h-11 py-2 text-lg font-display",
-                  path === "/" && "text-brass-deep",
-                )}
-              >
-                Hub
-              </Link>
-              <Link
-                to="/categories"
-                className={cn(
-                  "min-h-11 py-2 text-lg font-display",
-                  (path === "/categories" || path.startsWith("/occasion/")) && "text-brass-deep",
-                )}
-              >
-                Categories
-              </Link>
-              <Link
-                to="/shop"
-                className={cn(
-                  "min-h-11 py-2 text-lg font-display",
-                  (path === "/shop" || path.startsWith("/shop/")) && "text-brass-deep",
-                )}
-              >
-                Shop
-              </Link>
-              {OCCASIONS.map((occasion) => (
-                <Link
-                  key={occasion.id}
-                  to="/occasion/$slug"
-                  params={{ slug: occasion.id }}
-                  className="min-h-11 py-2 text-lg font-display"
+
+            <nav aria-label="Mobile navigation" className="space-y-6">
+              <section aria-labelledby="mobile-explore-heading">
+                <h2
+                  id="mobile-explore-heading"
+                  className="mb-2 text-xs font-semibold tracking-[0.16em] text-stone uppercase"
                 >
-                  {occasion.short}
-                </Link>
-              ))}
-              {links.map((link) => (
-                <Link key={link.to} to={link.to} className="min-h-11 py-2 text-lg font-display">
-                  {link.label}
-                </Link>
-              ))}
-              <Link to="/schools" className="min-h-11 py-2 text-lg font-display">
-                Schools & sports
-              </Link>
-              <Link to="/orders" className="min-h-11 py-2 text-lg font-display">
-                Your orders
-              </Link>
-              <Link to="/inspiration" className="min-h-11 py-2 text-lg font-display">
-                Guides
-              </Link>
-            </div>
+                  Explore
+                </h2>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    {
+                      to: "/" as const,
+                      label: "Hub",
+                      active: path === "/",
+                    },
+                    {
+                      to: "/categories" as const,
+                      label: "Categories",
+                      active: path === "/categories" || path.startsWith("/occasion/"),
+                    },
+                    {
+                      to: "/shop" as const,
+                      label: "Shop",
+                      active: path === "/shop" || path.startsWith("/shop/"),
+                    },
+                  ].map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      aria-current={item.active ? "page" : undefined}
+                      className={cn(
+                        "grid min-h-12 place-items-center rounded-md border px-1 text-center text-sm font-medium transition-colors",
+                        item.active
+                          ? "border-ink bg-ink text-cream"
+                          : "border-line bg-cream text-ink hover:border-brass",
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </section>
+
+              <section aria-labelledby="mobile-occasions-heading">
+                <h2
+                  id="mobile-occasions-heading"
+                  className="mb-2 text-xs font-semibold tracking-[0.16em] text-stone uppercase"
+                >
+                  Shop by occasion
+                </h2>
+                <div className="grid grid-cols-2 gap-2">
+                  {OCCASIONS.map((occasion) => (
+                    <Link
+                      key={occasion.id}
+                      to="/occasion/$slug"
+                      params={{ slug: occasion.id }}
+                      aria-current={path === `/occasion/${occasion.id}` ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-12 items-center rounded-md border px-3 text-sm transition-colors",
+                        path === `/occasion/${occasion.id}`
+                          ? "border-brass bg-paper-deep text-ink"
+                          : "border-line bg-cream text-ink hover:border-brass",
+                      )}
+                    >
+                      {occasion.short}
+                    </Link>
+                  ))}
+                </div>
+              </section>
+
+              <section aria-labelledby="mobile-more-heading">
+                <h2
+                  id="mobile-more-heading"
+                  className="mb-2 text-xs font-semibold tracking-[0.16em] text-stone uppercase"
+                >
+                  More
+                </h2>
+                <div className="grid grid-cols-2 gap-1">
+                  {links.map((link) => (
+                    <Link
+                      key={link.to}
+                      to={link.to}
+                      aria-current={path === link.to ? "page" : undefined}
+                      className="flex min-h-11 items-center rounded-md px-3 text-sm text-ink hover:bg-cream"
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                  <Link
+                    to="/schools"
+                    aria-current={path === "/schools" ? "page" : undefined}
+                    className="flex min-h-11 items-center rounded-md px-3 text-sm text-ink hover:bg-cream"
+                  >
+                    For schools & sports
+                  </Link>
+                  <Link
+                    to="/orders"
+                    aria-current={path === "/orders" ? "page" : undefined}
+                    className="flex min-h-11 items-center rounded-md px-3 text-sm text-ink hover:bg-cream"
+                  >
+                    Your orders
+                  </Link>
+                  <Link
+                    to="/inspiration"
+                    aria-current={path === "/inspiration" ? "page" : undefined}
+                    className="flex min-h-11 items-center rounded-md px-3 text-sm text-ink hover:bg-cream"
+                  >
+                    Guides
+                  </Link>
+                </div>
+              </section>
+            </nav>
           </div>
-        ) : null}
-      </header>
+        </div>
+      ) : null}
       <datalist id="award-suggestions">
         <option value="employee of the month" />
         <option value="long service" />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import type { BrandingMethodId } from "@/lib/branding";
 import type { AddonId, FontId, PlaceId } from "@/lib/catalog";
 import { uid } from "@/lib/utils";
 
@@ -8,6 +9,8 @@ export type Engraving = {
   lines: [string, string, string];
   font: FontId;
   logo?: string;
+  logoScale?: number;
+  brandingMethod?: BrandingMethodId;
 };
 
 export type CartLine = {
@@ -169,7 +172,7 @@ export const useShop = create<ShopState>()(
 );
 
 export function blankEngraving(): Engraving {
-  return { lines: ["", "", ""], font: "classic" };
+  return { lines: ["", "", ""], font: "classic", logoScale: 1 };
 }
 
 export function useShopReady() {

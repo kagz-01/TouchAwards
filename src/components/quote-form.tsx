@@ -1,12 +1,19 @@
 import { useState, type FormEvent } from "react";
+import { CheckCircle2, Mail, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { BRAND, waLink } from "@/lib/brand";
 import { useShop } from "@/lib/store";
 import { Button, Field, TextArea, TextInput } from "@/components/ui";
 
-export function QuoteForm({ interest = "" }: { interest?: string }) {
+export function QuoteForm({
+  interest = "",
+  context = "",
+}: {
+  interest?: string;
+  context?: string;
+}) {
   const addQuote = useShop((s) => s.addQuote);
-  const [sent, setSent] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ id: string; summary: string } | null>(null);
   const [form, setForm] = useState({
     organisation: "",
     name: "",
@@ -30,6 +37,7 @@ export function QuoteForm({ interest = "" }: { interest?: string }) {
       return;
     }
     const summary = [
+      context && `Request details:\n${context}`,
       form.organisation && `Organisation: ${form.organisation}`,
       `Contact: ${form.name}`,
       `Phone: ${form.phone}`,
@@ -43,62 +51,147 @@ export function QuoteForm({ interest = "" }: { interest?: string }) {
       .filter(Boolean)
       .join("\n");
     const id = addQuote(summary);
-    setSent(id);
-    toast.success("Quote request saved. We aim to reply within one working day.");
+    setSent({ id, summary });
+    toast.success("Quote request saved on this device.");
   }
 
   if (sent) {
-    const summary = useShop.getState().quotes.find((q) => q.id === sent)?.summary ?? "";
+    const message = `Quote ${sent.id}\n${sent.summary}`;
+    const emailHref = `mailto:${BRAND.email}?subject=${encodeURIComponent(
+      `TouchAwards quote ${sent.id}`,
+    )}&body=${encodeURIComponent(message)}`;
     return (
-      <div className="border border-line bg-cream p-6">
-        <p className="font-display text-2xl">Request {sent}</p>
-        <p className="mt-2 text-sm text-ink-soft">
-          Saved on this device. A person at {BRAND.name} replies within one working day.
-          WhatsApp is faster if the date is close.
+      <div className="rounded-xl border border-line bg-paper p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brass-deep" />
+          <div>
+            <p className="font-display text-2xl">Request saved</p>
+            <p className="mt-1 text-xs font-medium tracking-wide text-stone">{sent.id}</p>
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-ink-soft">
+          Saved on this device. Choose how to send it to {BRAND.name}; the request
+          is not sent until you review and send the message.
         </p>
-        <a
-          href={waLink(`Quote ${sent}\n${summary}`)}
-          className="mt-4 inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream"
-        >
-          Send this on WhatsApp
-        </a>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <a
+            href={waLink(message)}
+            className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-ink px-4 text-sm font-medium text-cream transition-colors hover:bg-ink-soft"
+          >
+            <MessageCircle className="size-4" />
+            WhatsApp
+          </a>
+          <a
+            href={emailHref}
+            className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-line bg-cream px-4 text-sm font-medium transition-colors hover:border-brass"
+          >
+            <Mail className="size-4" />
+            Email
+          </a>
+        </div>
+        <p className="mt-3 text-xs text-stone">
+          These open a message draft. Add any artwork or supporting files yourself.
+        </p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4">
+    <form onSubmit={onSubmit} className="grid gap-5">
+      {context ? (
+        <div className="rounded-xl border border-line bg-paper p-4">
+          <p className="text-xs font-medium tracking-widest text-stone uppercase">
+            Bulk details included
+          </p>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">
+            {context}
+          </p>
+        </div>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Organisation">
-          <TextInput value={form.organisation} onChange={(e) => set("organisation", e.target.value)} />
+        <Field label="Organisation (optional)">
+          <TextInput
+            className="rounded-lg"
+            value={form.organisation}
+            onChange={(e) => set("organisation", e.target.value)}
+          />
         </Field>
-        <Field label="Your name">
-          <TextInput required value={form.name} onChange={(e) => set("name", e.target.value)} />
+        <Field label="Your name" hint="Required">
+          <TextInput
+            required
+            className="rounded-lg"
+            value={form.name}
+            onChange={(e) => set("name", e.target.value)}
+          />
         </Field>
-        <Field label="Phone">
-          <TextInput required inputMode="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+        <Field label="Phone" hint="Required">
+          <TextInput
+            required
+            className="rounded-lg"
+            inputMode="tel"
+            value={form.phone}
+            onChange={(e) => set("phone", e.target.value)}
+          />
         </Field>
-        <Field label="Email">
-          <TextInput type="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
+        <Field label="Email (optional)">
+          <TextInput
+            type="email"
+            className="rounded-lg"
+            value={form.email}
+            onChange={(e) => set("email", e.target.value)}
+          />
         </Field>
-        <Field label="Quantity">
-          <TextInput value={form.quantity} onChange={(e) => set("quantity", e.target.value)} placeholder="e.g. 40" />
-        </Field>
-        <Field label="Event date">
-          <TextInput type="date" value={form.eventDate} onChange={(e) => set("eventDate", e.target.value)} />
+        {!context ? (
+          <Field label="Quantity (optional)">
+            <TextInput
+              className="rounded-lg"
+              value={form.quantity}
+              onChange={(e) => set("quantity", e.target.value)}
+              placeholder="e.g. 40"
+            />
+          </Field>
+        ) : null}
+        <Field label="Event date (optional)">
+          <TextInput
+            type="date"
+            className="rounded-lg"
+            value={form.eventDate}
+            onChange={(e) => set("eventDate", e.target.value)}
+          />
         </Field>
       </div>
-      <Field label="Budget">
-        <TextInput value={form.budget} onChange={(e) => set("budget", e.target.value)} placeholder="Per piece, or a total" />
+      <Field label="Budget (optional)">
+        <TextInput
+          className="rounded-lg"
+          value={form.budget}
+          onChange={(e) => set("budget", e.target.value)}
+          placeholder="Per piece or total"
+        />
       </Field>
-      <Field label="What are you awarding?">
-        <TextArea value={form.interest} onChange={(e) => set("interest", e.target.value)} />
+      {!context ? (
+        <Field label="What are you awarding?">
+          <TextArea
+            className="rounded-lg"
+            value={form.interest}
+            onChange={(e) => set("interest", e.target.value)}
+          />
+        </Field>
+      ) : null}
+      <Field label="Anything else (optional)">
+        <TextArea
+          className="rounded-lg"
+          value={form.message}
+          onChange={(e) => set("message", e.target.value)}
+        />
       </Field>
-      <Field label="Anything else">
-        <TextArea value={form.message} onChange={(e) => set("message", e.target.value)} />
-      </Field>
-      <Button type="submit" className="w-full sm:w-auto">Request a quote</Button>
-      <p className="text-xs text-stone">Quote within one working day. Large orders: we confirm a deposit before production.</p>
+      <div className="grid gap-2 border-t border-line pt-4 sm:flex sm:items-center sm:gap-4">
+        <Button type="submit" className="w-full rounded-lg sm:w-auto">
+          Prepare quote request
+        </Button>
+        <p className="text-xs leading-relaxed text-stone">
+          Saved on this device first. You choose WhatsApp or email to send it.
+        </p>
+      </div>
     </form>
   );
 }
