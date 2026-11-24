@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button, Eyebrow, Field, TextArea, TextInput } from "@/components/ui";
+import { BackLink, Button, Eyebrow, Field, TextArea, TextInput } from "@/components/ui";
 import { getProduct } from "@/lib/catalog";
 import { priceCart } from "@/lib/pricing";
 import { useShop, useShopReady, type OrderContact } from "@/lib/store";
@@ -121,6 +121,7 @@ function CheckoutPage() {
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.2fr_0.8fr]">
       <div>
+        <BackLink to="/cart" label="Back to cart" className="mb-4" />
         <Eyebrow>Checkout</Eyebrow>
         <h1 className="mt-2 font-display text-4xl">Place the order. Approve the proof. Then we cut.</h1>
         <p className="mt-4 max-w-xl text-sm text-ink-soft">

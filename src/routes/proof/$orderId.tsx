@@ -3,7 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { EngraveFields } from "@/components/engrave";
 import { AwardPreview } from "@/components/preview";
-import { Button, Eyebrow } from "@/components/ui";
+import { BackLink, Button, Eyebrow } from "@/components/ui";
 import { waLink } from "@/lib/brand";
 import { getProduct } from "@/lib/catalog";
 import { useShop, useShopReady, type CartLine } from "@/lib/store";
@@ -51,6 +51,7 @@ function ProofPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <BackLink to="/orders" label="Back to orders" className="mb-4" preferHistory={false} />
       <Eyebrow>Proof {order.id}</Eyebrow>
       <h1 className="mt-2 font-display text-4xl">
         {locked ? "This wording is locked." : "Read every name before you approve."}

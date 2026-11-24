@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { EngraveFields } from "@/components/engrave";
 import { AwardPreview } from "@/components/preview";
 import { ProductCard } from "@/components/product-card";
-import { Button } from "@/components/ui";
+import { BackLink, Button } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
 import { getBrandingMethod } from "@/lib/branding";
 import {
@@ -159,13 +159,10 @@ function ProductPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: productStructuredData }}
       />
-      <p className="text-sm text-stone">
-        <Link to="/shop" className="underline-offset-2 hover:underline">
-          Shop
-        </Link>
-        {" · "}
-        {product.sku}
-      </p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <BackLink to="/shop" label="Back to shop" />
+        <p className="text-sm text-stone">SKU {product.sku}</p>
+      </div>
       <div className="mt-4 grid gap-6 lg:grid-cols-2 lg:gap-10">
         <div>
           <AwardPreview

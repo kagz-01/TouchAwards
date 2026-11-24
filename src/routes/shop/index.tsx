@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Check, Search, SlidersHorizontal, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ProductCard } from "@/components/product-card";
 import { canonicalUrl } from "@/lib/seo";
 import {
@@ -63,6 +63,20 @@ function ShopPage() {
   );
   const [quickFilterOpen, setQuickFilterOpen] = useState(false);
   const [draft, setDraft] = useState<ShopQuery>(search);
+
+  useEffect(() => {
+    if (!filterOpen && !quickFilterOpen) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        setFilterOpen(false);
+        setQuickFilterOpen(false);
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [filterOpen, quickFilterOpen]);
 
   function patch(next: Partial<ShopQuery>) {
     void navigate({ search: (prev) => ({ ...prev, ...next }) });

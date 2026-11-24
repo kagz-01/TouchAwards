@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, Mail, MessageCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Mail, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { BRAND, waLink } from "@/lib/brand";
 import { useShop } from "@/lib/store";
@@ -88,6 +88,14 @@ export function QuoteForm({
             <Mail className="size-4" />
             Email
           </a>
+          <button
+            type="button"
+            className="inline-flex min-h-12 items-center gap-2 rounded-lg px-4 text-sm font-medium text-ink-soft underline decoration-line underline-offset-4 hover:text-ink hover:decoration-brass"
+            onClick={() => setSent(null)}
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Edit request
+          </button>
         </div>
         <p className="mt-3 text-xs text-stone">
           These open a message draft. Add any artwork or supporting files yourself.

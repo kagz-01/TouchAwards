@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ProductCard } from "@/components/product-card";
-import { Eyebrow } from "@/components/ui";
+import { BackLink, Eyebrow } from "@/components/ui";
 import { canonicalUrl } from "@/lib/seo";
 import {
   ARTICLES,
@@ -66,6 +66,9 @@ function OccasionPage() {
 
   return (
     <div>
+      <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+        <BackLink to="/categories" label="Back to categories" />
+      </div>
       <section className="grid lg:grid-cols-2">
         <div className="bg-paper-deep">
           <img

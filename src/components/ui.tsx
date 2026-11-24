@@ -1,5 +1,40 @@
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+
+type BackDestination = "/shop" | "/categories" | "/inspiration" | "/help" | "/cart" | "/orders";
+
+export function BackLink({
+  to,
+  label,
+  className,
+  preferHistory = true,
+}: {
+  to: BackDestination;
+  label: string;
+  className?: string;
+  preferHistory?: boolean;
+}) {
+  return (
+    <Link
+      to={to}
+      onClick={(event) => {
+        if (preferHistory && typeof window !== "undefined" && window.history.length > 1) {
+          event.preventDefault();
+          window.history.back();
+        }
+      }}
+      className={cn(
+        "inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-cream px-4 text-sm font-medium text-ink transition-colors hover:border-brass focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
+        className,
+      )}
+    >
+      <ArrowLeft className="size-4" aria-hidden="true" />
+      {label}
+    </Link>
+  );
+}
 
 const buttonStyles = {
   primary: "bg-ink text-cream hover:bg-ink-soft",

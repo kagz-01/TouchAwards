@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { BackLink } from "@/components/ui";
 import { getProduct, materialLabel, typeLabel, unitPrice } from "@/lib/catalog";
 import { useShop, useShopReady } from "@/lib/store";
 import { kes } from "@/lib/utils";
@@ -35,6 +36,7 @@ function ComparePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <BackLink to="/shop" label="Back to shop" className="mb-4" />
       <h1 className="font-display text-4xl">Compare</h1>
       <p className="mt-2 text-sm text-ink-soft">Up to three. The middle price is usually the one a committee can defend.</p>
       {products.length === 0 ? (

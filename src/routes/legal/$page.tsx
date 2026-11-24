@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { BackLink } from "@/components/ui";
 
 const PAGES: Record<string, { title: string; paras: string[] }> = {
   terms: {
@@ -65,6 +66,7 @@ function LegalPage() {
 
   return (
     <article className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+      <BackLink to="/help" label="Back to help" className="mb-5" />
       <p className="text-xs tracking-widest text-brass uppercase">Draft for counsel</p>
       <h1 className="mt-2 font-display text-4xl">{doc.title}</h1>
       <div className="mt-6 grid gap-4">

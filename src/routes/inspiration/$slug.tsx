@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { BackLink } from "@/components/ui";
 import { ARTICLES } from "@/lib/catalog";
 import { canonicalUrl } from "@/lib/seo";
 
@@ -36,6 +37,7 @@ function ArticlePage() {
 
   return (
     <article className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+      <BackLink to="/inspiration" label="Back to guides" className="mb-5" />
       <p className="text-xs tracking-widest text-brass uppercase">{article.minutes} minute read</p>
       <h1 className="mt-2 font-display text-4xl leading-tight">{article.title}</h1>
       <p className="mt-4 text-lg text-ink-soft">{article.dek}</p>

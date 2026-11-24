@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { BackLink } from "@/components/ui";
 import { waLink } from "@/lib/brand";
 import { ORDER_STAGES, useShop, useShopReady, type OrderStatus } from "@/lib/store";
 import { formatDay, kes } from "@/lib/utils";
@@ -42,6 +43,7 @@ function OrderPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <BackLink to="/orders" label="Back to orders" className="mb-4" />
       <p className="text-xs tracking-widest text-brass uppercase">{order.id}</p>
       <h1 className="mt-2 font-display text-4xl">
         {order.status === "change" ? "Waiting on a wording change" : ORDER_STAGES[index]?.label}

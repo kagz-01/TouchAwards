@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { EngraveFields } from "@/components/engrave";
 import { AwardPreview } from "@/components/preview";
-import { Button, Field, TextInput } from "@/components/ui";
+import { BackLink, Button, Field, TextInput } from "@/components/ui";
 import { getBrandingMethod } from "@/lib/branding";
 import { BRAND, waLink } from "@/lib/brand";
 import { ADDONS, SIZES, getProduct, lineTotal, type PlaceId } from "@/lib/catalog";
@@ -84,6 +84,7 @@ function CartPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 pb-28 sm:px-6 lg:py-10 lg:pb-10">
+      <BackLink to="/shop" label="Back to shop" className="mb-4" />
       <nav aria-label="Checkout progress" className="mb-7 flex items-center gap-2 text-xs">
         <span className="font-medium text-ink">Cart</span>
         <span className="h-px w-8 bg-line" />
