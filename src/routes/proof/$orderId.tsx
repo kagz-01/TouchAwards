@@ -52,6 +52,15 @@ function ProofPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <BackLink to="/orders" label="Back to orders" className="mb-4" preferHistory={false} />
+      <nav aria-label="Order progress" className="mb-5 flex items-center gap-2 text-xs sm:gap-3">
+        <span className="text-stone">1. Cart</span>
+        <span className="h-px w-6 bg-line sm:w-8" aria-hidden="true" />
+        <span className="text-stone">2. Checkout</span>
+        <span className="h-px w-6 bg-line sm:w-8" aria-hidden="true" />
+        <span aria-current="step" className="font-medium text-ink">
+          3. Proof
+        </span>
+      </nav>
       <Eyebrow>Proof {order.id}</Eyebrow>
       <h1 className="mt-2 font-display text-4xl">
         {locked ? "This wording is locked." : "Read every name before you approve."}

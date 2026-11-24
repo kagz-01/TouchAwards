@@ -85,12 +85,14 @@ function CartPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 pb-28 sm:px-6 lg:py-10 lg:pb-10">
       <BackLink to="/shop" label="Back to shop" className="mb-4" />
-      <nav aria-label="Checkout progress" className="mb-7 flex items-center gap-2 text-xs">
-        <span className="font-medium text-ink">Cart</span>
-        <span className="h-px w-8 bg-line" />
-        <span className="text-stone">Proof</span>
-        <span className="h-px w-8 bg-line" />
-        <span className="text-stone">Checkout</span>
+      <nav aria-label="Order progress" className="mb-7 flex items-center gap-2 text-xs sm:gap-3">
+        <span aria-current="step" className="font-medium text-ink">
+          1. Cart
+        </span>
+        <span className="h-px w-6 bg-line sm:w-8" aria-hidden="true" />
+        <span className="text-stone">2. Checkout</span>
+        <span className="h-px w-6 bg-line sm:w-8" aria-hidden="true" />
+        <span className="text-stone">3. Proof</span>
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_22rem] lg:items-start">

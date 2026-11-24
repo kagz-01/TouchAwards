@@ -43,14 +43,14 @@ export type Product = {
 export const QTY_BREAKS = [1, 5, 10, 25, 50] as const;
 
 export const SIZES = [
-  { id: "compact", label: "Compact", note: "The shorter piece in the set", factor: 0.84 },
+  { id: "compact", label: "Compact", note: "Shortest in the set", factor: 0.84 },
   {
     id: "classic",
     label: "Classic",
-    note: "The middle height, as the centre of the photo",
+    note: "Standard size",
     factor: 1,
   },
-  { id: "statement", label: "Statement", note: "The tallest piece in the set", factor: 1.18 },
+  { id: "statement", label: "Statement", note: "Tallest in the set", factor: 1.18 },
 ] as const;
 
 export const ADDONS: { id: AddonId; label: string; price: number; detail: string }[] = [

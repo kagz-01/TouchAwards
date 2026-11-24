@@ -2,8 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BackLink, Button, Eyebrow, Field, TextArea, TextInput } from "@/components/ui";
-import { getProduct } from "@/lib/catalog";
-import { priceCart } from "@/lib/pricing";
+import { ADDONS, SIZES, getProduct, lineTotal } from "@/lib/catalog";
+import { effectiveQty, priceCart } from "@/lib/pricing";
 import { useShop, useShopReady, type OrderContact } from "@/lib/store";
 import { formatDay, kes, readyDate } from "@/lib/utils";
 
@@ -67,6 +67,12 @@ function CheckoutPage() {
 
   const eventOk = noDate || Boolean(contact.eventDate);
   const missNow = Boolean(contact.eventDate) && new Date(`${contact.eventDate}T12:00:00`) < readyDate(priced.slowest || 2, contact.place);
+  const deliveryLabel =
+    contact.place === "pickup"
+      ? "Collect at Park Towers"
+      : contact.place === "upcountry"
+        ? `Upcountry${contact.town.trim() ? ` · ${contact.town.trim()}` : ""}`
+        : "Nairobi delivery";
 
   function submit() {
     if (!contact.name.trim() || contact.phone.trim().length < 9) {
@@ -122,10 +128,23 @@ function CheckoutPage() {
     <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.2fr_0.8fr]">
       <div>
         <BackLink to="/cart" label="Back to cart" className="mb-4" />
+        <nav aria-label="Order progress" className="mb-5 flex items-center gap-2 text-xs sm:gap-3">
+          <span className="text-stone">1. Cart</span>
+          <span className="h-px w-6 bg-line sm:w-8" aria-hidden="true" />
+          <span aria-current="step" className="font-medium text-ink">
+            2. Checkout
+          </span>
+          <span className="h-px w-6 bg-line sm:w-8" aria-hidden="true" />
+          <span className="text-stone">3. Proof</span>
+        </nav>
         <Eyebrow>Checkout</Eyebrow>
-        <h1 className="mt-2 font-display text-4xl">Place the order. Approve the proof. Then we cut.</h1>
-        <p className="mt-4 max-w-xl text-sm text-ink-soft">
-          This page does not move money. M-Pesa and card are recorded so the desk knows how you want to pay. A live Paybill prompt replaces this note once Safaricom has approved the till. No charge is taken in the browser.
+        <h1 className="mt-2 font-display text-3xl sm:text-4xl">
+          Review your details and place the order request.
+        </h1>
+        <p className="mt-4 max-w-xl border border-line bg-paper p-4 text-sm leading-relaxed text-ink-soft">
+          No payment is taken on this page. Your selected payment method and contact details are
+          included with the order request so our team can confirm the next step. We send a proof for
+          your approval before production.
         </p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
@@ -247,13 +266,45 @@ function CheckoutPage() {
         <ul className="mt-4 grid gap-3 text-sm">
           {lines.map((line) => {
             const product = getProduct(line.slug);
-            const count = Math.max(line.qty, line.names.filter(Boolean).length);
+            if (!product) return null;
+            const count = effectiveQty(line);
+            const size = SIZES.find((item) => item.id === line.sizeId);
+            const extras = line.addons
+              .map((id) => ADDONS.find((addon) => addon.id === id)?.label)
+              .filter(Boolean);
             return (
-              <li key={line.id} className="flex justify-between gap-3">
-                <span>
-                  {product?.name} × {count}
-                  <span className="block text-stone">{line.engraving.lines.filter(Boolean).join(" · ")}</span>
-                </span>
+              <li key={line.id} className="border-b border-line pb-3 last:border-b-0">
+                <div className="flex justify-between gap-3">
+                  <span className="font-medium">
+                    {product.name} × {count}
+                    {size ? <span className="block text-xs font-normal text-stone">{size.label} size</span> : null}
+                  </span>
+                  <span className="shrink-0 tabular-nums">
+                    {kes(lineTotal(product, count, line.sizeId, line.addons))}
+                  </span>
+                </div>
+                {line.names.length > 0 ? (
+                  <p className="mt-1 text-xs text-stone">
+                    {line.names.length} names: {line.names.slice(0, 3).join(", ")}
+                    {line.names.length > 3 ? ` + ${line.names.length - 3} more` : ""}
+                  </p>
+                ) : null}
+                {line.engraving.lines.filter(Boolean).length > (line.names.length > 0 ? 1 : 0) ? (
+                  <p className="mt-1 text-xs text-stone">
+                    Engraving:{" "}
+                    {line.engraving.lines
+                      .filter((text, index) => Boolean(text) && !(index === 0 && line.names.length > 0))
+                      .join(" · ")}
+                  </p>
+                ) : null}
+                {extras.length > 0 ? (
+                  <p className="mt-1 text-xs text-stone">Extras: {extras.join(", ")}</p>
+                ) : null}
+                {line.engraving.logo ? (
+                  <p className="mt-1 text-xs text-stone">
+                    Logo file stays in this browser; attach the original separately when requested.
+                  </p>
+                ) : null}
               </li>
             );
           })}
@@ -261,6 +312,9 @@ function CheckoutPage() {
         <p className="mt-4 text-sm text-ink-soft">
           Ready about {formatDay(eta)} if you approve today
           {miss ? " — your saved event date is sooner." : "."}
+        </p>
+        <p className="mt-2 text-sm text-ink-soft">
+          {deliveryLabel} · {contact.eventDate ? `Event ${formatDay(new Date(`${contact.eventDate}T12:00:00`))}` : "No fixed event date"}
         </p>
         <dl className="mt-4 grid gap-1 text-sm">
           <div className="flex justify-between"><dt>Goods</dt><dd className="tabular-nums">{kes(priced.sub)}</dd></div>

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EngraveFields } from "@/components/engrave";
@@ -45,12 +45,16 @@ export const Route = createFileRoute("/shop/$slug")({
 function ProductPage() {
   const product = Route.useLoaderData();
   const addLine = useShop((s) => s.addLine);
+  const draft = useShop((s) => s.draft);
+  const setDraft = useShop((s) => s.setDraft);
+  const navigate = useNavigate();
   const [photo, setPhoto] = useState(0);
   const [qty, setQty] = useState(1);
   const [sizeId, setSizeId] = useState("classic");
   const [addons, setAddons] = useState<AddonId[]>([]);
-  const [place, setPlace] = useState<PlaceId>("nairobi");
-  const [eventDate, setEventDate] = useState("");
+  const [place, setPlace] = useState<PlaceId>(draft.place);
+  const [eventDate, setEventDate] = useState(draft.eventDate);
+  const [town, setTown] = useState(draft.town);
   const [engraving, setEngraving] = useState(blankEngraving);
   const [namesText, setNamesText] = useState("");
   const [nameIndex, setNameIndex] = useState(0);
@@ -95,6 +99,7 @@ function ProductPage() {
     0,
   );
   const total = (unit + addonEach) * orderQty;
+  const activePriceBreak = [...QTY_BREAKS].reverse().find((quantity) => orderQty >= quantity) ?? 1;
   const eta = readyDate(selectedProduct.lead, place);
   const event = eventDate ? new Date(`${eventDate}T12:00:00`) : null;
   const misses = event ? event < eta : false;
@@ -150,11 +155,20 @@ function ProductPage() {
       names,
       addons,
     });
-    toast.success(`${selectedProduct.name} added. You still approve a proof before we cut.`);
+    setDraft({ eventDate, place, town: place === "upcountry" ? town : "Nairobi" });
+    toast.success(
+      `${selectedProduct.name} added to your cart. Nothing is engraved before proof approval.`,
+      {
+        action: {
+          label: "Review cart",
+          onClick: () => void navigate({ to: "/cart" }),
+        },
+      },
+    );
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 py-8 pb-28 sm:px-6 lg:pb-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: productStructuredData }}
@@ -163,8 +177,8 @@ function ProductPage() {
         <BackLink to="/shop" label="Back to shop" />
         <p className="text-sm text-stone">SKU {product.sku}</p>
       </div>
-      <div className="mt-4 grid gap-6 lg:grid-cols-2 lg:gap-10">
-        <div>
+      <div className="mt-4 grid min-w-0 gap-6 lg:grid-cols-2 lg:gap-10">
+        <div className="min-w-0">
           <AwardPreview
             product={previewProduct}
             engraving={engraving}
@@ -208,43 +222,107 @@ function ProductPage() {
           ) : null}
         </div>
 
-        <div>
+        <div className="min-w-0">
           <h1 className="font-display text-3xl sm:text-4xl">{product.name}</h1>
           <p className="mt-2 text-ink-soft">{product.story}</p>
-          <p className="mt-3 text-sm">Ideal for: {product.ideal}</p>
-          <p className="mt-4 font-display text-3xl tabular-nums">
-            {kes(unit)} <span className="text-base text-stone">each at {orderQty}</span>
+          <p className="mt-3 text-sm">
+            <span className="font-medium">A good fit for:</span> {product.ideal}
           </p>
-          <p className="mt-1 text-sm text-stone">
-            {materialLabel(product.material)} ·{" "}
-            {product.sized && sizeId !== "classic"
-              ? SIZES.find((s) => s.id === sizeId)?.note
-              : product.cm}
-            {product.ready ? " · blank in stock" : ""}
-            {product.kenyan ? " · Kenyan in spirit" : ""}
-          </p>
+          <dl className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+            <div className="rounded-lg border border-line bg-cream px-3 py-2">
+              <dt className="text-xs text-stone">Material</dt>
+              <dd className="mt-0.5 font-medium">{materialLabel(product.material)}</dd>
+            </div>
+            <div className="rounded-lg border border-line bg-cream px-3 py-2">
+              <dt className="text-xs text-stone">Approx. size</dt>
+              <dd className="mt-0.5 font-medium">{product.cm}</dd>
+            </div>
+            <div className="rounded-lg border border-line bg-cream px-3 py-2">
+              <dt className="text-xs text-stone">Engraving</dt>
+              <dd className="mt-0.5 font-medium">Preview, then approve proof</dd>
+            </div>
+          </dl>
+          {product.ready || product.kenyan ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {product.ready ? (
+                <span className="rounded-full border border-line px-3 py-1 text-xs text-ink-soft">
+                  Blank in stock
+                </span>
+              ) : null}
+              {product.kenyan ? (
+                <span className="rounded-full border border-line px-3 py-1 text-xs text-ink-soft">
+                  Kenyan-inspired
+                </span>
+              ) : null}
+            </div>
+          ) : null}
 
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-stone">
-                <tr>
-                  {QTY_BREAKS.map((q) => (
-                    <th key={q} className="py-1 pr-3 font-medium">
-                      {q === 50 ? "50+" : q}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="tabular-nums">
-                  {QTY_BREAKS.map((q) => (
-                    <td key={q} className="py-1 pr-3">
-                      {kes(unitPrice(product, q, product.sized ? sizeId : undefined))}
-                    </td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
+          <div className="mt-5 rounded-xl border border-line bg-paper p-4">
+            <p className="text-xs font-medium tracking-wide text-stone uppercase">
+              Your estimate · {orderQty} {orderQty === 1 ? "award" : "awards"}
+            </p>
+            <p className="mt-1 font-display text-3xl tabular-nums">
+              {kes(total)} <span className="font-sans text-sm text-stone">estimated total</span>
+            </p>
+            <p className="mt-1 text-sm text-ink-soft">
+              {kes(unit)} per award{addons.length > 0 ? ", before selected extras" : ""}.
+              {orderQty > 1 ? " Quantity pricing is included." : " Save on larger quantities."}
+            </p>
+          </div>
+
+          <div className="mt-4">
+            <p className="text-xs font-medium tracking-wide text-stone uppercase">
+              Price per award by quantity
+            </p>
+            <div
+              role="group"
+              aria-label="Quantity prices"
+              className="-mx-4 mt-2 w-[calc(100%+2rem)] overflow-x-auto px-4 pb-1 sm:hidden"
+            >
+              <div className="flex w-max gap-2">
+                {QTY_BREAKS.map((quantity) => (
+                  <div
+                    key={quantity}
+                    aria-current={activePriceBreak === quantity ? "true" : undefined}
+                    className={
+                      activePriceBreak === quantity
+                        ? "min-w-20 rounded-lg border border-ink bg-ink px-3 py-2 text-cream"
+                        : "min-w-20 rounded-lg border border-line bg-cream px-3 py-2"
+                    }
+                  >
+                    <p className="text-xs">{quantity === 50 ? "50+" : quantity}</p>
+                    <p className="mt-1 whitespace-nowrap text-xs font-medium tabular-nums">
+                      {kes(unitPrice(product, quantity, product.sized ? sizeId : undefined))}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mt-2 hidden overflow-x-auto sm:block">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">
+                  Price per award by order quantity in Kenyan shillings
+                </caption>
+                <thead className="text-stone">
+                  <tr>
+                    {QTY_BREAKS.map((quantity) => (
+                      <th key={quantity} scope="col" className="py-1 pr-3 font-medium">
+                        {quantity === 50 ? "50+" : quantity}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="tabular-nums">
+                    {QTY_BREAKS.map((quantity) => (
+                      <td key={quantity} className="py-1 pr-3">
+                        {kes(unitPrice(product, quantity, product.sized ? sizeId : undefined))}
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {product.sized ? (
@@ -256,6 +334,7 @@ function ProductPage() {
                     key={size.id}
                     type="button"
                     onClick={() => setSizeId(size.id)}
+                    aria-pressed={sizeId === size.id}
                     className={
                       sizeId === size.id
                         ? "min-h-11 border border-ink bg-ink px-3 text-left text-sm text-cream"
@@ -271,10 +350,13 @@ function ProductPage() {
           ) : null}
 
           <div id="engrave" className="mt-8 scroll-mt-24 border-t border-line pt-6">
-            <h2 className="font-display text-2xl">Engrave this</h2>
+            <p className="text-xs font-medium tracking-widest text-brass uppercase">
+              Step 1 · Personalise
+            </p>
+            <h2 className="mt-1 font-display text-2xl">Add your engraving</h2>
             <p className="mt-1 mb-4 text-sm text-ink-soft">
-              Please re-read each name. The picture updates as you type. A formal proof still comes
-              before we produce.
+              Preview the wording here. We’ll send a separate proof for you to approve before we
+              engrave.
             </p>
             <EngraveFields product={product} value={engraving} onChange={setEngraving} />
           </div>
@@ -296,7 +378,17 @@ function ProductPage() {
             ) : null}
           </details>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="mt-6 border-t border-line pt-5">
+            <p className="text-xs font-medium tracking-widest text-brass uppercase">
+              Step 2 · Quantity & delivery
+            </p>
+            <h2 className="mt-1 font-display text-2xl">Plan your order</h2>
+            <p className="mt-1 mb-4 text-sm text-ink-soft">
+              Choose how many you need and where to receive them. We’ll confirm timing against your
+              event date.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm">
               Quantity
               <input
@@ -305,7 +397,9 @@ function ProductPage() {
                 max={500}
                 value={names.length > 1 ? names.length : qty}
                 disabled={names.length > 1}
-                onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))}
+                onChange={(e) =>
+                  setQty(Math.min(500, Math.max(1, Number.parseInt(e.target.value, 10) || 1)))
+                }
                 className="mt-1 min-h-11 w-full border border-line bg-cream px-3 tabular-nums disabled:opacity-60"
               />
             </label>
@@ -321,6 +415,18 @@ function ProductPage() {
                 <option value="pickup">Collect at Park Towers</option>
               </select>
             </label>
+            {place === "upcountry" ? (
+              <label className="text-sm">
+                Town
+                <input
+                  type="text"
+                  value={town}
+                  onChange={(e) => setTown(e.target.value)}
+                  placeholder="For example, Nakuru"
+                  className="mt-1 min-h-11 w-full border border-line bg-cream px-3"
+                />
+              </label>
+            ) : null}
             <label className="text-sm sm:col-span-2">
               Event date
               <input
@@ -364,26 +470,33 @@ function ProductPage() {
             ))}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-4">
+          <div className="mt-6 hidden flex-wrap items-center gap-4 lg:flex">
             <Button type="button" onClick={add}>
               Add {kes(total)}
             </Button>
-            <p className="text-xs text-stone">
-              Free proof · You approve before we produce · M-Pesa at checkout
-            </p>
+            <p className="text-xs text-stone">No engraving before your proof is approved.</p>
           </div>
         </div>
       </div>
 
       <div className="mt-12 grid gap-8 border-t border-line pt-8 md:grid-cols-3">
         <div className="text-sm text-ink-soft">
-          <p>
-            About {product.cm} on the classic size. We confirm millimetres on the proof, not in the
-            advert.
-          </p>
+          <p>Size is approximate; we confirm exact measurements on your proof.</p>
           <p className="mt-2">
             Engraved pieces are made after approval. Returns only if we miss the approved proof.
           </p>
+        </div>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-cream/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(0_0_0/8%)] backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs text-stone">Estimated total</p>
+            <p className="truncate font-display text-xl tabular-nums">{kes(total)}</p>
+          </div>
+          <Button type="button" onClick={add} className="min-h-12 shrink-0 px-4">
+            Add to cart
+          </Button>
         </div>
       </div>
 
