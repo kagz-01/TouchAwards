@@ -336,47 +336,67 @@ function Home() {
       </section>
 
       <section className="home-band home-band--surface bg-cream">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-          <div className="mb-7 max-w-2xl">
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-12">
+          <div className="mb-4 max-w-2xl sm:mb-7">
             <Eyebrow>A clear process, from the start</Eyebrow>
-            <h2 className="mt-2 font-display text-3xl">From first idea to finished award.</h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-              Know what you’re approving and when your order can be ready before production begins.
+            <h2 className="mt-2 font-display text-2xl sm:text-3xl">
+              <span className="sm:hidden">Your award, step by step.</span>
+              <span className="hidden sm:inline">From first idea to finished award.</span>
+            </h2>
+            <p className="mt-2 hidden text-sm leading-relaxed text-ink-soft sm:block">
+              Check the proof and timing with us before engraving starts.
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="grid gap-0 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             {[
               [
                 "01",
-                "Choose",
-                "Pick an award by occasion, quantity and budget—or start with a piece you like.",
+                "Choose an award",
+                "For school prize-giving, sports day, staff awards or family celebrations.",
               ],
               [
                 "02",
-                "Personalise",
-                "Add names, wording and a logo. Use the preview to shape your request.",
+                "Add names and wording",
+                "Add names, engraving wording and your organisation’s logo.",
               ],
               [
                 "03",
-                "Approve",
-                "Check the proof carefully. We begin engraving after you approve it.",
+                "Check your proof",
+                "Check spelling on your proof. We engrave after you approve.",
               ],
               [
                 "04",
-                "Arrange delivery",
-                "We confirm timing for your event date, delivery area or showroom collection.",
+                "Confirm delivery",
+                "Share your event date and town. We’ll confirm delivery or collection from Park Towers, Nairobi.",
               ],
             ].map(([n, title, copy]) => (
-              <div
+              <li
                 key={n}
-                className="home-step-card rounded-xl border border-line/60 bg-cream px-5 py-6 shadow-[var(--shadow-border)]"
+                className="home-step-card flex items-start gap-3 border-b border-line/70 px-1 py-2 last:border-b-0 sm:block sm:rounded-xl sm:border sm:bg-cream sm:px-5 sm:py-6 sm:shadow-[var(--shadow-border)] sm:last:border-b"
               >
-                <p className="text-xs tracking-widest text-brass">{n}</p>
-                <h3 className="mt-2 font-display text-2xl">{title}</h3>
-                <p className="mt-2 text-sm text-ink-soft">{copy}</p>
-              </div>
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border border-brass/30 bg-paper text-[11px] font-medium tracking-wide text-brass sm:hidden"
+                >
+                  {n}
+                </span>
+                <div className="min-w-0">
+                  <p
+                    aria-hidden="true"
+                    className="hidden text-xs tracking-widest text-brass sm:block"
+                  >
+                    {n}
+                  </p>
+                  <h3 className="font-display text-lg leading-tight sm:mt-2 sm:text-2xl">
+                    {title}
+                  </h3>
+                  <p className="mt-1 text-[15px] leading-5 text-ink-soft sm:mt-2 sm:text-sm sm:leading-relaxed">
+                    {copy}
+                  </p>
+                </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
