@@ -4,7 +4,7 @@ import { Finder } from "@/components/finder";
 import { ProductCard } from "@/components/product-card";
 import { Eyebrow } from "@/components/ui";
 import { ARTICLES, OCCASIONS, PRODUCTS } from "@/lib/catalog";
-import { BRAND, waLink } from "@/lib/brand";
+import { BRAND, waLink, WHATSAPP_ENQUIRY_TEMPLATE } from "@/lib/brand";
 import { canonicalUrl } from "@/lib/seo";
 
 const HERO_PRODUCTS = PRODUCTS;
@@ -528,7 +528,7 @@ function Home() {
               Ask for a quote
             </Link>
             <a
-              href={waLink("Hello TouchAwards, I need an award for this occasion and date: ")}
+              href={waLink(WHATSAPP_ENQUIRY_TEMPLATE)}
               className="inline-flex min-h-11 items-center border border-line px-5 text-sm"
             >
               Chat on WhatsApp

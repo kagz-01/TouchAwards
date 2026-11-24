@@ -17,6 +17,18 @@ export const BRAND = {
   parentUrl: "https://touchlineltd.com/",
 } as const;
 
+export const WHATSAPP_ENQUIRY_TEMPLATE = [
+  "Hello TouchAwards, I’m looking for an award.",
+  "",
+  "Occasion/event:",
+  "Event date:",
+  "Quantity:",
+  "Budget per piece:",
+  "Delivery town:",
+  "",
+  "Please recommend suitable options and confirm the lead time.",
+].join("\n");
+
 export function waLink(text: string) {
   return `https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(text)}`;
 }

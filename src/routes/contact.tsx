@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { QuoteForm } from "@/components/quote-form";
 import { Eyebrow } from "@/components/ui";
-import { BRAND, waLink } from "@/lib/brand";
+import { BRAND, waLink, WHATSAPP_ENQUIRY_TEMPLATE } from "@/lib/brand";
 import { canonicalUrl, serializeJsonLd } from "@/lib/seo";
 
 const CONTACT_BUSINESS_SCHEMA = {
@@ -60,7 +60,7 @@ function ContactPage() {
           <div>
             <dt className="text-stone">WhatsApp</dt>
             <dd>
-              <a className="underline" href={waLink("Hello TouchAwards, I need a quote.")}>
+              <a className="underline" href={waLink(WHATSAPP_ENQUIRY_TEMPLATE)}>
                 {BRAND.phoneDisplay}
               </a>
             </dd>

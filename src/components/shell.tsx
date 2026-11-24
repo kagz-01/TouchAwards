@@ -2,7 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Menu, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Toaster } from "sonner";
-import { BRAND, waLink } from "@/lib/brand";
+import { BRAND, waLink, WHATSAPP_ENQUIRY_TEMPLATE } from "@/lib/brand";
 import { OCCASIONS } from "@/lib/catalog";
 import { useShop } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -521,7 +521,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       ) : null}
       {!open ? (
         <a
-          href={waLink("Hello TouchAwards, I need help choosing an award.")}
+          href={waLink(WHATSAPP_ENQUIRY_TEMPLATE)}
           className={cn(
             "fixed right-4 z-50 grid size-14 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_8px_24px_rgb(37_211_102/38%)] transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-[0_12px_30px_rgb(37_211_102/48%)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#25d366] sm:right-6",
             compare.length > 0
