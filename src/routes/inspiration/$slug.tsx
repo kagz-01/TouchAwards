@@ -1,13 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ARTICLES } from "@/lib/catalog";
+import { canonicalUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/inspiration/$slug")({
   loader: ({ params }) => ARTICLES.find((article) => article.slug === params.slug) ?? null,
   head: ({ loaderData }) => ({
     meta: [
-      { title: loaderData ? `${loaderData.title} · TouchAwards` : "Guide · TouchAwards" },
-      { name: "description", content: loaderData?.dek ?? "" },
+      {
+        title: loaderData ? `${loaderData.title} | TouchAwards` : "Guide not found | TouchAwards",
+      },
+      ...(loaderData
+        ? [{ name: "description", content: loaderData.seoDescription }]
+        : [{ name: "robots", content: "noindex,nofollow" }]),
     ],
+    links: loaderData
+      ? [{ rel: "canonical", href: canonicalUrl(`/inspiration/${loaderData.slug}`) }]
+      : [],
   }),
   component: ArticlePage,
 });

@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Check, Search, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { ProductCard } from "@/components/product-card";
+import { canonicalUrl } from "@/lib/seo";
 import {
   BUDGETS,
   MATERIALS,
@@ -37,7 +38,17 @@ export const Route = createFileRoute("/shop/")({
     return out;
   },
   component: ShopPage,
-  head: () => ({ meta: [{ title: "Shop awards · TouchAwards" }] }),
+  head: () => ({
+    meta: [
+      { title: "Shop Trophies & Awards in Nairobi | TouchAwards" },
+      {
+        name: "description",
+        content:
+          "Browse trophies, plaques and custom awards for schools, teams and special occasions. Filter by type, material and budget, then add personalisation details.",
+      },
+    ],
+    links: [{ rel: "canonical", href: canonicalUrl("/shop") }],
+  }),
 });
 
 function ShopPage() {
@@ -47,7 +58,9 @@ function ShopPage() {
   const occasion = OCCASIONS.find((item) => item.id === search.occasion);
   const [query, setQuery] = useState(search.q ?? "");
   const [filterOpen, setFilterOpen] = useState(false);
-  const [filterMode, setFilterMode] = useState<"all" | "occasion" | "type" | "material" | "budget">("all");
+  const [filterMode, setFilterMode] = useState<"all" | "occasion" | "type" | "material" | "budget">(
+    "all",
+  );
   const [quickFilterOpen, setQuickFilterOpen] = useState(false);
   const [draft, setDraft] = useState<ShopQuery>(search);
 
@@ -81,26 +94,36 @@ function ShopPage() {
   const active = [
     search.q ? { key: "q", label: `“${search.q}”` } : null,
     occasion ? { key: "occasion", label: occasion.short } : null,
-    search.sub ? {
-      key: "sub",
-      label: occasion?.subs.find((item) => item.id === search.sub)?.label ?? search.sub,
-    } : null,
-    search.type ? {
-      key: "type",
-      label: TYPES.find((item) => item.id === search.type)?.label ?? search.type,
-    } : null,
-    search.material ? {
-      key: "material",
-      label: MATERIALS.find((item) => item.id === search.material)?.label ?? search.material,
-    } : null,
-    search.budget ? {
-      key: "budget",
-      label: BUDGETS.find((item) => item.id === search.budget)?.label ?? search.budget,
-    } : null,
-    search.qty ? {
-      key: "qty",
-      label: QTY_BANDS.find((item) => item.id === search.qty)?.label ?? search.qty,
-    } : null,
+    search.sub
+      ? {
+          key: "sub",
+          label: occasion?.subs.find((item) => item.id === search.sub)?.label ?? search.sub,
+        }
+      : null,
+    search.type
+      ? {
+          key: "type",
+          label: TYPES.find((item) => item.id === search.type)?.label ?? search.type,
+        }
+      : null,
+    search.material
+      ? {
+          key: "material",
+          label: MATERIALS.find((item) => item.id === search.material)?.label ?? search.material,
+        }
+      : null,
+    search.budget
+      ? {
+          key: "budget",
+          label: BUDGETS.find((item) => item.id === search.budget)?.label ?? search.budget,
+        }
+      : null,
+    search.qty
+      ? {
+          key: "qty",
+          label: QTY_BANDS.find((item) => item.id === search.qty)?.label ?? search.qty,
+        }
+      : null,
     search.ready === "1" ? { key: "ready", label: "Ready from a blank" } : null,
     search.kenyan === "1" ? { key: "kenyan", label: "Kenyan" } : null,
     search.bulk === "1" ? { key: "bulk", label: "Bulk saving" } : null,
@@ -117,10 +140,20 @@ function ShopPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <p className="text-xs font-medium tracking-widest text-brass uppercase">The house catalogue</p>
-      <h1 className="mt-2 font-display text-4xl sm:text-5xl">
-        {occasion ? occasion.title : search.q ? `Results for “${search.q}”` : "Find the right award"}
+      <p className="text-xs font-medium tracking-widest text-brass uppercase">
+        Trophies, plaques & custom awards
+      </p>
+      <h1 className="mt-2 font-display text-3xl sm:text-5xl">
+        {occasion
+          ? occasion.title
+          : search.q
+            ? `Results for “${search.q}”`
+            : "Find the right award"}
       </h1>
+      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft sm:text-base">
+        Browse awards for teams, schools and special occasions. Narrow the collection by occasion,
+        style, material or budget.
+      </p>
 
       <form
         className="mt-6"
@@ -148,117 +181,127 @@ function ShopPage() {
       </form>
 
       <div className="relative mt-5">
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        <FilterChip
-          label={occasion ? occasion.short : "Occasion"}
-          active={Boolean(search.occasion)}
-          onClick={() => openFilters("occasion")}
-        />
-        <FilterChip
-          label={search.type ? TYPES.find((item) => item.id === search.type)?.label ?? "Type" : "Award type"}
-          active={Boolean(search.type)}
-          onClick={() => openFilters("type")}
-        />
-        <FilterChip
-          label={search.material ? MATERIALS.find((item) => item.id === search.material)?.label ?? "Material" : "Material"}
-          active={Boolean(search.material)}
-          onClick={() => openFilters("material")}
-        />
-        <FilterChip
-          label={search.budget ? "Budget set" : "Budget"}
-          active={Boolean(search.budget)}
-          onClick={() => openFilters("budget")}
-        />
-        <button
-          type="button"
-          onClick={() => openFilters("all")}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 border border-line bg-cream px-4 text-sm"
-        >
-          <SlidersHorizontal className="size-4" />
-          Filters
-          {active.length > 0 ? (
-            <span className="grid size-5 place-items-center bg-brass text-xs text-cream">{active.length}</span>
-          ) : null}
-        </button>
-      </div>
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <FilterChip
+            label={occasion ? occasion.short : "Occasion"}
+            active={Boolean(search.occasion)}
+            onClick={() => openFilters("occasion")}
+          />
+          <FilterChip
+            label={
+              search.type
+                ? (TYPES.find((item) => item.id === search.type)?.label ?? "Type")
+                : "Award type"
+            }
+            active={Boolean(search.type)}
+            onClick={() => openFilters("type")}
+          />
+          <FilterChip
+            label={
+              search.material
+                ? (MATERIALS.find((item) => item.id === search.material)?.label ?? "Material")
+                : "Material"
+            }
+            active={Boolean(search.material)}
+            onClick={() => openFilters("material")}
+          />
+          <FilterChip
+            label={search.budget ? "Budget set" : "Budget"}
+            active={Boolean(search.budget)}
+            onClick={() => openFilters("budget")}
+          />
+          <button
+            type="button"
+            onClick={() => openFilters("all")}
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 border border-line bg-cream px-4 text-sm"
+          >
+            <SlidersHorizontal className="size-4" />
+            Filters
+            {active.length > 0 ? (
+              <span className="grid size-5 place-items-center bg-brass text-xs text-cream">
+                {active.length}
+              </span>
+            ) : null}
+          </button>
+        </div>
 
-      {quickFilterOpen ? (
-        <div className="absolute top-full left-0 z-30 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-80">
-          <div className="overflow-hidden rounded-2xl border border-line bg-cream shadow-[var(--shadow-border-hover)]">
-            <div className="flex items-center justify-between border-b border-line px-4 py-3">
-              <p className="font-display text-lg">
+        {quickFilterOpen ? (
+          <div className="absolute top-full left-0 z-30 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-80">
+            <div className="overflow-hidden rounded-2xl border border-line bg-cream shadow-[var(--shadow-border-hover)]">
+              <div className="flex items-center justify-between border-b border-line px-4 py-3">
+                <p className="font-display text-lg">
+                  {filterMode === "occasion"
+                    ? "Choose occasion"
+                    : filterMode === "type"
+                      ? "Choose award type"
+                      : filterMode === "material"
+                        ? "Choose material"
+                        : "Choose budget"}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setQuickFilterOpen(false)}
+                  className="grid size-10 place-items-center"
+                  aria-label="Close filter options"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+              <div className="max-h-80 overflow-y-auto p-2">
                 {filterMode === "occasion"
-                  ? "Choose occasion"
-                  : filterMode === "type"
-                    ? "Choose award type"
-                    : filterMode === "material"
-                      ? "Choose material"
-                      : "Choose budget"}
-              </p>
-              <button
-                type="button"
-                onClick={() => setQuickFilterOpen(false)}
-                className="grid size-10 place-items-center"
-                aria-label="Close filter options"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <div className="max-h-80 overflow-y-auto p-2">
-              {filterMode === "occasion"
-                ? [
-                    { id: "", label: "Any occasion" },
-                    ...OCCASIONS.map((item) => ({ id: item.id, label: item.title })),
-                  ].map((item) => (
-                    <QuickOption
-                      key={item.id || "any"}
-                      label={item.label}
-                      selected={(search.occasion ?? "") === item.id}
-                      onClick={() => {
-                        patch({ occasion: item.id, sub: "" });
-                        setQuickFilterOpen(false);
-                      }}
-                    />
-                  ))
-                : filterMode === "type"
-                  ? [{ id: "", label: "Any award type" }, ...TYPES].map((item) => (
+                  ? [
+                      { id: "", label: "Any occasion" },
+                      ...OCCASIONS.map((item) => ({ id: item.id, label: item.title })),
+                    ].map((item) => (
                       <QuickOption
                         key={item.id || "any"}
                         label={item.label}
-                        selected={(search.type ?? "") === item.id}
+                        selected={(search.occasion ?? "") === item.id}
                         onClick={() => {
-                          patch({ type: item.id });
+                          patch({ occasion: item.id, sub: "" });
                           setQuickFilterOpen(false);
                         }}
                       />
                     ))
-                  : filterMode === "material"
-                    ? [{ id: "", label: "Any material" }, ...MATERIALS].map((item) => (
+                  : filterMode === "type"
+                    ? [{ id: "", label: "Any award type" }, ...TYPES].map((item) => (
                         <QuickOption
                           key={item.id || "any"}
                           label={item.label}
-                          selected={(search.material ?? "") === item.id}
+                          selected={(search.type ?? "") === item.id}
                           onClick={() => {
-                            patch({ material: item.id });
+                            patch({ type: item.id });
                             setQuickFilterOpen(false);
                           }}
                         />
                       ))
-                    : [{ id: "", label: "Any budget" }, ...BUDGETS].map((item) => (
-                        <QuickOption
-                          key={item.id || "any"}
-                          label={item.label}
-                          selected={(search.budget ?? "") === item.id}
-                          onClick={() => {
-                            patch({ budget: item.id });
-                            setQuickFilterOpen(false);
-                          }}
-                        />
-                      ))}
+                    : filterMode === "material"
+                      ? [{ id: "", label: "Any material" }, ...MATERIALS].map((item) => (
+                          <QuickOption
+                            key={item.id || "any"}
+                            label={item.label}
+                            selected={(search.material ?? "") === item.id}
+                            onClick={() => {
+                              patch({ material: item.id });
+                              setQuickFilterOpen(false);
+                            }}
+                          />
+                        ))
+                      : [{ id: "", label: "Any budget" }, ...BUDGETS].map((item) => (
+                          <QuickOption
+                            key={item.id || "any"}
+                            label={item.label}
+                            selected={(search.budget ?? "") === item.id}
+                            onClick={() => {
+                              patch({ budget: item.id });
+                              setQuickFilterOpen(false);
+                            }}
+                          />
+                        ))}
+              </div>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
       </div>
 
       {active.length > 0 ? (
@@ -275,7 +318,11 @@ function ShopPage() {
               <X className="size-3.5" />
             </button>
           ))}
-          <button type="button" onClick={clear} className="min-h-10 px-2 text-sm text-ink-soft underline underline-offset-4">
+          <button
+            type="button"
+            onClick={clear}
+            className="min-h-10 px-2 text-sm text-ink-soft underline underline-offset-4"
+          >
             Clear all
           </button>
         </div>
@@ -283,7 +330,9 @@ function ShopPage() {
 
       <div className="mt-8">
         <div className="mb-5 flex items-center justify-between gap-4">
-          <p className="text-sm text-ink-soft">{list.length} {list.length === 1 ? "piece" : "pieces"}</p>
+          <p className="text-sm text-ink-soft">
+            {list.length} {list.length === 1 ? "piece" : "pieces"}
+          </p>
           <label className="text-sm text-stone">
             <span className="mr-2 hidden sm:inline">Sort</span>
             <select
@@ -291,31 +340,34 @@ function ShopPage() {
               onChange={(event) => patch({ sort: event.target.value })}
               className="min-h-11 border border-line bg-cream px-3"
             >
-              <option value="best">Proven first</option>
+              <option value="best">Recommended</option>
               <option value="price-asc">Price, low</option>
               <option value="price-desc">Price, high</option>
               <option value="fast">Fastest</option>
             </select>
           </label>
         </div>
-          {list.length === 0 ? (
-            <div className="border border-line bg-cream p-8">
-              <h2 className="font-display text-2xl">Nothing sits in that box.</h2>
-              <p className="mt-2 text-sm text-ink-soft">
-                Singles start at KSh 1,450 for the Star Plaque. Under KSh 1,500 is a bulk price, usually from about fifty plaques.
-                Widen the budget, or tell us the date and we’ll quote a set.
-              </p>
-              <Link to="/contact" className="mt-4 inline-flex min-h-11 items-center text-sm text-brass-deep underline">
-                Request a quote
-              </Link>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {list.map((product) => (
-                <ProductCard key={product.slug} product={product} />
-              ))}
-            </div>
-          )}
+        {list.length === 0 ? (
+          <div className="border border-line bg-cream p-8">
+            <h2 className="font-display text-2xl">No awards match those filters yet.</h2>
+            <p className="mt-2 text-sm text-ink-soft">
+              Try removing a filter or widening your budget. Ordering for a group? Share your
+              quantity and event date and we can help with a quote.
+            </p>
+            <Link
+              to="/contact"
+              className="mt-4 inline-flex min-h-11 items-center text-sm text-brass-deep underline"
+            >
+              Request a quote
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 xl:grid-cols-4">
+            {list.map((product) => (
+              <ProductCard key={product.slug} product={product} />
+            ))}
+          </div>
+        )}
       </div>
 
       {filterOpen ? (
@@ -376,14 +428,13 @@ function ShopPage() {
                         }
                       >
                         <span>{item.label}</span>
-                        {item.count !== undefined ? <span className="text-xs opacity-75">{item.count}</span> : null}
+                        {item.count !== undefined ? (
+                          <span className="text-xs opacity-75">{item.count}</span>
+                        ) : null}
                       </button>
                     ))
                   : filterMode === "type"
-                    ? [
-                        { id: "", label: "Any award type" },
-                        ...TYPES,
-                      ].map((item) => (
+                    ? [{ id: "", label: "Any award type" }, ...TYPES].map((item) => (
                         <button
                           key={item.id || "any"}
                           type="button"
@@ -401,10 +452,7 @@ function ShopPage() {
                         </button>
                       ))
                     : filterMode === "material"
-                      ? [
-                          { id: "", label: "Any material" },
-                          ...MATERIALS,
-                        ].map((item) => (
+                      ? [{ id: "", label: "Any material" }, ...MATERIALS].map((item) => (
                           <button
                             key={item.id || "any"}
                             type="button"
@@ -459,10 +507,30 @@ function ShopPage() {
                       options={OCCASIONS.find((item) => item.id === draft.occasion)?.subs ?? []}
                     />
                   ) : null}
-                  <FilterSelect label="Award type" value={draft.type ?? ""} onChange={(type) => setDraft((prev) => ({ ...prev, type }))} options={TYPES} />
-                  <FilterSelect label="Material" value={draft.material ?? ""} onChange={(material) => setDraft((prev) => ({ ...prev, material }))} options={MATERIALS} />
-                  <FilterSelect label="Budget each" value={draft.budget ?? ""} onChange={(budget) => setDraft((prev) => ({ ...prev, budget }))} options={BUDGETS.map((item) => ({ id: item.id, label: item.label }))} />
-                  <FilterSelect label="Quantity" value={draft.qty ?? ""} onChange={(qty) => setDraft((prev) => ({ ...prev, qty }))} options={QTY_BANDS.map((item) => ({ id: item.id, label: item.label }))} />
+                  <FilterSelect
+                    label="Award type"
+                    value={draft.type ?? ""}
+                    onChange={(type) => setDraft((prev) => ({ ...prev, type }))}
+                    options={TYPES}
+                  />
+                  <FilterSelect
+                    label="Material"
+                    value={draft.material ?? ""}
+                    onChange={(material) => setDraft((prev) => ({ ...prev, material }))}
+                    options={MATERIALS}
+                  />
+                  <FilterSelect
+                    label="Budget each"
+                    value={draft.budget ?? ""}
+                    onChange={(budget) => setDraft((prev) => ({ ...prev, budget }))}
+                    options={BUDGETS.map((item) => ({ id: item.id, label: item.label }))}
+                  />
+                  <FilterSelect
+                    label="Quantity"
+                    value={draft.qty ?? ""}
+                    onChange={(qty) => setDraft((prev) => ({ ...prev, qty }))}
+                    options={QTY_BANDS.map((item) => ({ id: item.id, label: item.label }))}
+                  />
                   <div className="grid gap-2 border-t border-line pt-5">
                     {[
                       ["ready", "Ready from a blank"],
@@ -487,10 +555,18 @@ function ShopPage() {
                   </div>
                 </div>
                 <div className="sticky bottom-0 grid grid-cols-[auto_1fr] gap-3 border-t border-line bg-cream p-4 sm:px-6">
-                  <button type="button" onClick={() => setDraft({ q: draft.q, sort: draft.sort })} className="min-h-12 border border-line px-4 text-sm">
+                  <button
+                    type="button"
+                    onClick={() => setDraft({ q: draft.q, sort: draft.sort })}
+                    className="min-h-12 border border-line px-4 text-sm"
+                  >
                     Reset
                   </button>
-                  <button type="button" onClick={applyFilters} className="min-h-12 bg-ink px-4 text-sm text-cream">
+                  <button
+                    type="button"
+                    onClick={applyFilters}
+                    className="min-h-12 bg-ink px-4 text-sm text-cream"
+                  >
                     Show {draftList.length} {draftList.length === 1 ? "piece" : "pieces"}
                   </button>
                 </div>

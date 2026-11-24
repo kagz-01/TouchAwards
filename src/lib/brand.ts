@@ -12,7 +12,7 @@ export const BRAND = {
   hours: "Mon–Fri 8:00–7:15 · Sat 9:00–5:00 · Sun closed",
   maps: "https://www.google.com/maps/search/?api=1&query=Park+Towers+Utalii+Street+Nairobi",
   sisterUrl: "https://touchgiftshop.co.ke/",
-  parentUrl: "https://touchlineltd.co.ke/",
+  parentUrl: "https://touchlineltd.com/",
 } as const;
 
 export function waLink(text: string) {

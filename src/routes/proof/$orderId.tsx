@@ -11,7 +11,12 @@ import { formatDay, kes } from "@/lib/utils";
 
 export const Route = createFileRoute("/proof/$orderId")({
   component: ProofPage,
-  head: () => ({ meta: [{ title: "Proof · TouchAwards" }] }),
+  head: () => ({
+    meta: [
+      { title: "Engraving proof · TouchAwards" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
 });
 
 function ProofPage() {
@@ -27,7 +32,9 @@ function ProofPage() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <h1 className="font-display text-3xl">That order is not on this device.</h1>
-        <Link to="/orders" className="mt-4 inline-block underline">Your orders</Link>
+        <Link to="/orders" className="mt-4 inline-block underline">
+          Your orders
+        </Link>
       </div>
     );
   }
@@ -50,11 +57,13 @@ function ProofPage() {
       </h1>
       <p className="mt-3 text-sm text-ink-soft">
         Placed {formatDay(new Date(order.createdAt))} · {kes(order.total)} · {order.payDetail}.{" "}
-        {order.contact.eventDate ? `Event ${order.contact.eventDate}.` : "No fixed event date."} Nothing is engraved until you approve.
+        {order.contact.eventDate ? `Event ${order.contact.eventDate}.` : "No fixed event date."}{" "}
+        Nothing is engraved until you approve.
       </p>
       {order.status === "change" ? (
         <p className="mt-3 border border-brass bg-cream px-4 py-3 text-sm">
-          Change requested{order.proofNote ? `: ${order.proofNote}` : ""}. Edit the lines, then approve when the wording is right.
+          Change requested{order.proofNote ? `: ${order.proofNote}` : ""}. Edit the lines, then
+          approve when the wording is right.
         </p>
       ) : null}
 
@@ -63,18 +72,30 @@ function ProofPage() {
           const product = getProduct(line.slug);
           if (!product) return null;
           return (
-            <li key={line.id} className="grid gap-4 border border-line bg-cream p-4 sm:grid-cols-[10rem_1fr]">
-              <AwardPreview product={product} engraving={line.engraving} name={line.names[0]} className="aspect-[4/5]" />
+            <li
+              key={line.id}
+              className="grid gap-4 border border-line bg-cream p-4 sm:grid-cols-[10rem_1fr]"
+            >
+              <AwardPreview
+                product={product}
+                engraving={line.engraving}
+                name={line.names[0]}
+                className="aspect-square sm:aspect-[4/5]"
+              />
               <div>
                 <p className="font-display text-xl">{product.name}</p>
                 {line.names.length > 0 ? (
                   <ol className="mt-2 text-sm">
                     {line.names.map((name, index) => (
-                      <li key={`${line.id}-${index}`}>{index + 1}. {name}</li>
+                      <li key={`${line.id}-${index}`}>
+                        {index + 1}. {name}
+                      </li>
                     ))}
                   </ol>
                 ) : (
-                  <p className="mt-2 text-sm text-stone">No separate name list. The lines below are the engraving.</p>
+                  <p className="mt-2 text-sm text-stone">
+                    No separate name list. The lines below are the engraving.
+                  </p>
                 )}
                 {locked ? (
                   <p className="mt-3 text-sm">{line.engraving.lines.filter(Boolean).join(" · ")}</p>
@@ -96,9 +117,14 @@ function ProofPage() {
       {locked ? (
         <div className="mt-8">
           <p className="text-sm text-ink-soft">
-            Approved wording is what we cut. If we miss it, we remake the piece. Follow the order from the workshop steps.
+            Approved wording is what we cut. If we miss it, we remake the piece. Follow the order
+            from the workshop steps.
           </p>
-          <Link to="/orders/$orderId" params={{ orderId: order.id }} className="mt-4 inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream">
+          <Link
+            to="/orders/$orderId"
+            params={{ orderId: order.id }}
+            className="mt-4 inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream"
+          >
             Track this order
           </Link>
         </div>

@@ -8,15 +8,21 @@ import { Button, Eyebrow, Field, TextArea, TextInput } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
 import { PACKS, PRODUCTS, getProduct, lineTotal, unitPrice, type FontId } from "@/lib/catalog";
 import { blankEngraving, useShop } from "@/lib/store";
+import { canonicalUrl } from "@/lib/seo";
 import { kes } from "@/lib/utils";
 
 export const Route = createFileRoute("/bulk")({
   component: BulkPage,
   head: () => ({
     meta: [
-      { title: "Bulk and quotes · TouchAwards" },
-      { name: "description", content: "One proof, many names, volume pricing, and a quote a finance colleague can read." },
+      { title: "Bulk Trophies & Awards Quotes in Nairobi | TouchAwards" },
+      {
+        name: "description",
+        content:
+          "Plan an award order for your team, school or organisation. Add shared wording and recipient names, see a quantity estimate, or request a written quote.",
+      },
     ],
+    links: [{ rel: "canonical", href: canonicalUrl("/bulk") }],
   }),
 });
 
@@ -42,31 +48,19 @@ function BulkPage() {
   const longNames = names.filter((name) => name.length > MAX_NAME_LENGTH);
   const tooManyNames = names.length > MAX_BULK_NAMES;
   const engraving = {
-    lines: [names[0] ?? "", line2, product.lines === 3 ? line3 : ""] as [
-      string,
-      string,
-      string,
-    ],
+    lines: [names[0] ?? "", line2, product.lines === 3 ? line3 : ""] as [string, string, string],
     font,
   };
   const sizeId = product.sized ? "classic" : undefined;
-  const canAddNames =
-    names.length > 0 && !tooManyNames && longNames.length === 0;
-  const estimate = names.length
-    ? lineTotal(product, names.length, sizeId, [])
-    : undefined;
-  const unit = names.length
-    ? unitPrice(product, names.length, sizeId)
-    : undefined;
-  const fontLabel =
-    font === "modern" ? "Modern" : font === "caps" ? "Capitals" : "Classic";
+  const canAddNames = names.length > 0 && !tooManyNames && longNames.length === 0;
+  const estimate = names.length ? lineTotal(product, names.length, sizeId, []) : undefined;
+  const unit = names.length ? unitPrice(product, names.length, sizeId) : undefined;
+  const fontLabel = font === "modern" ? "Modern" : font === "caps" ? "Capitals" : "Classic";
   const quoteContext = [
     `Award: ${product.name}`,
     `Quantity: ${names.length || "not entered"}`,
     `Shared award line: ${line2.trim() || "not provided"}`,
-    ...(product.lines === 3
-      ? [`Organisation or year: ${line3.trim() || "not provided"}`]
-      : []),
+    ...(product.lines === 3 ? [`Organisation or year: ${line3.trim() || "not provided"}`] : []),
     `Lettering: ${fontLabel}`,
     estimate != null ? `Estimated total before add-ons: ${kes(estimate)}` : "",
     names.length > 0
@@ -93,13 +87,14 @@ function BulkPage() {
       <header className="border-b border-line pb-7 sm:pb-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <Eyebrow>Bulk and corporate</Eyebrow>
+            <Eyebrow>Bulk trophies & awards</Eyebrow>
             <h1 className="mt-2 max-w-3xl font-display text-4xl leading-tight sm:text-5xl">
               Bulk awards, handled one name at a time.
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft">
-              Choose a piece, set the shared wording, then paste your list. Your
-              estimate updates as you build.
+              Set up awards for your team, school or organisation. Choose a piece, add shared
+              wording and paste recipient names to see an estimate. Need formal pricing? Request a
+              written quote.
             </p>
           </div>
           <nav aria-label="Bulk order sections" className="flex flex-wrap gap-2">
@@ -129,7 +124,7 @@ function BulkPage() {
             <li key={target}>
               <a
                 href={`#${target}`}
-                className="flex min-h-11 items-center gap-3 text-ink-soft transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
+                className="flex min-h-11 items-center gap-3 text-ink-soft transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-brass"
               >
                 <span className="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-cream text-xs tabular-nums text-ink">
                   0{index + 1}
@@ -141,10 +136,7 @@ function BulkPage() {
         </ol>
       </header>
 
-      <div
-        id="bulk-builder"
-        className="mt-7 grid scroll-mt-24 gap-5 lg:grid-cols-2 lg:gap-8"
-      >
+      <div id="bulk-builder" className="mt-7 grid scroll-mt-24 gap-5 lg:grid-cols-2 lg:gap-8">
         <div className="grid content-start gap-4">
           <section
             id="step-award"
@@ -277,15 +269,21 @@ function BulkPage() {
             </Field>
             <div aria-live="polite" className="mt-3 grid gap-2">
               {longNames.length > 0 ? (
-                <p role="alert" className="rounded-lg border border-brass/40 bg-paper px-3 py-2 text-sm text-brass-deep">
-                  {longNames.length} name{longNames.length === 1 ? "" : "s"} exceed
-                  the {MAX_NAME_LENGTH}-character limit. Shorten them to continue.
+                <p
+                  role="alert"
+                  className="rounded-lg border border-brass/40 bg-paper px-3 py-2 text-sm text-brass-deep"
+                >
+                  {longNames.length} name{longNames.length === 1 ? "" : "s"} exceed the{" "}
+                  {MAX_NAME_LENGTH}-character limit. Shorten them to continue.
                 </p>
               ) : null}
               {tooManyNames ? (
-                <p role="alert" className="rounded-lg border border-brass/40 bg-paper px-3 py-2 text-sm text-brass-deep">
-                  Runs are limited to {MAX_BULK_NAMES} names here. Request a quote
-                  below for a larger list.
+                <p
+                  role="alert"
+                  className="rounded-lg border border-brass/40 bg-paper px-3 py-2 text-sm text-brass-deep"
+                >
+                  Runs are limited to {MAX_BULK_NAMES} names here. Request a quote below for a
+                  larger list.
                 </p>
               ) : null}
             </div>
@@ -344,7 +342,7 @@ function BulkPage() {
               <AwardPreview
                 product={product}
                 engraving={engraving}
-                className="aspect-[4/5] w-full"
+                className="aspect-square w-full sm:aspect-4/5"
               />
             </div>
             <p className="mt-3 text-sm text-ink-soft">
@@ -363,10 +361,7 @@ function BulkPage() {
                 <>
                   <ol className="mt-3 grid gap-1.5 text-sm">
                     {names.slice(0, 5).map((name, index) => (
-                      <li
-                        key={`${index}-${name}`}
-                        className="flex min-w-0 items-center gap-3"
-                      >
+                      <li key={`${index}-${name}`} className="flex min-w-0 items-center gap-3">
                         <span className="w-6 shrink-0 text-xs tabular-nums text-stone">
                           {String(index + 1).padStart(2, "0")}
                         </span>
@@ -397,8 +392,8 @@ function BulkPage() {
             <Eyebrow>Ready-made sets</Eyebrow>
             <h2 className="mt-1 font-display text-3xl">Start with a matched pack</h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-              A quick starting point for podiums, school prize-giving, and team
-              recognition. You can edit names and wording in the cart.
+              A quick starting point for podiums, school prize-giving, and team recognition. You can
+              edit names and wording in the cart.
             </p>
           </div>
         </div>
@@ -410,10 +405,7 @@ function BulkPage() {
             }, 0);
             const pieceCount = pack.items.reduce((sum, item) => sum + item.qty, 0);
             return (
-              <article
-                key={pack.id}
-                className="rounded-2xl border border-line bg-cream p-4 sm:p-5"
-              >
+              <article key={pack.id} className="rounded-2xl border border-line bg-cream p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <h3 className="font-display text-2xl">{pack.title}</h3>
@@ -421,13 +413,9 @@ function BulkPage() {
                       {pieceCount} awards · {pack.items.length} designs
                     </p>
                   </div>
-                  <p className="shrink-0 font-display text-xl tabular-nums">
-                    {kes(total)}
-                  </p>
+                  <p className="shrink-0 font-display text-xl tabular-nums">{kes(total)}</p>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                  {pack.blurb}
-                </p>
+                <p className="mt-3 text-sm leading-relaxed text-ink-soft">{pack.blurb}</p>
                 <details className="group mt-4 border-t border-line pt-3">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium marker:hidden">
                     See what is in the pack
@@ -482,10 +470,8 @@ function BulkPage() {
               ["Sister shop", BRAND.sister],
             ].map(([label, value]) => (
               <div key={label} className="min-w-0">
-                <dt className="text-xs font-medium tracking-wide text-stone uppercase">
-                  {label}
-                </dt>
-                <dd className="mt-1 break-words text-ink">{value}</dd>
+                <dt className="text-xs font-medium tracking-wide text-stone uppercase">{label}</dt>
+                <dd className="mt-1 wrap-break-word text-ink">{value}</dd>
               </div>
             ))}
           </dl>
@@ -495,10 +481,9 @@ function BulkPage() {
               <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" />
             </summary>
             <p className="pb-2 text-sm leading-relaxed text-ink-soft">
-              KRA PIN, VAT treatment, and a numbered tax invoice are confirmed
-              with our accountant before they are quoted. Orders from KSh 50,000
-              take a 50% deposit before engraving. Credit terms are not offered
-              on the site.
+              KRA PIN, VAT treatment, and a numbered tax invoice are confirmed with our accountant
+              before they are quoted. Orders from KSh 50,000 take a 50% deposit before engraving.
+              Credit terms are not offered on the site.
             </p>
           </details>
           <Link
@@ -520,12 +505,10 @@ function BulkPage() {
               </span>
               <div>
                 <Eyebrow>Prefer a written quote?</Eyebrow>
-                <h2 className="mt-1 font-display text-2xl">
-                  Ask us to price your order
-                </h2>
+                <h2 className="mt-1 font-display text-2xl">Ask us to price your order</h2>
                 <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-soft">
-                  Your current award, wording, and estimate will be included.
-                  The full name list can be shared from your cart.
+                  Your current award, wording, and estimate will be included. The full name list can
+                  be shared from your cart.
                 </p>
               </div>
             </div>

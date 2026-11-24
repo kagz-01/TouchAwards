@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ProductCard } from "@/components/product-card";
 import { Eyebrow } from "@/components/ui";
+import { canonicalUrl } from "@/lib/seo";
 import {
   ARTICLES,
   QTY_BANDS,
@@ -21,7 +22,21 @@ const GUIDE: Record<string, string> = {
 export const Route = createFileRoute("/occasion/$slug")({
   loader: ({ params }) => occasionById(params.slug) ?? null,
   head: ({ loaderData }) => ({
-    meta: [{ title: loaderData ? `${loaderData.title} · TouchAwards` : "Occasion · TouchAwards" }],
+    meta: loaderData
+      ? [
+          { title: `${loaderData.title} awards in Nairobi | TouchAwards` },
+          {
+            name: "description",
+            content: `${loaderData.lede} Browse matching trophies, plaques and engraved awards for this occasion in Nairobi.`,
+          },
+        ]
+      : [
+          { title: "Occasion not found | TouchAwards" },
+          { name: "robots", content: "noindex,nofollow" },
+        ],
+    links: loaderData
+      ? [{ rel: "canonical", href: canonicalUrl(`/occasion/${loaderData.id}`) }]
+      : [],
   }),
   component: OccasionPage,
 });
@@ -44,18 +59,24 @@ function OccasionPage() {
   const lines = occasion.subs.flatMap((sub) => {
     const block = WORDING[sub.id];
     if (!block) return [];
-    return block.lines.slice(0, 1).map((row) => ({ label: block.label, text: row.filter(Boolean).join(" · ") }));
+    return block.lines
+      .slice(0, 1)
+      .map((row) => ({ label: block.label, text: row.filter(Boolean).join(" · ") }));
   });
 
   return (
     <div>
       <section className="grid lg:grid-cols-2">
         <div className="bg-paper-deep">
-          <img src={occasion.image} alt="" className="h-72 w-full object-contain sm:h-96 lg:h-full lg:min-h-[22rem]" />
+          <img
+            src={occasion.image}
+            alt={`${occasion.title} award collection`}
+            className="h-52 w-full object-contain sm:h-96 lg:h-full lg:min-h-[22rem]"
+          />
         </div>
         <div className="flex flex-col justify-center px-4 py-10 sm:px-8 lg:px-12">
           <Eyebrow>Shop by occasion</Eyebrow>
-          <h1 className="mt-2 font-display text-4xl sm:text-5xl">{occasion.title}</h1>
+          <h1 className="mt-2 font-display text-3xl sm:text-5xl">{occasion.title}</h1>
           <p className="mt-4 max-w-md text-ink-soft">{occasion.lede}</p>
         </div>
       </section>
@@ -108,7 +129,7 @@ function OccasionPage() {
             All filters
           </Link>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-6 md:grid-cols-3">
           {products.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}
@@ -143,13 +164,15 @@ function OccasionPage() {
           <div className="border border-line p-5">
             <p className="font-display text-xl">What if a name is wrong?</p>
             <p className="mt-2 text-sm text-ink-soft">
-              Nothing is engraved until you approve the proof. If we then miss that wording, we remake the piece. If you approved a typo, the piece stands.
+              Nothing is engraved until you approve the proof. If we then miss that wording, we
+              remake the piece. If you approved a typo, the piece stands.
             </p>
           </div>
           <div className="border border-line p-5">
             <p className="font-display text-xl">Will it make the date?</p>
             <p className="mt-2 text-sm text-ink-soft">
-              Each product page estimates from today, your town, and the slowest material in the order. If the ceremony is sooner, the page says so before you pay.
+              Each product page estimates from today, your town, and the slowest material in the
+              order. If the ceremony is sooner, the page says so before you pay.
             </p>
           </div>
         </div>

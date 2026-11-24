@@ -38,7 +38,10 @@ const PAGES: Record<string, { title: string; paras: string[] }> = {
 export const Route = createFileRoute("/legal/$page")({
   component: LegalPage,
   head: ({ params }) => ({
-    meta: [{ title: `${PAGES[params.page]?.title ?? "Legal"} · TouchAwards` }],
+    meta: [
+      { title: `${PAGES[params.page]?.title ?? "Legal"} · TouchAwards` },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
   }),
 });
 

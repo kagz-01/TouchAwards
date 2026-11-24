@@ -14,7 +14,12 @@ import { formatDay, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/cart")({
   component: CartPage,
-  head: () => ({ meta: [{ title: "Cart · TouchAwards" }] }),
+  head: () => ({
+    meta: [
+      { title: "Cart · TouchAwards" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
 });
 
 function cartText(lines: CartLine[], code: string) {
@@ -100,7 +105,7 @@ function CartPage() {
           </div>
 
           {lines.length === 0 ? (
-            <div className="grid min-h-80 place-items-center rounded-2xl border border-line/70 bg-cream px-6 text-center shadow-[var(--shadow-border)]">
+            <div className="grid min-h-80 place-items-center rounded-2xl border border-line/70 bg-cream px-6 text-center shadow-(--shadow-border)">
               <div className="max-w-sm">
                 <div className="mx-auto grid size-14 place-items-center rounded-full border border-line bg-paper text-ink">
                   <ShieldCheck className="size-6" />
@@ -137,7 +142,7 @@ function CartPage() {
         </section>
 
         {lines.length > 0 ? (
-          <aside className="h-fit rounded-2xl border border-line/70 bg-cream p-5 shadow-[var(--shadow-border)] lg:sticky lg:top-24">
+          <aside className="h-fit rounded-2xl border border-line/70 bg-cream p-5 shadow-(--shadow-border) lg:sticky lg:top-24">
             <h2 className="font-display text-2xl">Order summary</h2>
 
             <div className="mt-5 grid gap-4 border-b border-line pb-5">
@@ -304,7 +309,7 @@ function CartRow({
   const brandingMethod = getBrandingMethod(product, line.engraving.brandingMethod);
 
   return (
-    <li className="rounded-2xl border border-line/70 bg-cream p-3 shadow-[var(--shadow-border)] sm:p-4">
+    <li className="rounded-2xl border border-line/70 bg-cream p-3 shadow-(--shadow-border) sm:p-4">
       <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
         <div className="relative overflow-hidden rounded-xl border border-white/60 bg-paper-deep">
           <AwardPreview

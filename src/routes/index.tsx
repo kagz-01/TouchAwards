@@ -1,13 +1,211 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Finder } from "@/components/finder";
 import { ProductCard } from "@/components/product-card";
 import { Eyebrow } from "@/components/ui";
 import { ARTICLES, OCCASIONS, PRODUCTS } from "@/lib/catalog";
 import { BRAND, waLink } from "@/lib/brand";
+import { canonicalUrl } from "@/lib/seo";
+
+const HERO_PRODUCTS = PRODUCTS;
+const HERO_ROTATION_MS = 5000;
+const HERO_TRANSITION_MS = 1100;
 
 export const Route = createFileRoute("/")({
   component: Home,
+  head: () => ({
+    meta: [
+      { title: "Trophies & Custom Awards in Nairobi | TouchAwards" },
+      {
+        name: "description",
+        content:
+          "Shop trophies, plaques and engraved awards in Nairobi. Personalise each piece, approve a proof before engraving, and arrange delivery around your event date.",
+      },
+    ],
+    links: [{ rel: "canonical", href: canonicalUrl("/") }],
+  }),
 });
+
+function HeroCarousel() {
+  const [slide, setSlide] = useState<{ current: number; previous: number | null }>({
+    current: 0,
+    previous: null,
+  });
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [readyProductSlug, setReadyProductSlug] = useState<string | null>(null);
+  const upcomingImageRef = useRef<HTMLImageElement>(null);
+  const visualRef = useRef<HTMLElement>(null);
+  const { current: currentIndex, previous: previousIndex } = slide;
+  const activeProduct = HERO_PRODUCTS[currentIndex];
+  const previousProduct = previousIndex === null ? null : HERO_PRODUCTS[previousIndex];
+  const upcomingProduct = HERO_PRODUCTS[(currentIndex + 1) % HERO_PRODUCTS.length];
+  const markUpcomingImageReady = useCallback(
+    (image: HTMLImageElement) => {
+      void image
+        .decode()
+        .then(() => {
+          if (image.isConnected) setReadyProductSlug(upcomingProduct.slug);
+        })
+        .catch((error: unknown) => {
+          if (image.isConnected) {
+            console.error(
+              `[home] Failed to decode featured award image: ${upcomingProduct.image}`,
+              error,
+            );
+          }
+        });
+    },
+    [upcomingProduct.image, upcomingProduct.slug],
+  );
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setReducedMotion(preference.matches);
+
+    updatePreference();
+    preference.addEventListener("change", updatePreference);
+    return () => preference.removeEventListener("change", updatePreference);
+  }, []);
+
+  useEffect(() => {
+    const visual = visualRef.current;
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const reducedMotionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!visual || !finePointer.matches || reducedMotionPreference.matches) return;
+
+    const onPointerMove = (event: PointerEvent) => {
+      const bounds = visual.getBoundingClientRect();
+      const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
+      const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+      visual.style.setProperty("--hero-parallax-x", `${-x * 12}px`);
+      visual.style.setProperty("--hero-parallax-y", `${-y * 8}px`);
+    };
+    const resetParallax = () => {
+      visual.style.setProperty("--hero-parallax-x", "0px");
+      visual.style.setProperty("--hero-parallax-y", "0px");
+    };
+
+    visual.addEventListener("pointermove", onPointerMove, { passive: true });
+    visual.addEventListener("pointerleave", resetParallax);
+    return () => {
+      visual.removeEventListener("pointermove", onPointerMove);
+      visual.removeEventListener("pointerleave", resetParallax);
+      resetParallax();
+    };
+  }, []);
+
+  useEffect(() => {
+    const image = upcomingImageRef.current;
+    if (image?.complete && image.naturalWidth > 0) markUpcomingImageReady(image);
+  }, [markUpcomingImageReady]);
+
+  useEffect(() => {
+    if (reducedMotion || HERO_PRODUCTS.length < 2 || readyProductSlug !== upcomingProduct.slug) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      setSlide((current) => ({
+        current: (current.current + 1) % HERO_PRODUCTS.length,
+        previous: current.current,
+      }));
+    }, HERO_ROTATION_MS);
+
+    return () => window.clearInterval(timer);
+  }, [reducedMotion, readyProductSlug, upcomingProduct.slug]);
+
+  useEffect(() => {
+    if (previousIndex === null) return;
+
+    const timer = window.setTimeout(() => {
+      setSlide((current) =>
+        current.current === currentIndex && current.previous === previousIndex
+          ? { ...current, previous: null }
+          : current,
+      );
+    }, HERO_TRANSITION_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [currentIndex, previousIndex]);
+
+  return (
+    <figure
+      ref={visualRef}
+      aria-label="Featured awards"
+      aria-roledescription="carousel"
+      className="hero-visual absolute inset-x-0 bottom-28 z-0 h-[clamp(20rem,80vw,34rem)] overflow-hidden sm:bottom-14 sm:h-[clamp(24rem,55vw,34rem)] lg:top-0 lg:right-0 lg:bottom-[4.5rem] lg:left-[28%] lg:h-auto"
+    >
+      <div className="hero-media absolute inset-0">
+        {previousProduct && (
+          <div key={`out-${previousProduct.slug}`} className="hero-slide-exit absolute inset-0 z-0">
+            <img
+              src={previousProduct.image}
+              alt=""
+              aria-hidden="true"
+              loading="eager"
+              decoding="async"
+              className="hero-slide-image absolute inset-0 h-full w-full object-cover object-center lg:object-[68%_center]"
+            />
+          </div>
+        )}
+        <div
+          key={activeProduct.slug}
+          className={`absolute inset-0 z-10 ${
+            previousProduct ? "hero-slide-enter" : "hero-slide-visible"
+          }`}
+        >
+          <img
+            src={activeProduct.image}
+            alt={activeProduct.name}
+            loading="eager"
+            fetchPriority={currentIndex === 0 && previousIndex === null ? "high" : "auto"}
+            decoding="async"
+            className="hero-slide-image absolute inset-0 h-full w-full object-cover object-center lg:object-[68%_center]"
+          />
+        </div>
+        <img
+          key={`preload-${upcomingProduct.slug}`}
+          ref={upcomingImageRef}
+          src={upcomingProduct.image}
+          alt=""
+          aria-hidden="true"
+          loading="eager"
+          fetchPriority="auto"
+          decoding="async"
+          onLoad={(event) => markUpcomingImageReady(event.currentTarget)}
+          onError={() => {
+            console.error(`[home] Failed to load featured award image: ${upcomingProduct.image}`);
+          }}
+          className="pointer-events-none absolute top-0 left-0 h-px w-px opacity-0"
+        />
+        <div
+          className="absolute inset-0 z-20 bg-gradient-to-t from-ink/35 via-transparent to-transparent"
+          aria-hidden="true"
+        />
+      </div>
+      <figcaption className="hero-glass absolute right-4 bottom-4 left-4 z-20 flex flex-col gap-0 rounded-xl border border-white/30 px-3 py-1 text-cream sm:right-6 sm:bottom-6 sm:left-auto sm:w-[min(32rem,calc(100%-3rem))] sm:gap-3 sm:px-4 sm:py-2 lg:py-3">
+        <div className="flex items-center justify-between gap-2 sm:items-end sm:gap-3">
+          <div className="min-w-0">
+            <p className="hidden text-xs tracking-[0.18em] text-cream/80 uppercase sm:block">
+              Featured from our catalogue
+            </p>
+            <p className="line-clamp-1 font-display text-sm leading-tight sm:mt-1 sm:line-clamp-2 sm:text-xl">
+              {activeProduct.name}
+            </p>
+          </div>
+          <Link
+            to="/shop/$slug"
+            params={{ slug: activeProduct.slug }}
+            className="inline-flex min-h-8 shrink-0 items-center gap-1 border border-white/35 px-2 text-xs transition-colors hover:bg-cream hover:text-ink sm:min-h-11 sm:gap-2 sm:px-3 sm:text-sm"
+          >
+            View award <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </figcaption>
+    </figure>
+  );
+}
 
 function Home() {
   const sellers = PRODUCTS.filter((p) => p.best).slice(0, 4);
@@ -17,22 +215,21 @@ function Home() {
     <div>
       <section
         aria-labelledby="home-hero-title"
-        className="grid min-h-[calc(100svh-7.75rem)] border-b border-line lg:min-h-[40rem] lg:grid-cols-[52%_48%]"
+        className="hero-stage relative isolate flex min-h-[calc(100svh-7.75rem)] flex-col border-b border-line lg:min-h-[40rem]"
       >
-        <div className="order-1 flex flex-col justify-center px-4 py-12 sm:px-8 lg:px-12 lg:py-16 xl:px-16">
-          <div className="hero-enter max-w-xl">
-            <Eyebrow>Corporate awards · Nairobi</Eyebrow>
+        <div className="relative z-20 order-1 flex flex-1 flex-col justify-center px-4 py-12 sm:px-8 lg:w-[60%] lg:px-12 lg:py-16 xl:px-16">
+          <div className="hero-enter w-full max-w-xl">
+            <Eyebrow>Trophies &amp; custom awards · Nairobi</Eyebrow>
             <h1
               id="home-hero-title"
-              className="mt-5 max-w-[11ch] font-display text-4xl leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.75rem]"
+              className="mt-5 max-w-[13ch] font-display text-4xl leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.5rem]"
             >
-              Recognition people remember.
+              Make recognition feel personal.
             </h1>
-            <p className="mt-5 font-display text-xl text-brass-deep sm:text-2xl">
-              Awards designed to be remembered.
-            </p>
             <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-soft sm:text-lg">
-              {BRAND.promise} From the first shortlist to the final name, we help you choose with confidence and deliver before the room fills.
+              Choose a trophy, plaque or custom award for your team, school or special occasion. Add
+              the names and message, approve a proof before engraving, and plan delivery around your
+              event date.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -40,68 +237,55 @@ function Home() {
                 to="/shop"
                 className="inline-flex min-h-12 items-center justify-center rounded-lg bg-ink px-6 text-sm font-medium text-cream shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:brightness-110 sm:justify-start"
               >
-                Find an award
+                Browse trophies &amp; awards
               </Link>
               <Link
                 to="/bulk"
                 className="inline-flex min-h-12 items-center justify-center rounded-lg border border-line bg-cream px-6 text-sm font-medium transition-transform duration-200 hover:-translate-y-0.5 hover:border-brass sm:justify-start"
               >
-                Request a bulk quote
+                Get a bulk quote
               </Link>
             </div>
-
-            <ul className="mt-9 grid grid-cols-1 gap-3 border-t border-line pt-5 text-sm text-ink-soft sm:grid-cols-3">
-              {[
-                "Free proof before production",
-                "Delivered for your event date",
-                "M-Pesa accepted",
-              ].map((item) => (
-                <li key={item} className="flex items-center gap-2 leading-snug">
-                  <span className="size-1.5 shrink-0 bg-brass" aria-hidden="true" />
-                  {item}
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
 
-        <figure className="hero-visual order-2 relative min-h-[24rem] overflow-hidden bg-paper-deep lg:min-h-full">
-          <img
-            src="/products/AWD-067-01.webp"
-            alt="Rising Star awards arranged in a row"
-            className="absolute inset-0 h-full w-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink/30 via-transparent to-transparent" aria-hidden="true" />
-          <figcaption className="absolute right-4 bottom-4 left-4 flex items-end justify-between gap-4 rounded-xl border border-white/30 bg-ink/90 px-4 py-3 text-cream backdrop-blur-sm sm:right-6 sm:bottom-6 sm:left-auto sm:min-w-64">
-            <div>
-              <p className="text-xs tracking-[0.18em] text-paper-deep uppercase">Featured piece</p>
-              <p className="mt-1 font-display text-xl">Rising Star</p>
-            </div>
-            <Link
-              to="/shop/$slug"
-              params={{ slug: "rising-star" }}
-              className="grid size-11 shrink-0 place-items-center border border-white/35 text-lg transition-colors hover:bg-cream hover:text-ink"
-              aria-label="View Rising Star award"
-            >
-              →
-            </Link>
-          </figcaption>
-        </figure>
+        <HeroCarousel />
+
+        <ul className="relative z-20 order-3 mt-auto grid grid-cols-1 gap-3 border-t border-line px-4 py-5 text-sm text-ink-soft sm:grid-cols-3 sm:px-8 lg:px-12 xl:px-16">
+          {[
+            "Approve your proof before engraving",
+            "Visit or collect at Park Towers, Nairobi",
+            "Pay by M-Pesa, Visa or Mastercard",
+          ].map((item) => (
+            <li key={item} className="flex items-center gap-2 leading-snug">
+              <span className="size-1.5 shrink-0 bg-brass" aria-hidden="true" />
+              {item}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="mb-4 flex items-end justify-between gap-4">
-          <h2 className="font-display text-3xl">Find your award in three choices</h2>
+          <div>
+            <Eyebrow>A good place to start</Eyebrow>
+            <h2 className="mt-2 font-display text-3xl">Find an award that fits.</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
+              Choose the occasion, quantity and budget. You can refine your options in the shop.
+            </p>
+          </div>
         </div>
         <Finder />
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
-        <h2 className="font-display text-3xl">Shop by occasion</h2>
+        <Eyebrow>Start with the moment</Eyebrow>
+        <h2 className="mt-2 font-display text-3xl">Who are you celebrating?</h2>
         <p className="mt-2 max-w-xl text-ink-soft">
-          Corporate first, because that is most of the work. Everyone else has a clear door.
+          From a teammate’s milestone to school prize-giving, choose an occasion and see awards that
+          suit it.
         </p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:grid-cols-2 sm:gap-3 lg:grid-cols-6">
           {OCCASIONS.map((occasion, index) => (
             <Link
               key={occasion.id}
@@ -109,19 +293,21 @@ function Home() {
               params={{ slug: occasion.id }}
               className={
                 index === 0
-                  ? "group relative min-h-64 overflow-hidden rounded-2xl bg-ink shadow-[var(--shadow-border)] sm:col-span-2 lg:col-span-2 lg:row-span-2 lg:min-h-full"
-                  : "group relative min-h-52 overflow-hidden rounded-2xl bg-ink shadow-[var(--shadow-border)]"
+                  ? "image-card relative col-span-2 min-h-52 overflow-hidden rounded-2xl bg-ink shadow-[var(--shadow-border)] sm:min-h-64 lg:col-span-2 lg:row-span-2 lg:min-h-full"
+                  : "image-card relative min-h-40 overflow-hidden rounded-2xl bg-ink shadow-[var(--shadow-border)] sm:min-h-52"
               }
             >
               <img
                 src={occasion.image}
                 alt=""
-                className="absolute inset-0 h-full w-full object-cover opacity-80 transition duration-300 group-hover:scale-[1.03]"
+                className="image-card__image absolute inset-0 h-full w-full object-cover opacity-80"
               />
-              <div className="absolute inset-0 bg-ink/45" />
-              <div className="relative flex h-full flex-col justify-end p-4 text-cream">
-                <h3 className="font-display text-2xl">{occasion.short}</h3>
-                <p className="mt-1 text-sm text-paper">{occasion.lede}</p>
+              <div className="absolute inset-0 bg-black/45" />
+              <div className="relative flex h-full flex-col justify-end p-3 text-cream sm:p-4">
+                <h3 className="font-display text-lg sm:text-2xl">{occasion.short}</h3>
+                <p className="mt-1 line-clamp-2 text-xs leading-snug text-cream/90 sm:text-sm">
+                  {occasion.lede}
+                </p>
               </div>
             </Link>
           ))}
@@ -130,141 +316,222 @@ function Home() {
 
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="mb-6 flex items-end justify-between">
-          <h2 className="font-display text-3xl">Proven pieces</h2>
-          <Link to="/shop" search={{ sort: "best" }} className="text-sm text-brass-deep underline underline-offset-4">
-            All awards
+          <div>
+            <Eyebrow>Made personal with your message</Eyebrow>
+            <h2 className="mt-2 font-display text-3xl">Explore the awards collection.</h2>
+          </div>
+          <Link
+            to="/shop"
+            search={{ sort: "best" }}
+            className="text-sm text-brass-deep underline underline-offset-4"
+          >
+            Browse all awards
           </Link>
         </div>
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-8 md:grid-cols-3 lg:grid-cols-4">
           {sellers.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}
         </div>
       </section>
 
-      <section className="rounded-none bg-cream">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-4">
-          {[
-            ["01", "Choose", "Occasion, quantity, budget. Or go straight to a piece you already know."],
-            ["02", "Write", "Your text and logo, on a live preview. Read every name."],
-            ["03", "Approve", "A free proof by email and WhatsApp. We do not cut before you say yes."],
-            ["04", "Deliver", "Produced, checked, and sent to arrive before the event."],
-          ].map(([n, title, copy]) => (
-            <div key={n} className="rounded-xl border border-line/60 bg-cream px-5 py-6 shadow-[var(--shadow-border)]">
-              <p className="text-xs tracking-widest text-brass">{n}</p>
-              <h3 className="mt-2 font-display text-2xl">{title}</h3>
-              <p className="mt-2 text-sm text-ink-soft">{copy}</p>
-            </div>
-          ))}
+      <section className="home-band home-band--surface bg-cream">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          <div className="mb-7 max-w-2xl">
+            <Eyebrow>A clear process, from the start</Eyebrow>
+            <h2 className="mt-2 font-display text-3xl">From first idea to finished award.</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+              Know what you’re approving and when your order can be ready before production begins.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              [
+                "01",
+                "Choose",
+                "Pick an award by occasion, quantity and budget—or start with a piece you like.",
+              ],
+              [
+                "02",
+                "Personalise",
+                "Add names, wording and a logo. Use the preview to shape your request.",
+              ],
+              [
+                "03",
+                "Approve",
+                "Check the proof carefully. We begin engraving after you approve it.",
+              ],
+              [
+                "04",
+                "Arrange delivery",
+                "We confirm timing for your event date, delivery area or showroom collection.",
+              ],
+            ].map(([n, title, copy]) => (
+              <div
+                key={n}
+                className="home-step-card rounded-xl border border-line/60 bg-cream px-5 py-6 shadow-[var(--shadow-border)]"
+              >
+                <p className="text-xs tracking-widest text-brass">{n}</p>
+                <h3 className="mt-2 font-display text-2xl">{title}</h3>
+                <p className="mt-2 text-sm text-ink-soft">{copy}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 sm:px-6 lg:grid-cols-2">
-        <img
-          src="/products/AWD-064-01.webp"
-          alt="Engraved metal sail award with a name, year, and a short citation"
-          className="w-full rounded-2xl border border-line/60 bg-paper-deep object-contain shadow-[var(--shadow-border)]"
-        />
-        <div>
-          <Eyebrow>The proof</Eyebrow>
-          <h2 className="mt-2 font-display text-3xl">You see the exact words before we make anything.</h2>
-          <p className="mt-3 text-ink-soft">
-            A misspelled name is the failure people remember. The preview on each award is a guide. The proof is the contract. Production starts only after you approve it.
-          </p>
-          <Link to="/custom" className="mt-5 inline-flex min-h-11 items-center border border-ink px-4 text-sm">
-            Upload a logo
-          </Link>
+      <section className="home-band home-band--warm">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 sm:px-6 lg:grid-cols-2">
+          <img
+            src="/products/AWD-064-01.webp"
+            alt="Engraved metal sail award with a name, year, and a short citation"
+            className="w-full rounded-2xl border border-line/60 bg-paper-deep object-contain shadow-[var(--shadow-border)]"
+          />
+          <div>
+            <Eyebrow>Check every detail</Eyebrow>
+            <h2 className="mt-2 font-display text-3xl">Your proof, checked together.</h2>
+            <p className="mt-3 text-ink-soft">
+              The on-page preview helps you explore ideas. Before engraving, we send a proof for you
+              to check—especially names, dates and wording. Production starts only after you approve
+              the proof.
+            </p>
+            <Link
+              to="/custom"
+              className="mt-5 inline-flex min-h-11 items-center border border-ink px-4 text-sm"
+            >
+              Personalise an award
+            </Link>
+          </div>
         </div>
       </section>
 
-      <section className="mx-4 rounded-2xl bg-ink text-cream sm:mx-6">
+      <section className="home-callout mx-4 rounded-2xl bg-ink text-cream sm:mx-6">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
-            <h2 className="font-display text-3xl">Running a yearly awards programme?</h2>
-            <p className="mt-2 max-w-xl text-sm text-paper-deep">
-              Open a conversation for saved logos, repeat orders, quotes, and invoices. Credit terms, if any, follow TouchAwards finance policy.
+            <Eyebrow>Ordering for a group?</Eyebrow>
+            <h2 className="mt-2 font-display text-3xl">One occasion. Many names.</h2>
+            <p className="mt-2 max-w-xl text-sm text-cream/85">
+              Add a list of recipients, keep the shared message consistent, and request a quote for
+              your school, team or organisation.
             </p>
           </div>
-          <Link to="/bulk" className="inline-flex min-h-11 items-center bg-brass px-5 text-sm text-cream">
-            Open a corporate brief
+          <Link
+            to="/bulk"
+            className="inline-flex min-h-11 items-center bg-brass px-5 text-sm text-[#351013]"
+          >
+            Plan a bulk order
           </Link>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <Eyebrow>For Kenya</Eyebrow>
-        <h2 className="mt-2 font-display text-3xl">Shapes that belong here</h2>
-        <p className="mt-2 max-w-xl text-ink-soft">
-          Continent, flag, and highland ridgelines. For visitors, partners, and the people who built something local.
-        </p>
-        <div className="mt-8 grid gap-8 sm:grid-cols-3">
-          {kenyan.map((product) => (
-            <ProductCard key={product.slug} product={product} />
-          ))}
+      <section className="home-band home-band--surface">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <Eyebrow>Designed with a sense of place</Eyebrow>
+          <h2 className="mt-2 font-display text-3xl">Kenyan-inspired awards.</h2>
+          <p className="mt-2 max-w-xl text-ink-soft">
+            Explore pieces featuring familiar Kenyan symbols and landscapes—thoughtful gifts for
+            visitors, partners and people who have made a difference here.
+          </p>
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-8 md:grid-cols-3">
+            {kenyan.map((product) => (
+              <ProductCard key={product.slug} product={product} />
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="border-y border-line">
+      <section className="home-band home-band--warm">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-3">
           <div>
-            <h2 className="font-display text-2xl">Dates you can use</h2>
+            <Eyebrow>Before you order</Eyebrow>
+            <h2 className="mt-2 font-display text-2xl">Timing, made clear.</h2>
             <p className="mt-2 text-sm text-ink-soft">
-              Order a stocked blank before 2pm and approve the proof the same day. Nairobi dispatch is the next working day. Upcountry is two to four days after that. Made-to-order crystal is five working days after approval, stone and custom pieces about seven.
+              Lead times vary by award and destination. Share your event date and we’ll confirm
+              available timing before you order.
+            </p>
+            <Link
+              to="/help"
+              className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+            >
+              Delivery and proofing details
+            </Link>
+          </div>
+          <div>
+            <h3 className="font-display text-2xl">Your approval matters.</h3>
+            <p className="mt-2 text-sm text-ink-soft">
+              Custom engraving begins after you approve the proof. If the finished piece does not
+              match what you approved, we’ll remake it.
             </p>
           </div>
           <div>
-            <h3 className="font-display text-2xl">If we are wrong</h3>
+            <h3 className="font-display text-2xl">Come see us in Nairobi.</h3>
             <p className="mt-2 text-sm text-ink-soft">
-              Custom engraving is not returnable once you approve the proof. If we miss what you approved, we remake it. Tell us the event date at checkout so we can warn you before you pay.
+              Visit the showroom to see and handle a piece before you choose.
+              <br />
+              {BRAND.address}. {BRAND.hours}.
             </p>
-          </div>
-          <div>
-            <h3 className="font-display text-2xl">Showroom</h3>
-            <p className="mt-2 text-sm text-ink-soft">
-              {BRAND.address}. {BRAND.hours}. Same building as TouchGift. Come and hold the weight of a piece before you order fifty.
-            </p>
+            <a
+              href={BRAND.maps}
+              className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+            >
+              Get directions
+            </a>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <div className="mb-6 flex items-end justify-between">
-          <h2 className="font-display text-3xl">Before you order</h2>
-          <Link to="/inspiration" className="text-sm text-brass-deep underline underline-offset-4">
-            All guides
-          </Link>
-        </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {ARTICLES.slice(0, 3).map((article) => (
+      <section className="home-band home-band--surface">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <div className="mb-6 flex items-end justify-between">
+            <div>
+              <Eyebrow>Helpful advice</Eyebrow>
+              <h2 className="mt-2 font-display text-3xl">A few things to consider.</h2>
+            </div>
             <Link
-              key={article.slug}
-              to="/inspiration/$slug"
-              params={{ slug: article.slug }}
-              className="rounded-2xl border border-line/70 bg-cream p-5 shadow-[var(--shadow-border)] transition-[box-shadow,border-color] hover:border-brass hover:shadow-[var(--shadow-border-hover)]"
+              to="/inspiration"
+              className="text-sm text-brass-deep underline underline-offset-4"
             >
-              <p className="text-xs text-stone">{article.minutes} min</p>
-              <h3 className="mt-2 font-display text-2xl">{article.title}</h3>
-              <p className="mt-2 text-sm text-ink-soft">{article.dek}</p>
+              All guides
             </Link>
-          ))}
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {ARTICLES.slice(0, 3).map((article) => (
+              <Link
+                key={article.slug}
+                to="/inspiration/$slug"
+                params={{ slug: article.slug }}
+                className="rounded-2xl border border-line/70 bg-cream p-5 shadow-[var(--shadow-border)] transition-[box-shadow,border-color] hover:border-brass hover:shadow-[var(--shadow-border-hover)]"
+              >
+                <p className="text-xs text-stone">{article.minutes} min</p>
+                <h3 className="mt-2 font-display text-2xl">{article.title}</h3>
+                <p className="mt-2 text-sm text-ink-soft">{article.dek}</p>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
         <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-line/70 bg-cream px-6 py-8 shadow-[var(--shadow-border)] sm:flex-row sm:items-center">
           <div>
-            <h2 className="font-display text-3xl">Tell us the date. We’ll tell you if we can hit it.</h2>
-            <p className="mt-2 text-sm text-ink-soft">Quote, WhatsApp, or a walk-in at Park Towers.</p>
+            <h2 className="font-display text-3xl">Have an event date in mind?</h2>
+            <p className="mt-2 text-sm text-ink-soft">
+              Share the date and what you’re celebrating. We’ll help you check timing and choose
+              what to do next.
+            </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link to="/contact" className="inline-flex min-h-11 items-center bg-ink px-5 text-sm text-cream">
-              Request a quote
+            <Link
+              to="/contact"
+              className="inline-flex min-h-11 items-center bg-ink px-5 text-sm text-cream"
+            >
+              Ask for a quote
             </Link>
             <a
-              href={waLink("Hello, I need an award. My event date is ")}
+              href={waLink("Hello TouchAwards, I need an award for this occasion and date: ")}
               className="inline-flex min-h-11 items-center border border-line px-5 text-sm"
             >
-              WhatsApp
+              Chat on WhatsApp
             </a>
           </div>
         </div>

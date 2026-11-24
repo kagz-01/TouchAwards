@@ -9,6 +9,7 @@ import { Button, Eyebrow } from "@/components/ui";
 import { getBrandingMethod, getBrandingProfile, getDefaultBrandingMethod } from "@/lib/branding";
 import { getProduct, lineTotal, unitPrice } from "@/lib/catalog";
 import { blankEngraving, useShop } from "@/lib/store";
+import { canonicalUrl } from "@/lib/seo";
 import { kes } from "@/lib/utils";
 
 const BASES = [
@@ -26,13 +27,14 @@ export const Route = createFileRoute("/custom")({
   component: CustomPage,
   head: () => ({
     meta: [
-      { title: "Custom awards · TouchAwards" },
+      { title: "Custom Trophy & Award Design in Nairobi | TouchAwards" },
       {
         name: "description",
         content:
-          "Choose an award, add your wording and logo, and review a visual guide before requesting a quote.",
+          "Personalise a trophy or award with names, wording and a logo. Preview your design, save it to your cart, and review the final proof before engraving.",
       },
     ],
+    links: [{ rel: "canonical", href: canonicalUrl("/custom") }],
   }),
 });
 
@@ -73,18 +75,19 @@ function CustomPage() {
       <header className="border-b border-line pb-6 sm:pb-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <Eyebrow>Custom studio</Eyebrow>
+            <Eyebrow>Custom trophies & awards</Eyebrow>
             <h1 className="mt-2 max-w-3xl font-display text-4xl leading-tight sm:text-5xl">
-              A personal mark, made for the moment.
+              Make your award personal.
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft">
-              Choose a piece, add the wording and logo, then review a visual guide. The final
-              marking method and finish are confirmed with our team before production.
+              Choose a piece, add names or a message, and include a logo if you have one. Preview
+              the layout here, then confirm the marking method, finish and final proof with our team
+              before engraving.
             </p>
           </div>
           <a
             href="#bespoke"
-            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-line px-4 text-sm font-medium transition-colors hover:border-brass focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
+            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-line px-4 text-sm font-medium transition-colors hover:border-brass focus-visible:outline-2 focus-visible:outline-brass"
           >
             Need a bespoke piece? <ArrowRight className="size-4" />
           </a>
@@ -101,7 +104,7 @@ function CustomPage() {
             <li key={target}>
               <a
                 href={`#${target}`}
-                className="flex min-h-11 items-center gap-3 text-ink-soft transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
+                className="flex min-h-11 items-center gap-3 text-ink-soft transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-brass"
               >
                 <span className="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-cream text-xs tabular-nums text-ink">
                   0{index + 1}
@@ -147,8 +150,8 @@ function CustomPage() {
                     }}
                     className={
                       selected
-                        ? "group relative grid content-start gap-2 rounded-xl border border-ink bg-paper-deep p-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
-                        : "group relative grid content-start gap-2 rounded-xl border border-line bg-cream p-2 text-left transition-colors hover:border-brass focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
+                        ? "group relative grid content-start gap-2 rounded-xl border border-ink bg-paper-deep p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-brass"
+                        : "group relative grid content-start gap-2 rounded-xl border border-line bg-cream p-2 text-left transition-colors hover:border-brass focus-visible:outline-2 focus-visible:outline-brass"
                     }
                     aria-label={`${base.name}, ${profile.surfaceLabel}`}
                     aria-pressed={selected}
@@ -209,7 +212,7 @@ function CustomPage() {
               <AwardPreview
                 product={product}
                 engraving={engraving}
-                className="aspect-[4/5] w-full"
+                className="aspect-square w-full sm:aspect-4/5"
               />
             </div>
             <p className="mt-3 text-sm text-ink-soft">
@@ -289,7 +292,7 @@ function CustomPage() {
                   src={src}
                   alt="Example of engraved or branded award work"
                   loading="lazy"
-                  className="aspect-[3/4] w-full rounded-lg border border-line bg-cream object-cover"
+                  className="aspect-3/4 w-full rounded-lg border border-line bg-cream object-cover"
                 />
               ))}
             </div>

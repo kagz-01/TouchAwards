@@ -133,8 +133,8 @@ export function EngraveFields({
               aria-pressed={value.font === id}
               className={
                 value.font === id
-                  ? "min-h-11 rounded-lg border border-ink bg-ink px-4 text-sm text-cream transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
-                  : "min-h-11 rounded-lg border border-line bg-cream px-4 text-sm transition-colors hover:border-brass focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
+                  ? "min-h-11 rounded-lg border border-ink bg-ink px-4 text-sm text-cream transition-colors focus-visible:outline-2 focus-visible:outline-brass"
+                  : "min-h-11 rounded-lg border border-line bg-cream px-4 text-sm transition-colors hover:border-brass focus-visible:outline-2 focus-visible:outline-brass"
               }
             >
               {label}
@@ -201,7 +201,7 @@ export function EngraveFields({
               <button
                 key={lines.join("|")}
                 type="button"
-                className="min-h-11 rounded-lg border border-line bg-cream px-3 text-left text-sm transition-colors hover:border-brass focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
+                className="min-h-11 rounded-lg border border-line bg-cream px-3 text-left text-sm transition-colors hover:border-brass focus-visible:outline-2 focus-visible:outline-brass"
                 onClick={() =>
                   onChange({
                     ...value,
@@ -225,7 +225,7 @@ export function EngraveFields({
             type="file"
             accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml"
             onChange={onLogo}
-            className="block w-full rounded-lg border border-dashed border-line bg-paper p-3 text-sm file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-[#712125] file:px-3 file:text-white file:transition-colors hover:file:bg-[#5a171a]"
+            className="block w-full rounded-lg border border-dashed border-line bg-paper p-3 text-sm file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-brand-burgundy file:px-3 file:text-white file:transition-colors hover:file:bg-brand-burgundy-hover"
           />
         </Field>
       </div>
@@ -250,7 +250,7 @@ export function EngraveFields({
           </div>
           <button
             type="button"
-            className="min-h-11 w-fit text-left text-sm text-stone underline underline-offset-4 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
+            className="min-h-11 w-fit text-left text-sm text-stone underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-brass"
             onClick={() => {
               onChange({ ...value, logo: undefined, logoScale: 1 });
               if (logoInputRef.current) logoInputRef.current.value = "";

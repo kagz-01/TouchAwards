@@ -5,6 +5,7 @@ import { QuoteForm } from "@/components/quote-form";
 import { Button, Eyebrow, Field, TextInput } from "@/components/ui";
 import { PACKS, getProduct, lineTotal } from "@/lib/catalog";
 import { blankEngraving, useShop, useShopReady } from "@/lib/store";
+import { canonicalUrl } from "@/lib/seo";
 import { kes } from "@/lib/utils";
 
 const SEASONS = [
@@ -17,7 +18,15 @@ const SEASONS = [
 export const Route = createFileRoute("/schools")({
   component: SchoolsPage,
   head: () => ({
-    meta: [{ title: "Schools and sports · TouchAwards" }],
+    meta: [
+      { title: "School & Sports Awards in Nairobi | TouchAwards" },
+      {
+        name: "description",
+        content:
+          "Plan trophies for prize-giving, graduation and sports day. Choose ready-made school packs, add recipient names, and request a quote for your team or school.",
+      },
+    ],
+    links: [{ rel: "canonical", href: canonicalUrl("/schools") }],
   }),
 });
 
@@ -36,9 +45,9 @@ function SchoolsPage() {
         </div>
         <div className="flex flex-col justify-center px-4 py-10 sm:px-10">
           <Eyebrow>Schools and sports</Eyebrow>
-          <h1 className="mt-2 font-display text-4xl sm:text-5xl">A hall full of names, spelled, and in time for the photograph.</h1>
+          <h1 className="mt-2 font-display text-4xl sm:text-5xl">School and sports awards, ready for the big day.</h1>
           <p className="mt-4 max-w-md text-ink-soft">
-            Parents notice the spelling and whether each prize feels carefully chosen. Spend on the top of the hall. Keep every other award consistent.
+            Choose trophies for prize-giving, graduation or sports day. Add a list of names and keep the award style consistent across the hall.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link to="/shop" search={{ occasion: "school" }} className="inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream">

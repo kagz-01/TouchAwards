@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Eyebrow } from "@/components/ui";
 import { BRAND, waLink } from "@/lib/brand";
+import { canonicalUrl } from "@/lib/seo";
 
 const SECTIONS: { id: string; title: string; body: string[] }[] = [
   {
@@ -65,7 +66,15 @@ const SECTIONS: { id: string; title: string; body: string[] }[] = [
 export const Route = createFileRoute("/help")({
   component: HelpPage,
   head: () => ({
-    meta: [{ title: "Help · TouchAwards" }],
+    meta: [
+      { title: "Trophy Orders, Engraving & Delivery Help | TouchAwards" },
+      {
+        name: "description",
+        content:
+          "Answers on award delivery times, engraving proofs, sizing, payment, returns and care. Contact TouchAwards in Nairobi if you need help with an order.",
+      },
+    ],
+    links: [{ rel: "canonical", href: canonicalUrl("/help") }],
   }),
 });
 

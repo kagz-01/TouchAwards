@@ -1,13 +1,6 @@
 export type OccasionId = "corporate" | "school" | "sports" | "community" | "personal";
 export type TypeId = "crystal" | "plaque" | "trophy" | "desk";
-export type MaterialId =
-  | "crystal"
-  | "glass"
-  | "acrylic"
-  | "wood"
-  | "metal"
-  | "marble"
-  | "mixed";
+export type MaterialId = "crystal" | "glass" | "acrylic" | "wood" | "metal" | "marble" | "mixed";
 export type FontId = "classic" | "modern" | "caps";
 export type AddonId = "box" | "card" | "ribbon";
 export type PlaceId = "nairobi" | "upcountry" | "pickup";
@@ -51,7 +44,12 @@ export const QTY_BREAKS = [1, 5, 10, 25, 50] as const;
 
 export const SIZES = [
   { id: "compact", label: "Compact", note: "The shorter piece in the set", factor: 0.84 },
-  { id: "classic", label: "Classic", note: "The middle height, as the centre of the photo", factor: 1 },
+  {
+    id: "classic",
+    label: "Classic",
+    note: "The middle height, as the centre of the photo",
+    factor: 1,
+  },
   { id: "statement", label: "Statement", note: "The tallest piece in the set", factor: 1.18 },
 ] as const;
 
@@ -101,7 +99,7 @@ export const OCCASIONS: {
     id: "corporate",
     title: "Corporate & employee",
     short: "Corporate",
-    lede: "Recognise your people without the stress of a typo or a late box.",
+    lede: "Recognise the people who help your organisation move forward.",
     image: "/products/AWD-067-01.webp",
     subs: [
       { id: "employee-month", label: "Employee of the month" },
@@ -117,7 +115,7 @@ export const OCCASIONS: {
     id: "school",
     title: "School & education",
     short: "School",
-    lede: "Prize-giving that still looks generous when you are ordering for a whole hall.",
+    lede: "Celebrate hard work, growth and achievement at every prize-giving.",
     image: "/products/AWD-231.webp",
     subs: [
       { id: "prize", label: "Prize-giving" },
@@ -130,7 +128,7 @@ export const OCCASIONS: {
     id: "sports",
     title: "Sports",
     short: "Sports",
-    lede: "Bold, photogenic awards for the podium and for everyone who turned up.",
+    lede: "Mark team milestones, tournament wins and personal bests.",
     image: "/products/AWD-029-02.webp",
     subs: [
       { id: "football", label: "Football" },
@@ -143,7 +141,7 @@ export const OCCASIONS: {
     id: "community",
     title: "Community & faith",
     short: "Community",
-    lede: "Appreciation that feels specific: church, SACCO, NGO, or the volunteers who stayed.",
+    lede: "Thank the volunteers, leaders and members who strengthen your community.",
     image: "/products/AWD-203.webp",
     subs: [
       { id: "church", label: "Church & ministry" },
@@ -156,7 +154,7 @@ export const OCCASIONS: {
     id: "personal",
     title: "Personal & special",
     short: "Personal",
-    lede: "For a mentor, a parent, a pastor, or a quiet anniversary of a life’s work.",
+    lede: "Mark a milestone for a mentor, parent or someone who made a difference.",
     image: "/products/AWD-059.webp",
     subs: [
       { id: "mentor", label: "Mentor & teacher" },
@@ -185,9 +183,7 @@ export const MATERIALS: { id: MaterialId; label: string }[] = [
 
 const trio = true;
 
-function item(
-  p: Omit<Product, "gallery"> & { gallery?: string[] },
-): Product {
+function item(p: Omit<Product, "gallery"> & { gallery?: string[] }): Product {
   return { ...p, gallery: p.gallery ?? [p.image] };
 }
 
@@ -198,8 +194,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-067",
     name: "M568 Orbital Crystal Award",
     image: "/products/AWD-067-01.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "This is the award you give when the room should understand, without a speech, that someone was seen.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "This is the award you give when the room should understand, without a speech, that someone was seen.",
     ideal: "Employee of the month, sales champions, sports MVPs",
     occasions: ["corporate", "sports", "school"],
     subs: ["employee-month", "sales", "football", "prize"],
@@ -221,7 +219,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-029",
     name: "UN864 Laurel Crystal Award",
     image: "/products/AWD-029-02.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "Laurels still mean what they meant: this was earned, and other people watched.",
     ideal: "Sports finals, academic excellence, annual awards",
     occasions: ["sports", "school", "corporate"],
@@ -245,8 +244,10 @@ export const PRODUCTS: Product[] = [
     name: "WB271 Clarity Crystal Award",
     image: "/products/AWD-143.webp",
     gallery: ["/products/AWD-143.webp", "/products/AWD-143-01.webp", "/products/AWD-143-02.webp"],
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "Use one design across first, second, and third so the hierarchy is in the height, not a mismatch of styles.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "Use one design across first, second, and third so the hierarchy is in the height, not a mismatch of styles.",
     ideal: "Matched podium sets, partner appreciation",
     occasions: ["sports", "school", "corporate"],
     subs: ["tournament", "prize", "leadership", "client"],
@@ -268,7 +269,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-193",
     name: "AfriCrest Crystal Award",
     image: "/products/AWD-193-01.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "Give this when the award is also a welcome. It reads clearly across a boardroom table.",
     ideal: "Client gifts, conferences, visiting delegations",
     occasions: ["corporate", "community", "personal"],
@@ -291,8 +293,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-203",
     name: "UN868 Prestige Crystal Award",
     image: "/products/AWD-203.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "For the colleague, elder, or volunteer whose work was for other people, not for the photograph.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "For the colleague, elder, or volunteer whose work was for other people, not for the photograph.",
     ideal: "National days, community leadership, corporate gala",
     occasions: ["community", "corporate"],
     subs: ["church", "ngo", "gala", "volunteer"],
@@ -314,8 +318,10 @@ export const PRODUCTS: Product[] = [
     name: "CR023 Sovereign Crystal Award",
     image: "/products/AWD-208.webp",
     gallery: ["/products/AWD-208.webp", "/products/AWD-208-02.webp", "/products/AWD-208-01.webp"],
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "Executive awards fail when they shout. This one holds the name in a small clear band and lets the rest stay still.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "Executive awards fail when they shout. This one holds the name in a small clear band and lets the rest stay still.",
     ideal: "Leadership, long service, industry awards",
     occasions: ["corporate"],
     subs: ["leadership", "long-service", "gala", "retirement"],
@@ -336,8 +342,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-279",
     name: "KNY-14 Valor Crystal Award",
     image: "/products/AWD-279.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "Parents photograph this one. Keep the plate short so the name is the largest thing on it.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "Parents photograph this one. Keep the plate short so the name is the largest thing on it.",
     ideal: "Prize-giving, sports day, church appreciation",
     occasions: ["school", "sports", "community"],
     subs: ["prize", "sports-day", "church", "football"],
@@ -361,7 +369,8 @@ export const PRODUCTS: Product[] = [
     name: "Sheriff's Shield Crystal Award",
     image: "/products/AWD-231.webp",
     gallery: ["/products/AWD-231.webp", "/products/AWD-231-01.webp"],
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "Volume should not look careless. This stays handsome at fifty, and at two hundred.",
     ideal: "Participation, class prizes, volunteers",
     occasions: ["school", "sports", "community"],
@@ -385,8 +394,10 @@ export const PRODUCTS: Product[] = [
     name: "CR007 Sovereign Crystal Award",
     image: "/products/AWD-064.webp",
     gallery: ["/products/AWD-064.webp", "/products/AWD-064-01.webp"],
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "Procurement officers trust what they can read. Send the proof, then we cut. Not the other way round.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "Procurement officers trust what they can read. Send the proof, then we cut. Not the other way round.",
     ideal: "Promotions, retirements, partner awards",
     occasions: ["corporate"],
     subs: ["retirement", "client", "leadership", "long-service"],
@@ -406,8 +417,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-198",
     name: "KNY-10 Horizon Crystal Award",
     image: "/products/AWD-198-01.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "Good, better, best should feel like a family. Height does the ranking. The engraving does the person.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "Good, better, best should feel like a family. Height does the ranking. The engraving does the person.",
     ideal: "Staff awards with a clear first, second, and third",
     occasions: ["corporate"],
     subs: ["employee-month", "leadership", "client"],
@@ -427,8 +440,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-180",
     name: "KNY-20 Excellence Crystal Award",
     image: "/products/AWD-180.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "For monthly recognition that should still feel like an object, not a certificate in disguise.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "For monthly recognition that should still feel like an object, not a certificate in disguise.",
     ideal: "Employee of the month, service milestones",
     occasions: ["corporate"],
     subs: ["employee-month", "long-service", "leadership"],
@@ -448,7 +463,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-187",
     name: "6080 Monument Crystal Award",
     image: "/products/AWD-187-02.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "Use it for leadership awards where a cup would feel like the wrong decade.",
     ideal: "Leadership, industry judging, partner gifts",
     occasions: ["corporate"],
@@ -469,8 +485,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-104",
     name: "CR002 Apex Crystal Award",
     image: "/products/AWD-104.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "Some awards are carried on stage. This one stays on the desk, which is where the work happened.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "Some awards are carried on stage. This one stays on the desk, which is where the work happened.",
     ideal: "Sales clubs, executive recognition",
     occasions: ["corporate"],
     subs: ["sales", "leadership"],
@@ -489,7 +507,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-281G",
     name: "Peak Halo, Gold",
     image: "/products/AWD-281-02.webp",
-    blurb: "A mountain held in a broken gold ring, on grey stone. For people who climbed something real.",
+    blurb:
+      "A mountain held in a broken gold ring, on grey stone. For people who climbed something real.",
     story: "Pair it with the silver halo when you need two tiers that still belong together.",
     ideal: "Peak performance, founders, endurance events",
     occasions: ["corporate", "sports", "personal"],
@@ -511,7 +530,8 @@ export const PRODUCTS: Product[] = [
     name: "Peak Halo, Silver",
     image: "/products/AWD-281-01.webp",
     blurb: "The same mountain, in a brushed silver ring. The quieter twin of the gold halo.",
-    story: "Second place should still feel chosen. Same design, different metal, no leftover stock look.",
+    story:
+      "Second place should still feel chosen. Same design, different metal, no leftover stock look.",
     ideal: "Runners-up, department awards, partner gifts",
     occasions: ["corporate", "sports"],
     subs: ["leadership", "client", "tournament"],
@@ -532,7 +552,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-280",
     name: "0134A Precision Crystal Award",
     image: "/products/AWD-280-01.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "The bar is the horizon. Engrave above it, short, so the shape stays intact.",
     ideal: "Sales awards, design and tech teams, modern galas",
     occasions: ["corporate", "sports"],
@@ -552,8 +573,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-098R",
     name: "Signal",
     image: "/products/AWD-098-01.webp",
-    blurb: "A clear panel in a red metal foot. Direct, graphic, and hard to ignore on a table of white boxes.",
-    story: "Red is a decision. Use it when the award should be seen in the photograph, not only on the day.",
+    blurb:
+      "A clear panel in a red metal foot. Direct, graphic, and hard to ignore on a table of white boxes.",
+    story:
+      "Red is a decision. Use it when the award should be seen in the photograph, not only on the day.",
     ideal: "Campaign awards, sales sprints, sports day",
     occasions: ["corporate", "sports", "school"],
     subs: ["sales", "gala", "sports-day"],
@@ -572,7 +595,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-028",
     name: "Orbital Round Crystal Award",
     image: "/products/AWD-028-01.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "The wreath is already the symbol. Your text only has to say who, and for what.",
     ideal: "Academic prizes, athletics, honour rolls",
     occasions: ["school", "sports"],
@@ -594,7 +618,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-081",
     name: "CR012 Majesty Crystal Award",
     image: "/products/AWD-081.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "Useful when the programme repeats every year and you want the edition to be obvious.",
     ideal: "Annual sales leagues, employee of the year",
     occasions: ["corporate"],
@@ -616,7 +641,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-078",
     name: "KNY-5 Horizon Crystal Award",
     image: "/products/AWD-078.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "Graduation and farewell both want this tone: respect, not noise.",
     ideal: "Graduation, retirement, head of school gifts",
     occasions: ["school", "corporate", "personal"],
@@ -638,7 +664,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-077",
     name: "CR011 Grandeur Crystal Award",
     image: "/products/AWD-077.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "The practical award for clubs and classes. Engrave the plate, not the whole face.",
     ideal: "Participation, officials, long-serving volunteers",
     occasions: ["school", "sports", "community"],
@@ -661,7 +688,8 @@ export const PRODUCTS: Product[] = [
     name: "CR019 Honour Crystal Award",
     image: "/products/AWD-065-01.webp",
     gallery: ["/products/AWD-065-01.webp", "/products/AWD-065.webp"],
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "For a mentor or a quiet high performer who would rather not be handed a cup.",
     ideal: "Mentor gifts, personal excellence, department awards",
     occasions: ["corporate", "personal"],
@@ -682,7 +710,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-068",
     name: "CR003 Merit Crystal Award",
     image: "/products/AWD-068.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "When the recipient’s taste is modern and a gold cup would embarrass you both.",
     ideal: "Design teams, architects, understated farewells",
     occasions: ["corporate", "personal"],
@@ -703,7 +732,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-066",
     name: "CR001 Classic Crystal Award",
     image: "/products/AWD-066.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "The shape is a small roof. It suits schools, new homes of teams, and first promotions.",
     ideal: "Graduation, house awards, promotions",
     occasions: ["school", "corporate", "personal"],
@@ -724,8 +754,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-063",
     name: "A239 Triumph Crystal Award",
     image: "/products/AWD-063-01.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "Long service is not only years. Sometimes it is the staircase itself. Say which, on the glass.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "Long service is not only years. Sometimes it is the staircase itself. Say which, on the glass.",
     ideal: "Promotions, five- and ten-year service, sales targets",
     occasions: ["corporate"],
     subs: ["sales", "leadership", "long-service"],
@@ -745,7 +777,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-062",
     name: "CR018 Prestige Crystal Award",
     image: "/products/AWD-062-02.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "Warm in the hand. Right for coaches, class teachers, and team captains.",
     ideal: "Coaches, teachers, club captains",
     occasions: ["school", "sports", "community"],
@@ -766,7 +799,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-060",
     name: "A109 Legacy Crystal Award",
     image: "/products/AWD-060.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "Ceremonial without being gold-everywhere. Strong for galas that want colour.",
     ideal: "Gala tables, anniversaries, creative awards",
     occasions: ["corporate", "personal"],
@@ -787,7 +821,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-059",
     name: "CR005 Achievement Crystal Award",
     image: "/products/AWD-059.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "The right scale for a parent or a teacher. It does not need a stage to make sense.",
     ideal: "Parents, mentors, pastoral gifts",
     occasions: ["personal", "corporate"],
@@ -807,8 +842,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-057",
     name: "CR004 Excellence Crystal Award",
     image: "/products/AWD-057-01.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "For long service: the wood is the years, the glass is the name you refuse to get wrong.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "For long service: the wood is the years, the glass is the name you refuse to get wrong.",
     ideal: "10, 15, 20 years of service",
     occasions: ["corporate", "personal"],
     subs: ["long-service", "retirement"],
@@ -828,7 +865,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-052",
     name: "A248 Distinction Crystal Award",
     image: "/products/AWD-052-02.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "A gala piece. Engrave low and short so the sparkle stays the first impression.",
     ideal: "Galas, VIP guest gifts, top performer of the year",
     occasions: ["corporate"],
@@ -849,8 +887,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-190",
     name: "CR013 Eminence Crystal Award",
     image: "/products/AWD-190-01.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "For farewells and for visitors who should leave with a piece of the country, not a logo on a mug.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "For farewells and for visitors who should leave with a piece of the country, not a logo on a mug.",
     ideal: "Farewell, tourism boards, Kenyan corporate gifts",
     occasions: ["corporate", "personal", "community"],
     subs: ["retirement", "client", "anniversary"],
@@ -872,8 +912,10 @@ export const PRODUCTS: Product[] = [
     name: "0157A Luminara Crystal Award",
     image: "/products/AWD-027.webp",
     gallery: ["/products/AWD-027.webp", "/products/AWD-027-01.webp"],
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "A firm that already has taste does not want extra gold. Give them stone and a precise name.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "A firm that already has taste does not want extra gold. Give them stone and a precise name.",
     ideal: "Law, finance, architecture, partner gifts",
     occasions: ["corporate"],
     subs: ["leadership", "client", "gala"],
@@ -893,8 +935,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-050",
     name: "CR006 Radiance Crystal Award",
     image: "/products/AWD-050.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "It looks expensive because the metal is doing the talking. Keep the engraving inside the lens.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "It looks expensive because the metal is doing the talking. Keep the engraving inside the lens.",
     ideal: "Top sales, lifetime awards, conference best-in-show",
     occasions: ["corporate", "sports"],
     subs: ["sales", "gala", "athletics"],
@@ -914,8 +958,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-046",
     name: "0131A Clarity Crystal Award",
     image: "/products/AWD-046-01.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "Engrave the team, not a single hero, unless the hero is the one who held the group together.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "Engrave the team, not a single hero, unless the hero is the one who held the group together.",
     ideal: "Project teams, NGOs, volunteer crews",
     occasions: ["corporate", "community"],
     subs: ["leadership", "ngo", "volunteer"],
@@ -935,7 +981,8 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-139",
     name: "KNY-17 Summit Crystal Award",
     image: "/products/AWD-139-02.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "For black-tie tables. The disc takes light engraving in a pale fill.",
     ideal: "Black-tie galas, chairperson’s award",
     occasions: ["corporate"],
@@ -956,8 +1003,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-042",
     name: "KNY-4 Pinnacle Crystal Award",
     image: "/products/AWD-042-01.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "When you are unsure of taste, choose the round and write something specific. Specific beats ornate.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "When you are unsure of taste, choose the round and write something specific. Specific beats ornate.",
     ideal: "Monthly staff awards, class prizes",
     occasions: ["corporate", "school"],
     subs: ["employee-month", "prize"],
@@ -980,7 +1029,8 @@ export const PRODUCTS: Product[] = [
     name: "KNY-25 Pinnacle Crystal Award",
     image: "/products/AWD-142-01.webp",
     gallery: ["/products/AWD-142-01.webp", "/products/AWD-142-02.webp"],
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "Athletics and outdoor clubs understand this shape immediately. It is a summit.",
     ideal: "Athletics, climbing, outdoor tournaments",
     occasions: ["sports", "corporate"],
@@ -1002,7 +1052,8 @@ export const PRODUCTS: Product[] = [
     name: "KNY-21 Summit Crystal Award",
     image: "/products/AWD-041.webp",
     gallery: ["/products/AWD-041.webp", "/products/AWD-041-01.webp"],
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "A useful second-tier beside a heavier gold trophy, so the family still matches.",
     ideal: "Sales awards, school colours, podiums",
     occasions: ["corporate", "school", "sports"],
@@ -1024,7 +1075,8 @@ export const PRODUCTS: Product[] = [
     name: "Summit Climber Crystal Award",
     image: "/products/AWD-144.webp",
     gallery: ["/products/AWD-144.webp", "/products/AWD-144-01.webp"],
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "For people who crossed something: a range, a year, a hard season of work.",
     ideal: "End-of-year awards, tourism, personal milestones",
     occasions: ["corporate", "personal"],
@@ -1047,7 +1099,8 @@ export const PRODUCTS: Product[] = [
     name: "KNY-18 Distinction Crystal Award",
     image: "/products/AWD-164-01.webp",
     gallery: ["/products/AWD-164-01.webp", "/products/AWD-164.webp"],
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "A modern desk award. The point is the idea. The base is what you can actually hold.",
     ideal: "Creative leadership, architecture, product teams",
     occasions: ["corporate"],
@@ -1069,7 +1122,8 @@ export const PRODUCTS: Product[] = [
     name: "KNY-001 Heritage Crystal Award",
     image: "/products/AWD-013.webp",
     gallery: ["/products/AWD-013.webp", "/products/AWD-013-01.webp"],
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "Works as a single gift or as a run of participation discs with different names.",
     ideal: "Employee of the month, participation, class stars",
     occasions: ["corporate", "school", "sports"],
@@ -1093,7 +1147,8 @@ export const PRODUCTS: Product[] = [
     image: "/products/AWD-098.webp",
     gallery: ["/products/AWD-098.webp", "/products/AWD-098-01.webp", "/products/AWD-098-02.webp"],
     blurb: "Green stone ring, crystal centre, stone base. The heaviest, quietest piece we sell.",
-    story: "This is a chairperson’s award. It should feel slightly too nice to be ordinary, because the year was not.",
+    story:
+      "This is a chairperson’s award. It should feel slightly too nice to be ordinary, because the year was not.",
     ideal: "Chairperson, founder, lifetime contribution",
     occasions: ["corporate"],
     subs: ["leadership", "gala", "client", "long-service"],
@@ -1112,8 +1167,10 @@ export const PRODUCTS: Product[] = [
     sku: "AWD-008",
     name: "KNY-16 Ascendant Crystal Award",
     image: "/products/AWD-008.webp",
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
-    story: "Graduation photos need an edge the light can catch. This one does that without a plastic figure.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    story:
+      "Graduation photos need an edge the light can catch. This one does that without a plastic figure.",
     ideal: "Graduation, opening nights, annual dinners",
     occasions: ["school", "corporate"],
     subs: ["graduation", "gala", "cocurricular"],
@@ -1134,7 +1191,8 @@ export const PRODUCTS: Product[] = [
     name: "Prismara Crystal Recognition Award",
     image: "/products/AWD-004.webp",
     gallery: ["/products/AWD-004.webp", "/products/AWD-004-01.webp"],
-    blurb: "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
+    blurb:
+      "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.",
     story: "Engrave the upper crystal. The wood band is the pause between the name and the title.",
     ideal: "Client thank-yous, desk awards, anniversaries",
     occasions: ["corporate", "personal"],
@@ -1312,6 +1370,7 @@ export const ARTICLES: {
   slug: string;
   title: string;
   dek: string;
+  seoDescription: string;
   minutes: number;
   body: string[];
 }[] = [
@@ -1319,6 +1378,8 @@ export const ARTICLES: {
     slug: "choose-an-employee-award",
     title: "How to choose an employee recognition award",
     dek: "Start from the feeling you want in the room, then the quantity, then the object.",
+    seoDescription:
+      "Choose an employee recognition award by occasion, recipient, quantity and deadline. Compare designs, plan the engraving and make the award feel personal.",
     minutes: 4,
     body: [
       "The buyer is rarely the person who will hold the award. HR needs something a director will approve, the recipient needs to feel specifically seen, and the room needs to understand the moment from the back row. If you shop by material first, you will get a catalogue. If you shop by occasion, you get a decision.",
@@ -1331,6 +1392,8 @@ export const ARTICLES: {
     slug: "words-to-engrave",
     title: "What to write on a trophy",
     dek: "Name, achievement, organisation. In that order. Then stop.",
+    seoDescription:
+      "Decide what to engrave on a trophy: the recipient's name, achievement and organisation. Get practical tips for short, readable wording that lasts.",
     minutes: 3,
     body: [
       "Most engraving fails by trying to be a speech. The recipient already heard the speech. The award has to work in a photograph three years later, on a desk, without you there to explain it.",
@@ -1343,6 +1406,8 @@ export const ARTICLES: {
     slug: "long-service-by-year",
     title: "Long-service awards by year",
     dek: "Five, ten, fifteen, twenty, twenty-five. The years should be visible at a glance.",
+    seoDescription:
+      "Plan long-service awards by milestone year, from five to twenty-five years. Compare suitable trophy styles and choose concise, lasting engraving.",
     minutes: 4,
     body: [
       "A long-service programme feels fair when people can see the ladder. Five years should not receive the same object as twenty-five, and twenty-five should not receive a louder version of a novelty gift.",
@@ -1355,6 +1420,8 @@ export const ARTICLES: {
     slug: "crystal-acrylic-wood",
     title: "Crystal, acrylic, or wood",
     dek: "Crystal for light, wood for warmth, acrylic when you need colour and a deadline.",
+    seoDescription:
+      "Compare crystal, acrylic and wood awards by appearance, engraving, durability and timing. Choose the material that suits your recipient and event.",
     minutes: 3,
     body: [
       "Crystal and optical glass take engraving cleanly and look correct under stage light. They are also the pieces people worry will arrive chipped. We pack them as if they will. If your event is upcountry, tell us. The extra day is cheaper than a crack.",
@@ -1367,6 +1434,8 @@ export const ARTICLES: {
     slug: "school-prize-giving",
     title: "Planning a school prize-giving on a budget",
     dek: "Spend on the top of the hall. Keep the rest consistent, spelled, and on time.",
+    seoDescription:
+      "Plan a school prize-giving on budget: balance special awards with consistent prizes, organise recipient names, and allow time for proofing and delivery.",
     minutes: 4,
     body: [
       "Parents remember two things: whether their child was pronounced correctly, and whether the prize looked like the school meant it. They do not remember that you saved two hundred shillings on a shield.",
@@ -1379,6 +1448,8 @@ export const ARTICLES: {
     slug: "how-far-ahead",
     title: "How far ahead should you order awards?",
     dek: "The date that matters is the proof, not the day you first thought about it.",
+    seoDescription:
+      "Find out when to order trophies for a ceremony. Work backwards from proof approval, engraving and delivery to set a realistic awards deadline.",
     minutes: 3,
     body: [
       "Work backwards from the ceremony. You want the box in the room the day before, not the morning of. In Nairobi, that means dispatch at least one working day prior. Upcountry, give the courier two to four days, longer if the piece is crystal and you want a buffer.",

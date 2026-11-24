@@ -25,7 +25,7 @@ const MESSAGE_RULES: readonly MessageRule[] = [
   {
     needles: ["not_connected", "failed_precondition"],
     kind: "not_connected",
-    message: "Connect this connector in Grok to load your data.",
+    message: "Connect this data source in the workspace that opened TouchAwards.",
   },
   {
     needles: ["scope_denied"],
@@ -57,14 +57,14 @@ export function classifyCallToolError(
   if (raw.includes("missing_connector_token")) {
     return {
       kind: "error",
-      message: "Open this app from Grok to load your data.",
+      message: "Open TouchAwards from your connected workspace to load your data.",
       detail,
     };
   }
   if (isLoginRequired(result)) {
     return {
       kind: "login",
-      message: "Continue with Grok to load your data.",
+      message: "Continue in your connected workspace to load your data.",
       detail,
     };
   }

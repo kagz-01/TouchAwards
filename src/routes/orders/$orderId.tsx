@@ -12,7 +12,12 @@ const NEXT: Partial<Record<OrderStatus, OrderStatus>> = {
 
 export const Route = createFileRoute("/orders/$orderId")({
   component: OrderPage,
-  head: () => ({ meta: [{ title: "Order · TouchAwards" }] }),
+  head: () => ({
+    meta: [
+      { title: "Order · TouchAwards" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
 });
 
 function OrderPage() {

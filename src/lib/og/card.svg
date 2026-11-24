@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#FBF7EF"/>
+  <rect x="32" y="32" width="1136" height="566" fill="none" stroke="#DFCFB7" stroke-width="2"/>
+  <text x="600" y="205" text-anchor="middle" fill="#79501E" font-family="Arial, sans-serif" font-size="19" letter-spacing="12">NAIROBI</text>
+  <text x="600" y="325" text-anchor="middle" fill="#712125" font-family="Georgia, 'Times New Roman', serif" font-size="88">TouchAwards</text>
+  <rect x="540" y="380" width="120" height="4" fill="#C79A32"/>
+  <text x="600" y="453" text-anchor="middle" fill="#7E6262" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic">Engraved, proofed, delivered by your event date.</text>
+  <text x="600" y="539" text-anchor="middle" fill="#79501E" font-family="Arial, sans-serif" font-size="16" letter-spacing="4">AWARDS WORTH BEING REMEMBERED FOR</text>
+</svg>

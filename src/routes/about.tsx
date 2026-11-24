@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Eyebrow } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
+import { canonicalUrl } from "@/lib/seo";
 
 const STEPS = [
   { n: "01", title: "Choose", text: "By occasion, quantity, and budget. Prices are on the page, including the break at 5, 10, 25, and 50." },
@@ -12,7 +13,15 @@ const STEPS = [
 export const Route = createFileRoute("/about")({
   component: AboutPage,
   head: () => ({
-    meta: [{ title: "About · TouchAwards" }],
+    meta: [
+      { title: "About TouchAwards | Award Showroom in Nairobi" },
+      {
+        name: "description",
+        content:
+          "Meet TouchAwards, the Nairobi awards desk of Touchline Branding Limited. Learn how award selection, proof approval, engraving and showroom visits work.",
+      },
+    ],
+    links: [{ rel: "canonical", href: canonicalUrl("/about") }],
   }),
 });
 

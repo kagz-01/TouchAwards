@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Menu, MessageCircle, Moon, Search, ShoppingBag, Sun, X } from "lucide-react";
+import { Menu, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { BRAND, waLink } from "@/lib/brand";
@@ -46,10 +46,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
     setTheme(next);
     document.documentElement.dataset.theme = next;
     window.localStorage.setItem("touchawards-theme", next);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute(
-      "content",
-      next === "dark" ? "#712125" : "#fbf7ef",
-    );
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", next === "dark" ? "#712125" : "#fbf7ef");
   }, []);
 
   useEffect(() => {
@@ -81,7 +80,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
       if (event.key !== "Tab") return;
       const focusable = mobileMenuRef.current?.querySelectorAll<HTMLElement>(
-        'a[href], input:not([disabled]), button:not([disabled])',
+        "a[href], input:not([disabled]), button:not([disabled])",
       );
       if (!focusable?.length) return;
 
@@ -113,10 +112,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
     setTheme(next);
     document.documentElement.dataset.theme = next;
     window.localStorage.setItem("touchawards-theme", next);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute(
-      "content",
-      next === "dark" ? "#712125" : "#fbf7ef",
-    );
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", next === "dark" ? "#712125" : "#fbf7ef");
   }
 
   function onSearch(e: FormEvent) {
@@ -135,8 +133,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <Toaster position="top-center" />
       <div className="bg-ink text-cream">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-xs sm:px-6">
-          <p>Proof before we cut · Stocked blanks ship next working day in Nairobi</p>
-          <a href={`tel:${BRAND.phoneTel}`} className="tabular-nums underline-offset-2 hover:underline">
+          <p>Proof approval before engraving · Timing confirmed for your event date</p>
+          <a
+            href={`tel:${BRAND.phoneTel}`}
+            className="tabular-nums underline-offset-2 hover:underline"
+          >
             {BRAND.phoneDisplay}
           </a>
         </div>
@@ -157,7 +158,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         ref={headerRef}
         className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur-sm"
       >
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-3 sm:px-6">
           <button
             ref={menuButtonRef}
             type="button"
@@ -174,35 +175,32 @@ export function SiteShell({ children }: { children: ReactNode }) {
           >
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
-          <Link to="/" className="mr-auto flex items-center gap-2 lg:mr-0">
-            <span className="grid size-9 place-items-center border border-brass font-display text-lg text-brass">
-              T
-            </span>
-            <span className="leading-tight">
-              <span className="block font-display text-lg">TouchAwards</span>
-              <span className="hidden text-xs text-stone sm:block">Nairobi</span>
-            </span>
+          <Link to="/" className="mr-auto flex min-w-0 items-center lg:mr-0">
+            <img
+              src="/Logo/T-A-logo.png"
+              alt="TouchAwards — Recognize, Celebrate, Inspire"
+              className="header-brand-logo h-auto w-28 max-w-full shrink-0 object-contain sm:w-32 lg:w-36"
+            />
           </Link>
-          <nav className="ml-6 hidden items-center gap-5 lg:flex">
+          <nav className="ml-3 hidden items-center gap-1 rounded-full border border-line/70 bg-paper/60 p-1 lg:flex">
             <Link
               to="/"
               className={cn(
-                "border-b-2 py-2 text-sm transition-colors",
+                "rounded-full px-3 py-2 text-sm transition-colors",
                 path === "/"
-                  ? "border-brass text-ink"
-                  : "border-transparent text-ink-soft hover:border-line hover:text-ink",
+                  ? "bg-ink text-cream shadow-sm"
+                  : "text-ink-soft hover:bg-paper/80 hover:text-ink",
               )}
             >
-              Hub
+              Home
             </Link>
             <Link
               to="/categories"
               className={cn(
-                "border-b-2 py-2 text-sm transition-colors",
-                path === "/categories" ||
-                  path.startsWith("/occasion/")
-                  ? "border-brass text-ink"
-                  : "border-transparent text-ink-soft hover:border-line hover:text-ink",
+                "rounded-full px-3 py-2 text-sm transition-colors",
+                path === "/categories" || path.startsWith("/occasion/")
+                  ? "bg-ink text-cream shadow-sm"
+                  : "text-ink-soft hover:bg-paper/80 hover:text-ink",
               )}
             >
               Categories
@@ -210,10 +208,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <Link
               to="/shop"
               className={cn(
-                "border-b-2 py-2 text-sm transition-colors",
+                "rounded-full px-3 py-2 text-sm transition-colors",
                 path === "/shop" || path.startsWith("/shop/")
-                  ? "border-brass text-ink"
-                  : "border-transparent text-ink-soft hover:border-line hover:text-ink",
+                  ? "bg-ink text-cream shadow-sm"
+                  : "text-ink-soft hover:bg-paper/80 hover:text-ink",
               )}
             >
               Shop
@@ -223,10 +221,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 key={link.to}
                 to={link.to}
                 className={cn(
-                  "border-b-2 py-2 text-sm transition-colors",
+                  "rounded-full px-3 py-2 text-sm transition-colors",
                   path === link.to
-                    ? "border-brass text-ink"
-                    : "border-transparent text-ink-soft hover:border-line hover:text-ink",
+                    ? "bg-ink text-cream shadow-sm"
+                    : "text-ink-soft hover:bg-paper/80 hover:text-ink",
                 )}
               >
                 {link.label}
@@ -240,33 +238,33 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Employee of the month"
+                placeholder="Search awards"
                 list="award-suggestions"
-                className="min-h-11 w-full border border-line bg-cream pr-3 pl-9 text-sm outline-none focus:border-brass"
+                className="min-h-11 w-full rounded-full border border-line bg-paper/50 pr-3 pl-9 text-sm text-ink outline-none transition-colors placeholder:text-stone focus:border-brass focus:ring-2 focus:ring-brass/25"
               />
             </label>
           </form>
           <button
             type="button"
             onClick={toggleTheme}
-            className="grid size-11 place-items-center border border-line bg-cream text-ink transition-colors hover:border-brass"
+            className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-paper/50 text-ink transition-colors hover:border-brass hover:bg-paper/80"
             aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
             title={theme === "light" ? "Dark theme" : "Light theme"}
           >
             {theme === "light" ? <Moon className="size-4" /> : <Sun className="size-4" />}
           </button>
-          <a
-            href={waLink("Hello TouchAwards, I need help choosing an award.")}
-            className="grid size-11 place-items-center text-ink"
-            aria-label="WhatsApp"
+          <Link
+            to="/cart"
+            className="relative inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-line bg-paper/50 text-ink transition-colors hover:border-brass hover:bg-paper/80 xl:w-auto xl:px-3"
+            aria-label={count > 0 ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart"}
           >
-            <MessageCircle className="size-5" />
-          </a>
-          <Link to="/cart" className="relative grid size-11 place-items-center" aria-label="Cart">
             <ShoppingBag className="size-5" />
-            <span className="absolute top-1 right-1 grid min-w-5 place-items-center bg-brass px-1 text-xs text-cream tabular-nums">
-              {ready ? count : 0}
-            </span>
+            <span className="hidden text-sm font-medium xl:inline">Cart</span>
+            {ready && count > 0 ? (
+              <span className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full border border-paper bg-brass text-[10px] font-semibold text-ink shadow-sm tabular-nums">
+                {count}
+              </span>
+            ) : null}
           </Link>
         </div>
       </header>
@@ -277,7 +275,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           role="dialog"
           aria-modal="true"
           aria-label="Main menu"
-          className="fixed inset-x-0 bottom-0 z-50 overflow-y-auto overscroll-contain border-t border-line bg-paper px-4 pb-8 pt-4 shadow-2xl lg:hidden"
+          className="mobile-menu-glass fixed inset-x-0 bottom-0 z-50 overflow-y-auto overscroll-contain border-t border-line px-4 pb-8 pt-4 shadow-2xl lg:hidden"
           style={{ top: mobileMenuTop }}
         >
           <div className="mx-auto max-w-6xl">
@@ -308,7 +306,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   {[
                     {
                       to: "/" as const,
-                      label: "Hub",
+                      label: "Home",
                       active: path === "/",
                     },
                     {
@@ -432,48 +430,116 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
       {path === "/" ? (
-      <footer className={cn("border-t border-line bg-ink text-cream", compare.length > 0 && "pb-16")}>
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-4">
-          <div className="md:col-span-2">
-            <p className="font-display text-2xl">TouchAwards</p>
-            <p className="mt-2 max-w-sm text-sm text-paper-deep">
-              The awards house of {BRAND.parent}. Engraved, proofed, and sent in time for the room.
-            </p>
-            <p className="mt-4 text-sm text-paper-deep">
-              {BRAND.address}
-              <br />
-              {BRAND.hours}
-              <br />
-              <a className="underline" href={`mailto:${BRAND.email}`}>{BRAND.email}</a>
-            </p>
-          </div>
-          <div className="text-sm">
-            <p className="mb-2 text-xs tracking-widest text-brass uppercase">Shop</p>
-            {OCCASIONS.map((o) => (
-              <Link key={o.id} to="/occasion/$slug" params={{ slug: o.id }} className="block py-1 text-paper-deep hover:text-cream">
-                {o.title}
+        <footer
+          className={cn("border-t border-line bg-ink text-cream", compare.length > 0 && "pb-16")}
+        >
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-4">
+            <div className="md:col-span-2">
+              <div className="mb-5 inline-flex max-w-full rounded-lg bg-[#fffdf8] p-2.5">
+                <img
+                  src="/Logo/T-A-logo.png"
+                  alt="TouchAwards — Recognize, Celebrate, Inspire"
+                  className="h-auto w-56 max-w-full object-contain"
+                />
+              </div>
+              <p className="max-w-sm text-sm text-cream/85">
+                Personalised trophies and awards for teams, schools and special moments. We help you
+                get the wording right and confirm timing before engraving.
+              </p>
+              <p className="mt-4 text-sm text-cream/85">
+                {BRAND.address}
+                <br />
+                {BRAND.hours}
+                <br />
+                <a className="underline" href={`mailto:${BRAND.email}`}>
+                  {BRAND.email}
+                </a>
+              </p>
+            </div>
+            <div className="text-sm">
+              <p className="mb-2 text-xs tracking-widest text-brass uppercase">Shop</p>
+              {OCCASIONS.map((o) => (
+                <Link
+                  key={o.id}
+                  to="/occasion/$slug"
+                  params={{ slug: o.id }}
+                  className="block py-1 text-cream/80 hover:text-cream"
+                >
+                  {o.title}
+                </Link>
+              ))}
+            </div>
+            <div className="text-sm">
+              <p className="mb-2 text-xs tracking-widest text-brass uppercase">Help</p>
+              <Link to="/help" className="block py-1 text-cream/80 hover:text-cream">
+                Delivery & proofing
               </Link>
-            ))}
+              <Link to="/about" className="block py-1 text-cream/80 hover:text-cream">
+                About us
+              </Link>
+              <Link to="/contact" className="block py-1 text-cream/80 hover:text-cream">
+                Request a quote
+              </Link>
+              <Link to="/orders" className="block py-1 text-cream/80 hover:text-cream">
+                Your orders
+              </Link>
+              <Link
+                to="/legal/$page"
+                params={{ page: "terms" }}
+                className="block py-1 text-cream/80 hover:text-cream"
+              >
+                Terms
+              </Link>
+              <Link
+                to="/legal/$page"
+                params={{ page: "privacy" }}
+                className="block py-1 text-cream/80 hover:text-cream"
+              >
+                Privacy
+              </Link>
+              <Link
+                to="/legal/$page"
+                params={{ page: "returns" }}
+                className="block py-1 text-cream/80 hover:text-cream"
+              >
+                Returns
+              </Link>
+              <a className="block py-1 text-cream/80 hover:text-cream" href={BRAND.sisterUrl}>
+                TouchGift
+              </a>
+            </div>
           </div>
-          <div className="text-sm">
-            <p className="mb-2 text-xs tracking-widest text-brass uppercase">Help</p>
-            <Link to="/help" className="block py-1 text-paper-deep hover:text-cream">Delivery & proofing</Link>
-            <Link to="/about" className="block py-1 text-paper-deep hover:text-cream">Why us</Link>
-            <Link to="/contact" className="block py-1 text-paper-deep hover:text-cream">Request a quote</Link>
-            <Link to="/orders" className="block py-1 text-paper-deep hover:text-cream">Your orders</Link>
-            <Link to="/legal/$page" params={{ page: "terms" }} className="block py-1 text-paper-deep hover:text-cream">Terms</Link>
-            <Link to="/legal/$page" params={{ page: "privacy" }} className="block py-1 text-paper-deep hover:text-cream">Privacy</Link>
-            <Link to="/legal/$page" params={{ page: "returns" }} className="block py-1 text-paper-deep hover:text-cream">Returns</Link>
-            <a className="block py-1 text-paper-deep hover:text-cream" href={BRAND.sisterUrl}>TouchGift</a>
+          <div className="border-t border-ink-soft">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-cream/75 sm:px-6">
+              <p>M-Pesa · Visa · Mastercard · Invoice for approved accounts</p>
+              <p>
+                © {new Date().getFullYear()} {BRAND.parent}
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="border-t border-ink-soft">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-stone sm:px-6">
-            <p>M-Pesa · Visa · Mastercard · Invoice for approved accounts</p>
-            <p>© {new Date().getFullYear()} {BRAND.parent}</p>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      ) : null}
+      {!open ? (
+        <a
+          href={waLink("Hello TouchAwards, I need help choosing an award.")}
+          className={cn(
+            "fixed right-4 z-50 grid size-14 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_8px_24px_rgb(37_211_102/38%)] transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-[0_12px_30px_rgb(37_211_102/48%)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#25d366] sm:right-6",
+            compare.length > 0
+              ? "bottom-24"
+              : path === "/cart"
+                ? "bottom-24 lg:bottom-6"
+                : "bottom-6",
+          )}
+          aria-label="Chat with us on WhatsApp"
+          title="Chat with us on WhatsApp"
+        >
+          <MessageCircle className="size-7" aria-hidden="true" />
+          <Phone
+            className="absolute size-3.5"
+            strokeWidth={2.5}
+            aria-hidden="true"
+          />
+        </a>
       ) : null}
     </div>
   );

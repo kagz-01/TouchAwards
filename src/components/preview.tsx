@@ -66,7 +66,7 @@ export function AwardPreview({
           />
         ) : null}
         {visible.map((line, index) => (
-          <p key={`${index}-${line}`} className="engrave-line w-full break-words">
+          <p key={`${index}-${line}`} className="engrave-line w-full wrap-break-word">
             {line}
           </p>
         ))}
