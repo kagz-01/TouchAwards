@@ -195,39 +195,45 @@ function ShopPage() {
       </form>
 
       <div className="relative mt-5">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          <FilterChip
-            label={occasion ? occasion.short : "Occasion"}
-            active={Boolean(search.occasion)}
-            onClick={() => openFilters("occasion")}
-          />
-          <FilterChip
-            label={
-              search.type
-                ? (TYPES.find((item) => item.id === search.type)?.label ?? "Type")
-                : "Award type"
-            }
-            active={Boolean(search.type)}
-            onClick={() => openFilters("type")}
-          />
-          <FilterChip
-            label={
-              search.material
-                ? (MATERIALS.find((item) => item.id === search.material)?.label ?? "Material")
-                : "Material"
-            }
-            active={Boolean(search.material)}
-            onClick={() => openFilters("material")}
-          />
-          <FilterChip
-            label={search.budget ? "Budget set" : "Budget"}
-            active={Boolean(search.budget)}
-            onClick={() => openFilters("budget")}
-          />
+        <div className="flex items-center gap-2">
+          <div
+            role="group"
+            aria-label="Quick filters"
+            className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1"
+          >
+            <FilterChip
+              label={occasion ? occasion.short : "Occasion"}
+              active={Boolean(search.occasion)}
+              onClick={() => openFilters("occasion")}
+            />
+            <FilterChip
+              label={
+                search.type
+                  ? (TYPES.find((item) => item.id === search.type)?.label ?? "Type")
+                  : "Award type"
+              }
+              active={Boolean(search.type)}
+              onClick={() => openFilters("type")}
+            />
+            <FilterChip
+              label={
+                search.material
+                  ? (MATERIALS.find((item) => item.id === search.material)?.label ?? "Material")
+                  : "Material"
+              }
+              active={Boolean(search.material)}
+              onClick={() => openFilters("material")}
+            />
+            <FilterChip
+              label={search.budget ? "Budget set" : "Budget"}
+              active={Boolean(search.budget)}
+              onClick={() => openFilters("budget")}
+            />
+          </div>
           <button
             type="button"
             onClick={() => openFilters("all")}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 border border-line bg-cream px-4 text-sm"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 border border-line bg-cream px-3 text-sm sm:px-4"
           >
             <SlidersHorizontal className="size-4" />
             Filters

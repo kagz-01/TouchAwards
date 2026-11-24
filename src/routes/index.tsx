@@ -134,7 +134,7 @@ function HeroCarousel() {
       ref={visualRef}
       aria-label="Featured awards"
       aria-roledescription="carousel"
-      className="hero-visual absolute inset-x-0 bottom-28 z-0 h-[clamp(20rem,80vw,34rem)] overflow-hidden sm:bottom-14 sm:h-[clamp(24rem,55vw,34rem)] lg:top-0 lg:right-0 lg:bottom-[4.5rem] lg:left-[28%] lg:h-auto"
+      className="hero-visual relative order-2 mx-4 mb-5 h-[clamp(14rem,58vw,21rem)] overflow-hidden rounded-2xl sm:mx-8 sm:mb-8 sm:h-[clamp(20rem,45vw,28rem)] lg:absolute lg:inset-x-0 lg:top-0 lg:right-0 lg:bottom-[4.5rem] lg:left-[28%] lg:z-0 lg:mx-0 lg:mb-0 lg:h-auto lg:rounded-none"
     >
       <div className="hero-media absolute inset-0">
         {previousProduct && (
@@ -197,7 +197,7 @@ function HeroCarousel() {
           <Link
             to="/shop/$slug"
             params={{ slug: activeProduct.slug }}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1 border border-white/35 px-2 text-xs transition-colors hover:bg-cream hover:text-ink sm:min-h-11 sm:gap-2 sm:px-3 sm:text-sm"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 border border-white/35 px-2 text-xs transition-colors hover:bg-cream hover:text-ink sm:gap-2 sm:px-3 sm:text-sm"
           >
             View award <span aria-hidden="true">→</span>
           </Link>
@@ -215,9 +215,9 @@ function Home() {
     <div>
       <section
         aria-labelledby="home-hero-title"
-        className="hero-stage relative isolate flex min-h-[calc(100svh-7.75rem)] flex-col border-b border-line lg:min-h-[40rem]"
+        className="hero-stage relative isolate flex min-h-0 flex-col border-b border-line lg:min-h-[40rem]"
       >
-        <div className="relative z-20 order-1 flex flex-1 flex-col justify-center px-4 py-12 sm:px-8 lg:w-[60%] lg:px-12 lg:py-16 xl:px-16">
+        <div className="relative z-20 order-1 flex flex-col px-4 pt-8 pb-6 sm:px-8 sm:pt-12 sm:pb-8 lg:flex-1 lg:justify-center lg:w-[60%] lg:px-12 lg:py-16 xl:px-16">
           <div className="hero-enter w-full max-w-xl">
             <Eyebrow>Trophies &amp; custom awards · Nairobi</Eyebrow>
             <h1
@@ -227,9 +227,8 @@ function Home() {
               Make recognition feel personal.
             </h1>
             <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-soft sm:text-lg">
-              Choose a trophy, plaque or custom award for your team, school or special occasion. Add
-              the names and message, approve a proof before engraving, and plan delivery around your
-              event date.
+              Choose a trophy, plaque or custom award for your team, school or occasion. Add names,
+              approve the proof and confirm timing before your event.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">

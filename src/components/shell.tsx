@@ -132,8 +132,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col">
       <Toaster position="top-center" />
       <div className="bg-ink text-cream">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-xs sm:px-6">
-          <p>Proof approval before engraving · Timing confirmed for your event date</p>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5 text-xs sm:px-6 sm:py-2">
+          <p>
+            <span className="sm:hidden">Proof before engraving</span>
+            <span className="hidden sm:inline">
+              Proof approval before engraving · Timing confirmed for your event date
+            </span>
+          </p>
           <a
             href={`tel:${BRAND.phoneTel}`}
             className="tabular-nums underline-offset-2 hover:underline"
@@ -158,7 +163,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         ref={headerRef}
         className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur-sm"
       >
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-3">
           <button
             ref={menuButtonRef}
             type="button"
