@@ -6,7 +6,6 @@ import { blankEngraving, useShop } from "@/lib/store";
 import { kes } from "@/lib/utils";
 
 export function ProductCard({ product }: { product: Product }) {
-  const addLine = useShop((s) => s.addLine);
   const navigate = useNavigate();
 
   return (
@@ -17,6 +16,8 @@ export function ProductCard({ product }: { product: Product }) {
             <img
               src={product.image}
               alt={product.name}
+              loading="lazy"
+              decoding="async"
               className="image-card__image h-full w-full object-contain p-2.5 sm:p-3"
             />
           </div>
@@ -47,7 +48,7 @@ export function ProductCard({ product }: { product: Product }) {
         <button
           type="button"
           onClick={() => {
-            addLine({
+            useShop.getState().addLine({
               slug: product.slug,
               qty: 1,
               sizeId: product.sized ? "classic" : undefined,

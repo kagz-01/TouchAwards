@@ -103,6 +103,8 @@ function CategoriesPage() {
               <img
                 src={occasion.image}
                 alt={`${occasion.title} award collection`}
+                loading="lazy"
+                decoding="async"
                 className="image-card__image absolute inset-0 h-full w-full object-contain p-2.5 sm:p-5"
               />
               <div className="absolute inset-x-2 bottom-2 rounded-lg border border-white/20 bg-ink/92 p-2.5 text-cream backdrop-blur-sm sm:inset-x-3 sm:bottom-3 sm:rounded-xl sm:p-4">
@@ -145,6 +147,8 @@ function CategoriesPage() {
                   <img
                     src={typeImages[type.id]}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     className="image-card__image h-full w-full object-contain p-3"
                   />
                 </div>
@@ -184,6 +188,8 @@ function CategoriesPage() {
                   <img
                     src={materialImages[material.id]}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     className="image-card__image h-full w-full object-contain p-3"
                   />
                 </div>

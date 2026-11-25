@@ -171,7 +171,7 @@ function HeroCarousel() {
           alt=""
           aria-hidden="true"
           loading="eager"
-          fetchPriority="auto"
+          fetchPriority="low"
           decoding="async"
           onLoad={(event) => markUpcomingImageReady(event.currentTarget)}
           onError={() => {
@@ -299,6 +299,8 @@ function Home() {
               <img
                 src={occasion.image}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 className="image-card__image absolute inset-0 h-full w-full object-cover opacity-80"
               />
               <div className="absolute inset-0 bg-black/45" />
@@ -404,6 +406,8 @@ function Home() {
           <img
             src="/products/AWD-064-01.webp"
             alt="Engraved metal sail award with a name, year, and a short citation"
+            loading="lazy"
+            decoding="async"
             className="w-full rounded-2xl border border-line/60 bg-paper-deep object-contain shadow-[var(--shadow-border)]"
           />
           <div>
