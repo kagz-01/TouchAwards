@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { BackLink, Button, Eyebrow } from "@/components/ui";
+import { Button, Eyebrow } from "@/components/ui";
 import {
   listAdminPayments,
   resendAdminPaymentNotice,
@@ -100,7 +100,6 @@ function AdminPaymentsPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <BackLink to="/shop" label="Back to storefront" className="mb-5" preferHistory={false} />
       <Eyebrow>Touch Line Ltd · order desk</Eyebrow>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
