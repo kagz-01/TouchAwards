@@ -1,15 +1,19 @@
-import { createFileRoute, Link, Outlet, redirect, useRouterState } from "@tanstack/react-router";
-import { ArrowUpRight, LayoutDashboard, Menu, ShieldCheck } from "lucide-react";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import {
+  ArrowUpRight,
+  ClipboardList,
+  LayoutDashboard,
+  Menu,
+  MessageSquareText,
+  ShieldCheck,
+  Truck,
+  Users,
+} from "lucide-react";
 import { Toaster } from "sonner";
 import { UserButton } from "@/lib/auth/gates";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin")({
-  beforeLoad: ({ location }) => {
-    if (location.pathname === "/admin" || location.pathname === "/admin/") {
-      throw redirect({ to: "/admin/payments" });
-    }
-  },
   component: AdminLayout,
   head: () => ({
     meta: [
@@ -21,6 +25,17 @@ export const Route = createFileRoute("/admin")({
 
 function AdminLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isHome = pathname === "/admin" || pathname === "/admin/";
+  const pageTitle =
+    pathname === "/admin/quotes"
+      ? "Quote requests"
+      : pathname === "/admin/customers"
+      ? "Customers & recipients"
+      : pathname === "/admin/delivery"
+        ? "Delivery queue"
+        : isHome
+          ? "Command Hub"
+          : "Order operations";
 
   return (
     <div className="min-h-screen bg-paper text-ink">
@@ -28,7 +43,7 @@ function AdminLayout() {
       <div className="mx-auto flex min-h-screen max-w-[1600px]">
         <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-paper px-4 py-5 lg:flex">
           <Link
-            to="/admin/payments"
+            to="/admin"
             className="flex items-center gap-3 rounded-md p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
           >
             <span className="grid size-10 shrink-0 place-items-center rounded-md bg-ink text-sm font-semibold tracking-wide text-cream">
@@ -45,17 +60,69 @@ function AdminLayout() {
               Operations
             </p>
             <Link
-              to="/admin/payments"
-              aria-current={pathname === "/admin/payments" ? "page" : undefined}
+              to="/admin"
+              aria-current={isHome ? "page" : undefined}
               className={cn(
                 "mt-2 flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
-                pathname === "/admin/payments"
+                isHome
                   ? "bg-ink text-cream"
                   : "text-ink-soft hover:bg-paper-deep hover:text-ink",
               )}
             >
               <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
-              Payments & orders
+              Command Hub
+            </Link>
+            <Link
+              to="/admin/payments"
+              aria-current={pathname === "/admin/payments" ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
+                pathname === "/admin/payments"
+                  ? "bg-ink text-cream"
+                  : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+              )}
+            >
+              <ClipboardList className="size-4 shrink-0" aria-hidden="true" />
+              Orders & payments
+            </Link>
+            <Link
+              to="/admin/customers"
+              aria-current={pathname === "/admin/customers" ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
+                pathname === "/admin/customers"
+                  ? "bg-ink text-cream"
+                  : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+              )}
+            >
+              <Users className="size-4 shrink-0" aria-hidden="true" />
+              Customers
+            </Link>
+            <Link
+              to="/admin/delivery"
+              aria-current={pathname === "/admin/delivery" ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
+                pathname === "/admin/delivery"
+                  ? "bg-ink text-cream"
+                  : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+              )}
+            >
+              <Truck className="size-4 shrink-0" aria-hidden="true" />
+              Delivery queue
+            </Link>
+            <Link
+              to="/admin/quotes"
+              aria-current={pathname === "/admin/quotes" ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
+                pathname === "/admin/quotes"
+                  ? "bg-ink text-cream"
+                  : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+              )}
+            >
+              <MessageSquareText className="size-4 shrink-0" aria-hidden="true" />
+              Quote requests
             </Link>
           </nav>
 
@@ -82,7 +149,7 @@ function AdminLayout() {
                 </span>
                 <div className="min-w-0">
                   <p className="truncate font-display text-lg lg:hidden">TouchAwards Desk</p>
-                  <p className="hidden text-sm font-medium lg:block">Order operations</p>
+                  <p className="hidden text-sm font-medium lg:block">{pageTitle}</p>
                 </div>
                 <details className="relative lg:hidden">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border border-line px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass [&::-webkit-details-marker]:hidden">
@@ -93,6 +160,22 @@ function AdminLayout() {
                     aria-label="Mobile admin navigation"
                     className="absolute left-0 top-12 z-30 w-64 border border-line bg-cream p-2 shadow-lg"
                   >
+                    <Link
+                      to="/admin"
+                      aria-current={isHome ? "page" : undefined}
+                      onClick={(event) => {
+                        event.currentTarget.closest("details")?.removeAttribute("open");
+                      }}
+                      className={cn(
+                        "flex min-h-11 items-center gap-3 rounded px-3 text-sm font-medium",
+                        isHome
+                          ? "bg-ink text-cream"
+                          : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+                      )}
+                    >
+                      <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
+                      Command Hub
+                    </Link>
                     <Link
                       to="/admin/payments"
                       aria-current={pathname === "/admin/payments" ? "page" : undefined}
@@ -106,8 +189,56 @@ function AdminLayout() {
                           : "text-ink-soft hover:bg-paper-deep hover:text-ink",
                       )}
                     >
-                      <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
-                      Payments & orders
+                      <ClipboardList className="size-4 shrink-0" aria-hidden="true" />
+                      Orders & payments
+                    </Link>
+                    <Link
+                      to="/admin/customers"
+                      aria-current={pathname === "/admin/customers" ? "page" : undefined}
+                      onClick={(event) => {
+                        event.currentTarget.closest("details")?.removeAttribute("open");
+                      }}
+                      className={cn(
+                        "flex min-h-11 items-center gap-3 rounded px-3 text-sm font-medium",
+                        pathname === "/admin/customers"
+                          ? "bg-ink text-cream"
+                          : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+                      )}
+                    >
+                      <Users className="size-4 shrink-0" aria-hidden="true" />
+                      Customers
+                    </Link>
+                    <Link
+                      to="/admin/delivery"
+                      aria-current={pathname === "/admin/delivery" ? "page" : undefined}
+                      onClick={(event) => {
+                        event.currentTarget.closest("details")?.removeAttribute("open");
+                      }}
+                      className={cn(
+                        "flex min-h-11 items-center gap-3 rounded px-3 text-sm font-medium",
+                        pathname === "/admin/delivery"
+                          ? "bg-ink text-cream"
+                          : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+                      )}
+                    >
+                      <Truck className="size-4 shrink-0" aria-hidden="true" />
+                      Delivery queue
+                    </Link>
+                    <Link
+                      to="/admin/quotes"
+                      aria-current={pathname === "/admin/quotes" ? "page" : undefined}
+                      onClick={(event) => {
+                        event.currentTarget.closest("details")?.removeAttribute("open");
+                      }}
+                      className={cn(
+                        "flex min-h-11 items-center gap-3 rounded px-3 text-sm font-medium",
+                        pathname === "/admin/quotes"
+                          ? "bg-ink text-cream"
+                          : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+                      )}
+                    >
+                      <MessageSquareText className="size-4 shrink-0" aria-hidden="true" />
+                      Quote requests
                     </Link>
                     <Link
                       to="/"

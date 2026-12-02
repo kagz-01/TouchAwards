@@ -1,0 +1,80 @@
+import type { CartLine, OrderContact, OrderStatus } from "@/lib/store";
+
+type PaymentStatus = "initializing" | "pending" | "success" | "failed";
+
+export type AdminQueuePayment = {
+  id: string;
+  payment_reference: string;
+  contact: OrderContact;
+  lines: CartLine[];
+  payment_status: PaymentStatus;
+  fulfillment_status: OrderStatus | "awaiting_payment";
+};
+
+export type QueueFilter = "all" | "payment_attention" | "failed" | OrderStatus;
+
+export const queueFilters: { id: QueueFilter; label: string }[] = [
+  { id: "all", label: "All orders" },
+  { id: "payment_attention", label: "Payment follow-up" },
+  { id: "failed", label: "Failed payment" },
+  { id: "proof", label: "Proof review" },
+  { id: "change", label: "Changes requested" },
+  { id: "approved", label: "Approved" },
+  { id: "production", label: "In production" },
+  { id: "check", label: "Quality check" },
+  { id: "out", label: "Out for delivery" },
+  { id: "delivered", label: "Delivered" },
+];
+
+export function matchesFilter(payment: AdminQueuePayment, filter: QueueFilter) {
+  if (filter === "all") return true;
+  if (filter === "payment_attention") return payment.payment_status !== "success";
+  if (filter === "failed") return payment.payment_status === "failed";
+  return payment.fulfillment_status === filter;
+}
+
+export function matchesSearch(payment: AdminQueuePayment, query: string) {
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  if (!normalizedQuery) return true;
+  const searchText = [
+    payment.id,
+    payment.payment_reference,
+    payment.contact.name,
+    payment.contact.phone,
+    payment.contact.email,
+    payment.contact.company,
+    ...payment.lines.flatMap((line) => [line.slug, ...line.names, ...line.engraving.lines]),
+  ]
+    .join(" ")
+    .toLocaleLowerCase();
+  return searchText.includes(normalizedQuery);
+}
+
+export function getOrderMetrics(payments: readonly AdminQueuePayment[]) {
+  return [
+    {
+      label: "Payment follow-up",
+      value: payments.filter((payment) => payment.payment_status !== "success").length,
+    },
+    {
+      label: "Proof decisions",
+      value: payments.filter(
+        (payment) =>
+          payment.fulfillment_status === "proof" || payment.fulfillment_status === "change",
+      ).length,
+    },
+    {
+      label: "Production & QC",
+      value: payments.filter(
+        (payment) =>
+          payment.fulfillment_status === "approved" ||
+          payment.fulfillment_status === "production" ||
+          payment.fulfillment_status === "check",
+      ).length,
+    },
+    {
+      label: "Out for delivery",
+      value: payments.filter((payment) => payment.fulfillment_status === "out").length,
+    },
+  ];
+}

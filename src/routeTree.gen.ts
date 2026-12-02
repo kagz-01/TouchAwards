@@ -22,7 +22,11 @@ import { Route as CustomRouteImport } from './routes/custom'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SchoolsRouteImport } from './routes/schools'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminCustomersRouteImport } from './routes/admin/customers'
+import { Route as AdminDeliveryRouteImport } from './routes/admin/delivery'
 import { Route as AdminPaymentsRouteImport } from './routes/admin/payments'
+import { Route as AdminQuotesRouteImport } from './routes/admin/quotes'
 import { Route as InspirationIndexRouteImport } from './routes/inspiration/index'
 import { Route as InspirationSlugRouteImport } from './routes/inspiration/$slug'
 import { Route as LegalPageRouteImport } from './routes/legal/$page'
@@ -99,9 +103,29 @@ const SchoolsRoute = SchoolsRouteImport.update({
   path: '/schools',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminCustomersRoute = AdminCustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminDeliveryRoute = AdminDeliveryRouteImport.update({
+  id: '/delivery',
+  path: '/delivery',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminQuotesRoute = AdminQuotesRouteImport.update({
+  id: '/quotes',
+  path: '/quotes',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const InspirationIndexRoute = InspirationIndexRouteImport.update({
@@ -169,7 +193,10 @@ export interface FileRoutesByFullPath {
   '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/schools': typeof SchoolsRoute
+  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/delivery': typeof AdminDeliveryRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/quotes': typeof AdminQuotesRoute
   '/inspiration/$slug': typeof InspirationSlugRoute
   '/legal/$page': typeof LegalPageRoute
   '/occasion/$slug': typeof OccasionSlugRoute
@@ -177,13 +204,13 @@ export interface FileRoutesByFullPath {
   '/payment/return': typeof PaymentReturnRoute
   '/proof/$orderId': typeof ProofOrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
+  '/admin/': typeof AdminIndexRoute
   '/inspiration/': typeof InspirationIndexRoute
   '/orders/': typeof OrdersIndexRoute
   '/shop/': typeof ShopIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/bulk': typeof BulkRoute
   '/cart': typeof CartRoute
@@ -195,7 +222,10 @@ export interface FileRoutesByTo {
   '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/schools': typeof SchoolsRoute
+  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/delivery': typeof AdminDeliveryRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/quotes': typeof AdminQuotesRoute
   '/inspiration/$slug': typeof InspirationSlugRoute
   '/legal/$page': typeof LegalPageRoute
   '/occasion/$slug': typeof OccasionSlugRoute
@@ -203,6 +233,7 @@ export interface FileRoutesByTo {
   '/payment/return': typeof PaymentReturnRoute
   '/proof/$orderId': typeof ProofOrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
+  '/admin': typeof AdminIndexRoute
   '/inspiration': typeof InspirationIndexRoute
   '/orders': typeof OrdersIndexRoute
   '/shop': typeof ShopIndexRoute
@@ -222,7 +253,10 @@ export interface FileRoutesById {
   '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/schools': typeof SchoolsRoute
+  '/admin/customers': typeof AdminCustomersRoute
+  '/admin/delivery': typeof AdminDeliveryRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/quotes': typeof AdminQuotesRoute
   '/inspiration/$slug': typeof InspirationSlugRoute
   '/legal/$page': typeof LegalPageRoute
   '/occasion/$slug': typeof OccasionSlugRoute
@@ -230,6 +264,7 @@ export interface FileRoutesById {
   '/payment/return': typeof PaymentReturnRoute
   '/proof/$orderId': typeof ProofOrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
+  '/admin/': typeof AdminIndexRoute
   '/inspiration/': typeof InspirationIndexRoute
   '/orders/': typeof OrdersIndexRoute
   '/shop/': typeof ShopIndexRoute
@@ -250,7 +285,10 @@ export interface FileRouteTypes {
     | '/help'
     | '/login'
     | '/schools'
+    | '/admin/customers'
+    | '/admin/delivery'
     | '/admin/payments'
+    | '/admin/quotes'
     | '/inspiration/$slug'
     | '/legal/$page'
     | '/occasion/$slug'
@@ -258,13 +296,13 @@ export interface FileRouteTypes {
     | '/payment/return'
     | '/proof/$orderId'
     | '/shop/$slug'
+    | '/admin/'
     | '/inspiration/'
     | '/orders/'
     | '/shop/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
     | '/about'
     | '/bulk'
     | '/cart'
@@ -276,7 +314,10 @@ export interface FileRouteTypes {
     | '/help'
     | '/login'
     | '/schools'
+    | '/admin/customers'
+    | '/admin/delivery'
     | '/admin/payments'
+    | '/admin/quotes'
     | '/inspiration/$slug'
     | '/legal/$page'
     | '/occasion/$slug'
@@ -284,6 +325,7 @@ export interface FileRouteTypes {
     | '/payment/return'
     | '/proof/$orderId'
     | '/shop/$slug'
+    | '/admin'
     | '/inspiration'
     | '/orders'
     | '/shop'
@@ -302,7 +344,10 @@ export interface FileRouteTypes {
     | '/help'
     | '/login'
     | '/schools'
+    | '/admin/customers'
+    | '/admin/delivery'
     | '/admin/payments'
+    | '/admin/quotes'
     | '/inspiration/$slug'
     | '/legal/$page'
     | '/occasion/$slug'
@@ -310,6 +355,7 @@ export interface FileRouteTypes {
     | '/payment/return'
     | '/proof/$orderId'
     | '/shop/$slug'
+    | '/admin/'
     | '/inspiration/'
     | '/orders/'
     | '/shop/'
@@ -434,11 +480,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/customers': {
+      id: '/admin/customers'
+      path: '/customers'
+      fullPath: '/admin/customers'
+      preLoaderRoute: typeof AdminCustomersRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/delivery': {
+      id: '/admin/delivery'
+      path: '/delivery'
+      fullPath: '/admin/delivery'
+      preLoaderRoute: typeof AdminDeliveryRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/payments': {
       id: '/admin/payments'
       path: '/payments'
       fullPath: '/admin/payments'
       preLoaderRoute: typeof AdminPaymentsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/quotes': {
+      id: '/admin/quotes'
+      path: '/quotes'
+      fullPath: '/admin/quotes'
+      preLoaderRoute: typeof AdminQuotesRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/inspiration/': {
@@ -515,11 +589,19 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteRouteChildren {
+  AdminCustomersRoute: typeof AdminCustomersRoute
+  AdminDeliveryRoute: typeof AdminDeliveryRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminQuotesRoute: typeof AdminQuotesRoute
+  AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminCustomersRoute: AdminCustomersRoute,
+  AdminDeliveryRoute: AdminDeliveryRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminQuotesRoute: AdminQuotesRoute,
+  AdminIndexRoute: AdminIndexRoute,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(

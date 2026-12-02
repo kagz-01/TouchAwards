@@ -817,6 +817,134 @@ export async function getAdminPayments(adminEmail: string) {
   );
 }
 
+export async function getAdminOrderOverview(adminEmail: string) {
+  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
+    throw new PaymentError("You are not allowed to view payment records.", 403);
+  }
+  const sql = await getSql();
+  const [overview] = await sql.query<{
+    total_orders: number;
+    payment_follow_up: number;
+    proof_decisions: number;
+    production_and_qc: number;
+    out_for_delivery: number;
+    quote_follow_up: number;
+    paid_kes: number;
+  }>(
+    `SELECT
+       count(*)::int AS total_orders,
+       count(*) FILTER (WHERE payment_status <> 'success')::int AS payment_follow_up,
+       count(*) FILTER (
+         WHERE payment_status = 'success' AND fulfillment_status IN ('proof', 'change')
+       )::int AS proof_decisions,
+       count(*) FILTER (
+         WHERE payment_status = 'success'
+           AND fulfillment_status IN ('approved', 'production', 'check')
+       )::int AS production_and_qc,
+       count(*) FILTER (
+         WHERE payment_status = 'success' AND fulfillment_status = 'out'
+       )::int AS out_for_delivery,
+       (SELECT count(*)::int FROM store_quote_requests WHERE status IN ('new', 'contacted'))
+         AS quote_follow_up,
+       COALESCE(sum(amount_paid_kes) FILTER (WHERE payment_status = 'success'), 0) AS paid_kes
+     FROM store_orders`,
+  );
+  if (!overview) throw new PaymentError("Order summary could not be loaded.", 500);
+  return overview;
+}
+
+export async function getAdminCustomers(adminEmail: string) {
+  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
+    throw new PaymentError("You are not allowed to view customer records.", 403);
+  }
+  const sql = await getSql();
+  return sql.query<{
+    customer_key: string;
+    name: string;
+    phone: string;
+    email: string;
+    company: string;
+    order_count: number;
+    total_paid_kes: number;
+    last_order_id: string;
+    last_order_at: string;
+    last_fulfillment_status: OrderStatus | "awaiting_payment";
+  }>(
+    `WITH customer_orders AS (
+       SELECT
+         id, created_at, contact, payment_status, amount_paid_kes, fulfillment_status,
+         COALESCE(
+           NULLIF(lower(trim(contact->>'email')), ''),
+           NULLIF(regexp_replace(COALESCE(contact->>'phone', ''), '\\D', '', 'g'), ''),
+           id
+         ) AS customer_key
+       FROM store_orders
+     ),
+     customer_totals AS (
+       SELECT customer_key, count(*)::int AS order_count, sum(amount_paid_kes) AS total_paid_kes
+       FROM customer_orders
+       GROUP BY customer_key
+     ),
+     latest_orders AS (
+       SELECT DISTINCT ON (customer_key)
+         customer_key, id, created_at, contact, fulfillment_status
+       FROM customer_orders
+       ORDER BY customer_key, created_at DESC
+     )
+     SELECT
+       latest.customer_key,
+       COALESCE(latest.contact->>'name', '') AS name,
+       COALESCE(latest.contact->>'phone', '') AS phone,
+       COALESCE(latest.contact->>'email', '') AS email,
+       COALESCE(latest.contact->>'company', '') AS company,
+       totals.order_count,
+       totals.total_paid_kes,
+       latest.id AS last_order_id,
+       latest.created_at::text AS last_order_at,
+       latest.fulfillment_status AS last_fulfillment_status
+     FROM customer_totals totals
+     JOIN latest_orders latest USING (customer_key)
+     ORDER BY latest.created_at DESC`,
+  );
+}
+
+export async function getAdminDeliveryOrders(adminEmail: string) {
+  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
+    throw new PaymentError("You are not allowed to view delivery records.", 403);
+  }
+  const sql = await getSql();
+  return sql.query<{
+    id: string;
+    name: string;
+    phone: string;
+    place: string;
+    town: string;
+    event_date: string;
+    lines: CartLine[];
+    total_kes: number;
+    amount_paid_kes: number;
+    fulfillment_status: "check" | "out" | "delivered";
+    created_at: string;
+  }>(
+    `SELECT
+       id,
+       COALESCE(contact->>'name', '') AS name,
+       COALESCE(contact->>'phone', '') AS phone,
+       COALESCE(contact->>'place', '') AS place,
+       COALESCE(contact->>'town', '') AS town,
+       COALESCE(contact->>'eventDate', '') AS event_date,
+       lines, total_kes, amount_paid_kes, fulfillment_status,
+       created_at::text AS created_at
+     FROM store_orders
+     WHERE payment_status = 'success'
+       AND fulfillment_status IN ('check', 'out', 'delivered')
+     ORDER BY
+       CASE fulfillment_status WHEN 'check' THEN 0 WHEN 'out' THEN 1 ELSE 2 END,
+       created_at DESC
+     LIMIT 200`,
+  );
+}
+
 export async function updateAdminOrderStatus(raw: unknown, adminEmail: string) {
   if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
     throw new PaymentError("You are not allowed to manage payments.", 403);

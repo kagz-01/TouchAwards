@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { ArrowLeft, CheckCircle2, Mail, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { BRAND, waLink } from "@/lib/brand";
-import { useShop } from "@/lib/store";
+import { submitQuoteRequest } from "@/lib/quotes/functions";
 import { Button, Field, TextArea, TextInput } from "@/components/ui";
 
 export function QuoteForm({
@@ -12,8 +12,8 @@ export function QuoteForm({
   interest?: string;
   context?: string;
 }) {
-  const addQuote = useShop((s) => s.addQuote);
   const [sent, setSent] = useState<{ id: string; summary: string } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [form, setForm] = useState({
     organisation: "",
     name: "",
@@ -30,7 +30,7 @@ export function QuoteForm({
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!form.name.trim() || !form.phone.trim()) {
       toast.error("Name and phone, so we can actually reply.");
@@ -50,9 +50,18 @@ export function QuoteForm({
     ]
       .filter(Boolean)
       .join("\n");
-    const id = addQuote(summary);
-    setSent({ id, summary });
-    toast.success("Quote request saved on this device.");
+    setIsSubmitting(true);
+    try {
+      const request = await submitQuoteRequest({ data: { ...form, context } });
+      setSent({ id: request.id, summary });
+      toast.success("Quote request saved to the TouchAwards order desk.");
+    } catch (reason) {
+      toast.error(
+        reason instanceof Error ? reason.message : "The quote request could not be saved.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   if (sent) {
@@ -70,8 +79,8 @@ export function QuoteForm({
           </div>
         </div>
         <p className="mt-3 text-sm text-ink-soft">
-          Saved on this device. Choose how to send it to {BRAND.name}; the request
-          is not sent until you review and send the message.
+          Saved to {BRAND.name}&apos;s order desk for follow-up. It has not been sent by WhatsApp or
+          email; review the message before choosing either option.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <a
@@ -192,13 +201,14 @@ export function QuoteForm({
           onChange={(e) => set("message", e.target.value)}
         />
       </Field>
+      <p className="text-xs leading-relaxed text-stone">
+        Preparing this request saves your contact and award details to the TouchAwards order desk so
+        our team can follow up. You can then choose whether to send a WhatsApp or email draft too.
+      </p>
       <div className="grid gap-2 border-t border-line pt-4 sm:flex sm:items-center sm:gap-4">
-        <Button type="submit" className="w-full rounded-lg sm:w-auto">
-          Prepare quote request
+        <Button type="submit" className="w-full rounded-lg sm:w-auto" disabled={isSubmitting}>
+          {isSubmitting ? "Saving request…" : "Prepare quote request"}
         </Button>
-        <p className="text-xs leading-relaxed text-stone">
-          Saved on this device first. You choose WhatsApp or email to send it.
-        </p>
       </div>
     </form>
   );
