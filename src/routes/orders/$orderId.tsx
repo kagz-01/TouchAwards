@@ -1,7 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { z } from "zod";
 import { BackLink } from "@/components/ui";
 import { waLink } from "@/lib/brand";
-import { ORDER_STAGES, useShop, useShopReady, type OrderStatus } from "@/lib/store";
+import { getCustomerOrder } from "@/lib/payments/functions";
+import { ORDER_STAGES, useShop, useShopReady, type Order, type OrderStatus } from "@/lib/store";
 import { formatDay, kes } from "@/lib/utils";
 
 const NEXT: Partial<Record<OrderStatus, OrderStatus>> = {
@@ -12,27 +15,59 @@ const NEXT: Partial<Record<OrderStatus, OrderStatus>> = {
 };
 
 export const Route = createFileRoute("/orders/$orderId")({
+  validateSearch: z.object({ reference: z.string().max(80).optional() }),
   component: OrderPage,
   head: () => ({
-    meta: [
-      { title: "Order · TouchAwards" },
-      { name: "robots", content: "noindex,nofollow" },
-    ],
+    meta: [{ title: "Order · TouchAwards" }, { name: "robots", content: "noindex,nofollow" }],
   }),
 });
 
 function OrderPage() {
   const { orderId } = Route.useParams();
+  const { reference } = Route.useSearch();
   const ready = useShopReady();
-  const order = useShop((s) => s.orders.find((item) => item.id === orderId));
+  const localOrder = useShop((s) => s.orders.find((item) => item.id === orderId));
   const setStatus = useShop((s) => s.setStatus);
+  const [remoteOrder, setRemoteOrder] = useState<Order | null>(null);
+  const [loadingRemote, setLoadingRemote] = useState(false);
+  const [remoteError, setRemoteError] = useState("");
+
+  useEffect(() => {
+    if (!ready || !reference) return;
+    let active = true;
+    setLoadingRemote(true);
+    void getCustomerOrder({ data: { orderId, reference } })
+      .then((loaded) => {
+        if (active) setRemoteOrder(loaded);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setRemoteError(
+            error instanceof Error ? error.message : "This order could not be loaded.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingRemote(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [ready, orderId, reference]);
+
+  const order = remoteOrder ?? localOrder;
 
   if (!ready) return <p className="px-4 py-16 text-sm text-stone">Opening the order…</p>;
+  if (loadingRemote)
+    return <p className="px-4 py-16 text-sm text-stone">Loading your saved order…</p>;
   if (!order) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
-        <h1 className="font-display text-3xl">That order is not on this device.</h1>
-        <Link to="/orders" className="mt-4 inline-block underline">All orders</Link>
+        <h1 className="font-display text-3xl">We couldn’t open this order.</h1>
+        {remoteError ? <p className="mt-3 text-sm text-stone">{remoteError}</p> : null}
+        <Link to="/orders" className="mt-4 inline-block underline">
+          All orders
+        </Link>
       </div>
     );
   }
@@ -51,9 +86,20 @@ function OrderPage() {
       <p className="mt-3 text-sm text-ink-soft">
         {order.contact.name}
         {order.contact.company ? `, ${order.contact.company}` : ""} · {kes(order.total)}
-        {order.dueNow !== order.total ? ` · deposit ${kes(order.dueNow)}` : ""} · {formatDay(new Date(order.createdAt))}
+        {order.dueNow !== order.total ? ` · deposit ${kes(order.dueNow)}` : ""} ·{" "}
+        {formatDay(new Date(order.createdAt))}
       </p>
       <p className="mt-1 text-sm text-stone">{order.payDetail}</p>
+      {order.paymentStatus && order.paymentStatus !== "success" ? (
+        <p className="mt-3 border border-brass bg-cream px-4 py-3 text-sm">
+          Payment is {order.paymentStatus}. Production will not start until payment is confirmed.
+        </p>
+      ) : null}
+      {remoteError ? (
+        <p role="status" className="mt-3 border border-line bg-cream px-4 py-3 text-sm text-stone">
+          Could not refresh this order from the server: {remoteError}
+        </p>
+      ) : null}
 
       <ol className="mt-8 grid gap-0">
         {ORDER_STAGES.map((stage, stageIndex) => {
@@ -68,10 +114,18 @@ function OrderPage() {
                       : "mt-1 size-3 rounded-full bg-brass"
                   }
                 />
-                {stageIndex < ORDER_STAGES.length - 1 ? <span className="w-px flex-1 bg-line" /> : null}
+                {stageIndex < ORDER_STAGES.length - 1 ? (
+                  <span className="w-px flex-1 bg-line" />
+                ) : null}
               </div>
               <div className="pb-6">
-                <p className={state === "now" ? "font-display text-xl" : "font-display text-xl text-stone"}>{stage.label}</p>
+                <p
+                  className={
+                    state === "now" ? "font-display text-xl" : "font-display text-xl text-stone"
+                  }
+                >
+                  {stage.label}
+                </p>
                 <p className="text-sm text-ink-soft">{stage.detail}</p>
               </div>
             </li>
@@ -84,7 +138,12 @@ function OrderPage() {
       ) : null}
 
       <div className="mt-2 flex flex-wrap gap-3">
-        <Link to="/proof/$orderId" params={{ orderId: order.id }} className="inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream">
+        <Link
+          to="/proof/$orderId"
+          params={{ orderId: order.id }}
+          search={order.paymentReference ? { reference: order.paymentReference } : {}}
+          className="inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream"
+        >
           Open the proof
         </Link>
         <a
@@ -95,10 +154,11 @@ function OrderPage() {
         </a>
       </div>
 
-      {next ? (
+      {next && order.paymentStatus !== "success" ? (
         <div className="mt-8 border border-dashed border-line p-4">
           <p className="text-sm text-ink-soft">
-            There is no workshop connection on this preview. Step the order yourself to see what the buyer would be told next. It does not dispatch a courier.
+            There is no workshop connection on this preview. Step the order yourself to see what the
+            buyer would be told next. It does not dispatch a courier.
           </p>
           <button
             type="button"

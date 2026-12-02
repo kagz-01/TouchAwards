@@ -24,21 +24,22 @@ export type CartLine = {
 };
 
 export type OrderStatus =
-  | "received"
-  | "proof"
-  | "change"
-  | "approved"
-  | "production"
-  | "check"
-  | "out"
-  | "delivered";
+  "received" | "proof" | "change" | "approved" | "production" | "check" | "out" | "delivered";
 
 export const ORDER_STAGES: { id: OrderStatus; label: string; detail: string }[] = [
   { id: "received", label: "Received", detail: "The order is in. Nothing is cut yet." },
   { id: "proof", label: "Proof sent", detail: "Check every name against the preview." },
   { id: "approved", label: "Approved", detail: "You signed the wording. This is the contract." },
-  { id: "production", label: "In production", detail: "Engraving is underway from the approved proof." },
-  { id: "check", label: "Quality check", detail: "Spelling, finish, and the box, before it leaves." },
+  {
+    id: "production",
+    label: "In production",
+    detail: "Engraving is underway from the approved proof.",
+  },
+  {
+    id: "check",
+    label: "Quality check",
+    detail: "Spelling, finish, and the box, before it leaves.",
+  },
   { id: "out", label: "Out for delivery", detail: "With the courier, or ready at Park Towers." },
   { id: "delivered", label: "Delivered", detail: "It should be in the room." },
 ];
@@ -60,13 +61,15 @@ export type Order = {
   createdAt: string;
   lines: CartLine[];
   contact: OrderContact;
-  pay: "mpesa" | "card" | "invoice";
+  pay: "mpesa" | "card" | "invoice" | "paystack";
   payDetail: string;
   total: number;
   dueNow: number;
   status: OrderStatus;
   proofNote: string;
   code?: string;
+  paymentReference?: string;
+  paymentStatus?: "initializing" | "pending" | "success" | "failed";
 };
 
 export type Quote = {
@@ -96,6 +99,7 @@ type ShopState = {
   clearCart: () => void;
   setDraft: (patch: Partial<Draft>) => void;
   placeOrder: (order: Omit<Order, "id" | "createdAt">) => string;
+  savePaidOrder: (order: Order) => void;
   setStatus: (id: string, status: OrderStatus, proofNote?: string) => void;
   updateOrderLines: (id: string, lines: CartLine[]) => void;
   toggleCompare: (slug: string) => void;
@@ -133,12 +137,17 @@ export const useShop = create<ShopState>()(
         set({ orders: [next, ...get().orders], cart: [] });
         return id;
       },
+      savePaidOrder: (order) =>
+        set({
+          orders: [order, ...get().orders.filter((item) => item.id !== order.id)],
+          cart: get().cart.filter(
+            (line) => !order.lines.some((orderLine) => orderLine.id === line.id),
+          ),
+        }),
       setStatus: (id, status, proofNote) =>
         set({
           orders: get().orders.map((order) =>
-            order.id === id
-              ? { ...order, status, proofNote: proofNote ?? order.proofNote }
-              : order,
+            order.id === id ? { ...order, status, proofNote: proofNote ?? order.proofNote } : order,
           ),
         }),
       updateOrderLines: (id, lines) =>

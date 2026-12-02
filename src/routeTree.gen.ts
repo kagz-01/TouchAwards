@@ -19,13 +19,16 @@ import { Route as CompareRouteImport } from './routes/compare'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CustomRouteImport } from './routes/custom'
 import { Route as HelpRouteImport } from './routes/help'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as SchoolsRouteImport } from './routes/schools'
+import { Route as AdminPaymentsRouteImport } from './routes/admin/payments'
 import { Route as InspirationIndexRouteImport } from './routes/inspiration/index'
 import { Route as InspirationSlugRouteImport } from './routes/inspiration/$slug'
 import { Route as LegalPageRouteImport } from './routes/legal/$page'
 import { Route as OccasionSlugRouteImport } from './routes/occasion/$slug'
 import { Route as OrdersIndexRouteImport } from './routes/orders/index'
 import { Route as OrdersOrderIdRouteImport } from './routes/orders/$orderId'
+import { Route as PaymentReturnRouteImport } from './routes/payment/return'
 import { Route as ProofOrderIdRouteImport } from './routes/proof/$orderId'
 import { Route as ShopIndexRouteImport } from './routes/shop/index'
 import { Route as ShopSlugRouteImport } from './routes/shop/$slug'
@@ -80,9 +83,19 @@ const HelpRoute = HelpRouteImport.update({
   path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SchoolsRoute = SchoolsRouteImport.update({
   id: '/schools',
   path: '/schools',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/admin/payments',
+  path: '/admin/payments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InspirationIndexRoute = InspirationIndexRouteImport.update({
@@ -115,6 +128,11 @@ const OrdersOrderIdRoute = OrdersOrderIdRouteImport.update({
   path: '/orders/$orderId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PaymentReturnRoute = PaymentReturnRouteImport.update({
+  id: '/payment/return',
+  path: '/payment/return',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProofOrderIdRoute = ProofOrderIdRouteImport.update({
   id: '/proof/$orderId',
   path: '/proof/$orderId',
@@ -142,11 +160,14 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/custom': typeof CustomRoute
   '/help': typeof HelpRoute
+  '/login': typeof LoginRoute
   '/schools': typeof SchoolsRoute
+  '/admin/payments': typeof AdminPaymentsRoute
   '/inspiration/$slug': typeof InspirationSlugRoute
   '/legal/$page': typeof LegalPageRoute
   '/occasion/$slug': typeof OccasionSlugRoute
   '/orders/$orderId': typeof OrdersOrderIdRoute
+  '/payment/return': typeof PaymentReturnRoute
   '/proof/$orderId': typeof ProofOrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/inspiration/': typeof InspirationIndexRoute
@@ -164,11 +185,14 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/custom': typeof CustomRoute
   '/help': typeof HelpRoute
+  '/login': typeof LoginRoute
   '/schools': typeof SchoolsRoute
+  '/admin/payments': typeof AdminPaymentsRoute
   '/inspiration/$slug': typeof InspirationSlugRoute
   '/legal/$page': typeof LegalPageRoute
   '/occasion/$slug': typeof OccasionSlugRoute
   '/orders/$orderId': typeof OrdersOrderIdRoute
+  '/payment/return': typeof PaymentReturnRoute
   '/proof/$orderId': typeof ProofOrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/inspiration': typeof InspirationIndexRoute
@@ -187,11 +211,14 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/custom': typeof CustomRoute
   '/help': typeof HelpRoute
+  '/login': typeof LoginRoute
   '/schools': typeof SchoolsRoute
+  '/admin/payments': typeof AdminPaymentsRoute
   '/inspiration/$slug': typeof InspirationSlugRoute
   '/legal/$page': typeof LegalPageRoute
   '/occasion/$slug': typeof OccasionSlugRoute
   '/orders/$orderId': typeof OrdersOrderIdRoute
+  '/payment/return': typeof PaymentReturnRoute
   '/proof/$orderId': typeof ProofOrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/inspiration/': typeof InspirationIndexRoute
@@ -211,11 +238,14 @@ export interface FileRouteTypes {
     | '/contact'
     | '/custom'
     | '/help'
+    | '/login'
     | '/schools'
+    | '/admin/payments'
     | '/inspiration/$slug'
     | '/legal/$page'
     | '/occasion/$slug'
     | '/orders/$orderId'
+    | '/payment/return'
     | '/proof/$orderId'
     | '/shop/$slug'
     | '/inspiration/'
@@ -233,11 +263,14 @@ export interface FileRouteTypes {
     | '/contact'
     | '/custom'
     | '/help'
+    | '/login'
     | '/schools'
+    | '/admin/payments'
     | '/inspiration/$slug'
     | '/legal/$page'
     | '/occasion/$slug'
     | '/orders/$orderId'
+    | '/payment/return'
     | '/proof/$orderId'
     | '/shop/$slug'
     | '/inspiration'
@@ -255,11 +288,14 @@ export interface FileRouteTypes {
     | '/contact'
     | '/custom'
     | '/help'
+    | '/login'
     | '/schools'
+    | '/admin/payments'
     | '/inspiration/$slug'
     | '/legal/$page'
     | '/occasion/$slug'
     | '/orders/$orderId'
+    | '/payment/return'
     | '/proof/$orderId'
     | '/shop/$slug'
     | '/inspiration/'
@@ -278,11 +314,14 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   CustomRoute: typeof CustomRoute
   HelpRoute: typeof HelpRoute
+  LoginRoute: typeof LoginRoute
   SchoolsRoute: typeof SchoolsRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
   InspirationSlugRoute: typeof InspirationSlugRoute
   LegalPageRoute: typeof LegalPageRoute
   OccasionSlugRoute: typeof OccasionSlugRoute
   OrdersOrderIdRoute: typeof OrdersOrderIdRoute
+  PaymentReturnRoute: typeof PaymentReturnRoute
   ProofOrderIdRoute: typeof ProofOrderIdRoute
   ShopSlugRoute: typeof ShopSlugRoute
   InspirationIndexRoute: typeof InspirationIndexRoute
@@ -362,11 +401,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/schools': {
       id: '/schools'
       path: '/schools'
       fullPath: '/schools'
       preLoaderRoute: typeof SchoolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/payments': {
+      id: '/admin/payments'
+      path: '/admin/payments'
+      fullPath: '/admin/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/inspiration/': {
@@ -411,6 +464,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdersOrderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/payment/return': {
+      id: '/payment/return'
+      path: '/payment/return'
+      fullPath: '/payment/return'
+      preLoaderRoute: typeof PaymentReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/proof/$orderId': {
       id: '/proof/$orderId'
       path: '/proof/$orderId'
@@ -446,11 +506,14 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   CustomRoute: CustomRoute,
   HelpRoute: HelpRoute,
+  LoginRoute: LoginRoute,
   SchoolsRoute: SchoolsRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
   InspirationSlugRoute: InspirationSlugRoute,
   LegalPageRoute: LegalPageRoute,
   OccasionSlugRoute: OccasionSlugRoute,
   OrdersOrderIdRoute: OrdersOrderIdRoute,
+  PaymentReturnRoute: PaymentReturnRoute,
   ProofOrderIdRoute: ProofOrderIdRoute,
   ShopSlugRoute: ShopSlugRoute,
   InspirationIndexRoute: InspirationIndexRoute,

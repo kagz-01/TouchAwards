@@ -1,15 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { z } from "zod";
 import { toast } from "sonner";
 import { EngraveFields } from "@/components/engrave";
 import { AwardPreview } from "@/components/preview";
 import { BackLink, Button, Eyebrow } from "@/components/ui";
 import { waLink } from "@/lib/brand";
 import { getProduct } from "@/lib/catalog";
-import { useShop, useShopReady, type CartLine } from "@/lib/store";
+import { getCustomerOrder, saveProofDecision } from "@/lib/payments/functions";
+import { useShop, useShopReady, type CartLine, type Order } from "@/lib/store";
 import { formatDay, kes } from "@/lib/utils";
 
 export const Route = createFileRoute("/proof/$orderId")({
+  validateSearch: z.object({ reference: z.string().max(80).optional() }),
   component: ProofPage,
   head: () => ({
     meta: [
@@ -21,17 +24,50 @@ export const Route = createFileRoute("/proof/$orderId")({
 
 function ProofPage() {
   const { orderId } = Route.useParams();
+  const { reference } = Route.useSearch();
   const ready = useShopReady();
-  const order = useShop((s) => s.orders.find((item) => item.id === orderId));
+  const localOrder = useShop((s) => s.orders.find((item) => item.id === orderId));
   const setStatus = useShop((s) => s.setStatus);
   const updateOrderLines = useShop((s) => s.updateOrderLines);
+  const [remoteOrder, setRemoteOrder] = useState<Order | null>(null);
+  const [loadingRemote, setLoadingRemote] = useState(false);
+  const [remoteError, setRemoteError] = useState("");
   const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!ready || !reference) return;
+    let active = true;
+    setLoadingRemote(true);
+    void getCustomerOrder({ data: { orderId, reference } })
+      .then((order) => {
+        if (active) setRemoteOrder(order);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setRemoteError(
+            error instanceof Error ? error.message : "This order could not be loaded.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingRemote(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [ready, orderId, reference]);
+
+  const order = remoteOrder ?? localOrder;
 
   if (!ready) return <p className="px-4 py-16 text-sm text-stone">Opening the proof…</p>;
+  if (loadingRemote)
+    return <p className="px-4 py-16 text-sm text-stone">Loading your saved proof…</p>;
   if (!order) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
-        <h1 className="font-display text-3xl">That order is not on this device.</h1>
+        <h1 className="font-display text-3xl">We couldn’t open this order.</h1>
+        {remoteError ? <p className="mt-3 text-sm text-stone">{remoteError}</p> : null}
         <Link to="/orders" className="mt-4 inline-block underline">
           Your orders
         </Link>
@@ -40,13 +76,59 @@ function ProofPage() {
   }
 
   const currentOrder = order;
-  const locked = !["received", "proof", "change"].includes(currentOrder.status);
+  const locked =
+    currentOrder.paymentStatus !== "success" ||
+    !["received", "proof", "change"].includes(currentOrder.status);
 
   function patchLine(id: string, patch: Partial<CartLine>) {
-    updateOrderLines(
-      currentOrder.id,
-      currentOrder.lines.map((line) => (line.id === id ? { ...line, ...patch } : line)),
-    );
+    const lines = currentOrder.lines.map((line) => (line.id === id ? { ...line, ...patch } : line));
+    updateOrderLines(currentOrder.id, lines);
+    setRemoteOrder((existing) => (existing ? { ...existing, lines } : existing));
+  }
+
+  async function submitDecision(action: "approve" | "request_change") {
+    const paymentReference = currentOrder.paymentReference ?? reference;
+    if (!paymentReference || currentOrder.paymentStatus !== "success") {
+      toast.error("We can only save proof decisions for a verified paid order.");
+      return;
+    }
+    if (action === "request_change" && !note.trim()) {
+      toast.error("Say what to change, so the next proof is specific.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const result = await saveProofDecision({
+        data: {
+          orderId: currentOrder.id,
+          reference: paymentReference,
+          action,
+          note: action === "request_change" ? note.trim() : "",
+          lines: currentOrder.lines,
+        },
+      });
+      setStatus(currentOrder.id, result.status, action === "request_change" ? note.trim() : "");
+      setRemoteOrder((existing) =>
+        existing
+          ? {
+              ...existing,
+              status: result.status,
+              proofNote: action === "request_change" ? note.trim() : "",
+            }
+          : existing,
+      );
+      toast.success(
+        action === "approve"
+          ? "Approved. The team can now engrave this wording."
+          : "Change saved. Production stays stopped until you approve the proof.",
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Your proof decision could not be saved.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -70,6 +152,17 @@ function ProofPage() {
         {order.contact.eventDate ? `Event ${order.contact.eventDate}.` : "No fixed event date."}{" "}
         Nothing is engraved until you approve.
       </p>
+      {currentOrder.paymentStatus !== "success" ? (
+        <p className="mt-4 border border-brass bg-cream px-4 py-3 text-sm">
+          This older order does not have a verified online payment record. Its proof cannot be
+          approved here; contact TouchAwards to confirm it.
+        </p>
+      ) : null}
+      {remoteError ? (
+        <p role="status" className="mt-4 border border-line bg-paper px-4 py-3 text-sm text-stone">
+          Could not refresh the saved order: {remoteError}
+        </p>
+      ) : null}
       {order.status === "change" ? (
         <p className="mt-3 border border-brass bg-cream px-4 py-3 text-sm">
           Change requested{order.proofNote ? `: ${order.proofNote}` : ""}. Edit the lines, then
@@ -133,6 +226,7 @@ function ProofPage() {
           <Link
             to="/orders/$orderId"
             params={{ orderId: order.id }}
+            search={order.paymentReference ? { reference: order.paymentReference } : {}}
             className="mt-4 inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream"
           >
             Track this order
@@ -149,26 +243,14 @@ function ProofPage() {
             />
           </label>
           <div className="flex flex-wrap gap-3">
-            <Button
-              type="button"
-              onClick={() => {
-                setStatus(order.id, "approved");
-                toast.success("Approved. We engrave this wording and no other.");
-              }}
-            >
-              Approve proof
+            <Button type="button" disabled={saving} onClick={() => void submitDecision("approve")}>
+              {saving ? "Saving…" : "Approve proof"}
             </Button>
             <Button
               type="button"
               variant="ghost"
-              onClick={() => {
-                if (!note.trim()) {
-                  toast.error("Say what to change, so the next proof is specific.");
-                  return;
-                }
-                setStatus(order.id, "change", note.trim());
-                toast.success("Change requested. Production stays stopped.");
-              }}
+              disabled={saving}
+              onClick={() => void submitDecision("request_change")}
             >
               Request a change
             </Button>

@@ -1,19 +1,17 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BackLink, Button, Eyebrow, Field, TextArea, TextInput } from "@/components/ui";
 import { ADDONS, SIZES, getProduct, lineTotal } from "@/lib/catalog";
 import { effectiveQty, priceCart } from "@/lib/pricing";
+import { startCheckout } from "@/lib/payments/functions";
 import { useShop, useShopReady, type OrderContact } from "@/lib/store";
 import { formatDay, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/checkout")({
   component: CheckoutPage,
   head: () => ({
-    meta: [
-      { title: "Checkout · TouchAwards" },
-      { name: "robots", content: "noindex,nofollow" },
-    ],
+    meta: [{ title: "Checkout · TouchAwards" }, { name: "robots", content: "noindex,nofollow" }],
   }),
 });
 
@@ -21,8 +19,6 @@ function CheckoutPage() {
   const ready = useShopReady();
   const lines = useShop((s) => s.cart);
   const draft = useShop((s) => s.draft);
-  const placeOrder = useShop((s) => s.placeOrder);
-  const navigate = useNavigate();
   const priced = priceCart(lines, draft.code);
   const eta = readyDate(priced.slowest || 2, draft.place);
   const miss = Boolean(draft.eventDate) && new Date(`${draft.eventDate}T12:00:00`) < eta;
@@ -38,9 +34,6 @@ function CheckoutPage() {
     eventDate: draft.eventDate,
     note: "",
   });
-  const [pay, setPay] = useState<"mpesa" | "card" | "invoice">("mpesa");
-  const [mpesa, setMpesa] = useState("");
-  const [last4, setLast4] = useState("");
   const [spell, setSpell] = useState(false);
   const [ack, setAck] = useState(false);
   const [noDate, setNoDate] = useState(false);
@@ -66,7 +59,9 @@ function CheckoutPage() {
   }
 
   const eventOk = noDate || Boolean(contact.eventDate);
-  const missNow = Boolean(contact.eventDate) && new Date(`${contact.eventDate}T12:00:00`) < readyDate(priced.slowest || 2, contact.place);
+  const missNow =
+    Boolean(contact.eventDate) &&
+    new Date(`${contact.eventDate}T12:00:00`) < readyDate(priced.slowest || 2, contact.place);
   const deliveryLabel =
     contact.place === "pickup"
       ? "Collect at Park Towers"
@@ -74,9 +69,13 @@ function CheckoutPage() {
         ? `Upcountry${contact.town.trim() ? ` · ${contact.town.trim()}` : ""}`
         : "Nairobi delivery";
 
-  function submit() {
+  async function submit() {
     if (!contact.name.trim() || contact.phone.trim().length < 9) {
       toast.error("Name and a phone number, so the proof can reach you.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email.trim())) {
+      toast.error("Add a valid email address for your Paystack receipt and order updates.");
       return;
     }
     if (!eventOk) {
@@ -91,37 +90,25 @@ function CheckoutPage() {
       toast.error("The date is earlier than we can promise. Acknowledge that, or change the date.");
       return;
     }
-    if (pay === "mpesa" && mpesa.replace(/\D/g, "").length < 9) {
-      toast.error("The M-Pesa number needs at least 9 digits. Nothing is sent yet.");
-      return;
-    }
-    if (pay === "card" && !/^\d{4}$/.test(last4)) {
-      toast.error("Last four digits only. Do not type the full card number.");
-      return;
-    }
-    if (pay === "invoice" && !contact.company.trim()) {
-      toast.error("An invoice needs the organisation’s name.");
-      return;
-    }
     setBusy(true);
-    const payDetail =
-      pay === "mpesa"
-        ? `M-Pesa number ${mpesa.trim()} — recorded only, no STK sent`
-        : pay === "card"
-          ? `Card ending ${last4} — recorded only, no charge`
-          : `Invoice for ${contact.company.trim()}`;
-    const id = placeOrder({
-      lines,
-      contact,
-      pay,
-      payDetail,
-      total: priced.total,
-      dueNow: priced.dueNow,
-      status: "proof",
-      proofNote: "",
-      code: draft.code || undefined,
-    });
-    void navigate({ to: "/proof/$orderId", params: { orderId: id } });
+    try {
+      const checkout = await startCheckout({
+        data: {
+          lines,
+          contact: { ...contact, email: contact.email.trim() },
+          code: draft.code,
+          acknowledgedTiming: ack,
+        },
+      });
+      window.location.assign(checkout.authorizationUrl);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "We couldn't start secure payment. Your cart is still here; please try again.",
+      );
+      setBusy(false);
+    }
   }
 
   return (
@@ -139,29 +126,45 @@ function CheckoutPage() {
         </nav>
         <Eyebrow>Checkout</Eyebrow>
         <h1 className="mt-2 font-display text-3xl sm:text-4xl">
-          Review your details and place the order request.
+          Review your details and pay securely.
         </h1>
         <p className="mt-4 max-w-xl border border-line bg-paper p-4 text-sm leading-relaxed text-ink-soft">
-          No payment is taken on this page. Your selected payment method and contact details are
-          included with the order request so our team can confirm the next step. We send a proof for
-          your approval before production.
+          You’ll pay securely through Touch Line Ltd’s Paystack checkout. Your order is recorded
+          before you leave this page, and production only starts after you approve the proof.
         </p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           <Field label="Your name">
-            <TextInput value={contact.name} onChange={(e) => set("name", e.target.value)} required />
+            <TextInput
+              value={contact.name}
+              onChange={(e) => set("name", e.target.value)}
+              required
+            />
           </Field>
           <Field label="Phone">
-            <TextInput inputMode="tel" value={contact.phone} onChange={(e) => set("phone", e.target.value)} required />
+            <TextInput
+              inputMode="tel"
+              value={contact.phone}
+              onChange={(e) => set("phone", e.target.value)}
+              required
+            />
           </Field>
           <Field label="Email">
-            <TextInput type="email" value={contact.email} onChange={(e) => set("email", e.target.value)} />
+            <TextInput
+              type="email"
+              value={contact.email}
+              onChange={(e) => set("email", e.target.value)}
+              required
+            />
           </Field>
           <Field label="Organisation">
             <TextInput value={contact.company} onChange={(e) => set("company", e.target.value)} />
           </Field>
           <Field label="KRA PIN" hint="Optional. We do not invent a tax invoice number.">
-            <TextInput value={contact.kra} onChange={(e) => set("kra", e.target.value.toUpperCase())} />
+            <TextInput
+              value={contact.kra}
+              onChange={(e) => set("kra", e.target.value.toUpperCase())}
+            />
           </Field>
           <Field label="Event date">
             <TextInput
@@ -173,7 +176,14 @@ function CheckoutPage() {
           </Field>
         </div>
         <label className="mt-3 flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" checked={noDate} onChange={(e) => setNoDate(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={noDate}
+            onChange={(e) => {
+              setNoDate(e.target.checked);
+              if (e.target.checked) set("eventDate", "");
+            }}
+          />
           The date is not fixed. Deliver when it is ready.
         </label>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -198,66 +208,48 @@ function CheckoutPage() {
           </Field>
         </div>
 
-        <fieldset className="mt-8">
-          <legend className="font-display text-2xl">How you will pay</legend>
-          <div className="mt-3 grid gap-2">
-            {(
-              [
-                ["mpesa", "M-Pesa", "The number for the prompt, when the till is live."],
-                ["card", "Card", "Last four digits only, so we can match you. No full number."],
-                ["invoice", "Invoice", "For an organisation. Deposit may still be due before we engrave."],
-              ] as const
-            ).map(([id, label, note]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={pay === id}
-                onClick={() => setPay(id)}
-                className={
-                  pay === id
-                    ? "min-h-11 border border-ink bg-ink px-4 py-3 text-left text-cream"
-                    : "min-h-11 border border-line bg-cream px-4 py-3 text-left"
-                }
-              >
-                <span className="block text-sm font-medium">{label}</span>
-                <span className={pay === id ? "block text-xs text-paper-deep" : "block text-xs text-stone"}>{note}</span>
-              </button>
-            ))}
-          </div>
-          {pay === "mpesa" ? (
-            <Field label="M-Pesa number">
-              <TextInput inputMode="tel" value={mpesa} onChange={(e) => setMpesa(e.target.value)} placeholder="07…" />
-            </Field>
-          ) : null}
-          {pay === "card" ? (
-            <Field label="Last four digits" hint="If you paste a full card number, only four digits will be kept.">
-              <TextInput
-                inputMode="numeric"
-                autoComplete="off"
-                value={last4}
-                onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(-4))}
-                placeholder="1234"
-              />
-            </Field>
-          ) : null}
-        </fieldset>
+        <div className="mt-8 border border-line bg-paper p-4">
+          <h2 className="font-display text-2xl">Pay securely with Paystack</h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+            Choose from the payment options enabled at checkout, such as M-Pesa or card. TouchAwards
+            never sees or stores your card details.
+          </p>
+        </div>
 
         <div className="mt-6 grid gap-3 text-sm">
           <label className="flex items-start gap-2">
-            <input type="checkbox" className="mt-1" checked={spell} onChange={(e) => setSpell(e.target.checked)} />
-            <span>I have re-read every name and line. The proof I approve is what will be engraved.</span>
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={spell}
+              onChange={(e) => setSpell(e.target.checked)}
+            />
+            <span>
+              I have re-read every name and line. The proof I approve is what will be engraved.
+            </span>
           </label>
           {missNow ? (
             <label className="flex items-start gap-2 text-brass-deep">
-              <input type="checkbox" className="mt-1" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={ack}
+                onChange={(e) => setAck(e.target.checked)}
+              />
               <span>
-                This event is before {formatDay(readyDate(priced.slowest || 2, contact.place))}. I understand the piece may miss the ceremony.
+                This event is before {formatDay(readyDate(priced.slowest || 2, contact.place))}. I
+                understand the piece may miss the ceremony.
               </span>
             </label>
           ) : null}
         </div>
-        <Button type="button" className="mt-6 w-full sm:w-auto" disabled={busy} onClick={submit}>
-          Place order and open the proof
+        <Button
+          type="button"
+          className="mt-6 w-full sm:w-auto"
+          disabled={busy}
+          onClick={() => void submit()}
+        >
+          {busy ? "Opening secure checkout…" : `Continue to payment · ${kes(priced.dueNow)}`}
         </Button>
       </div>
 
@@ -277,7 +269,11 @@ function CheckoutPage() {
                 <div className="flex justify-between gap-3">
                   <span className="font-medium">
                     {product.name} × {count}
-                    {size ? <span className="block text-xs font-normal text-stone">{size.label} size</span> : null}
+                    {size ? (
+                      <span className="block text-xs font-normal text-stone">
+                        {size.label} size
+                      </span>
+                    ) : null}
                   </span>
                   <span className="shrink-0 tabular-nums">
                     {kes(lineTotal(product, count, line.sizeId, line.addons))}
@@ -293,7 +289,9 @@ function CheckoutPage() {
                   <p className="mt-1 text-xs text-stone">
                     Engraving:{" "}
                     {line.engraving.lines
-                      .filter((text, index) => Boolean(text) && !(index === 0 && line.names.length > 0))
+                      .filter(
+                        (text, index) => Boolean(text) && !(index === 0 && line.names.length > 0),
+                      )
                       .join(" · ")}
                   </p>
                 ) : null}
@@ -314,15 +312,25 @@ function CheckoutPage() {
           {miss ? " — your saved event date is sooner." : "."}
         </p>
         <p className="mt-2 text-sm text-ink-soft">
-          {deliveryLabel} · {contact.eventDate ? `Event ${formatDay(new Date(`${contact.eventDate}T12:00:00`))}` : "No fixed event date"}
+          {deliveryLabel} ·{" "}
+          {contact.eventDate
+            ? `Event ${formatDay(new Date(`${contact.eventDate}T12:00:00`))}`
+            : "No fixed event date"}
         </p>
         <dl className="mt-4 grid gap-1 text-sm">
-          <div className="flex justify-between"><dt>Goods</dt><dd className="tabular-nums">{kes(priced.sub)}</dd></div>
+          <div className="flex justify-between">
+            <dt>Goods</dt>
+            <dd className="tabular-nums">{kes(priced.sub)}</dd>
+          </div>
           {priced.discount > 0 ? (
-            <div className="flex justify-between"><dt>Reduction</dt><dd className="tabular-nums">−{kes(priced.discount)}</dd></div>
+            <div className="flex justify-between">
+              <dt>Reduction</dt>
+              <dd className="tabular-nums">−{kes(priced.discount)}</dd>
+            </div>
           ) : null}
           <div className="flex justify-between text-base font-medium">
-            <dt>Total</dt><dd className="tabular-nums">{kes(priced.total)}</dd>
+            <dt>Total</dt>
+            <dd className="tabular-nums">{kes(priced.total)}</dd>
           </div>
           <div className="flex justify-between">
             <dt>{priced.deposit ? "Deposit due before engraving" : "Due"}</dt>
@@ -330,7 +338,9 @@ function CheckoutPage() {
           </div>
         </dl>
         {priced.deposit ? (
-          <p className="mt-3 text-xs text-stone">Orders from KSh 50,000: half now, the rest before dispatch.</p>
+          <p className="mt-3 text-xs text-stone">
+            Orders from KSh 50,000: half now, the rest before dispatch.
+          </p>
         ) : null}
       </aside>
     </div>
