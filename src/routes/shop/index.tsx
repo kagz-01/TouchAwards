@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, Search, SlidersHorizontal, X } from "lucide-react";
+import { CalendarCheck2, Check, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ProductCard } from "@/components/product-card";
 import { canonicalUrl } from "@/lib/seo";
@@ -13,6 +13,8 @@ import {
   type ShopQuery,
 } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
+import { useShop } from "@/lib/store";
+import { formatDay, readyDate } from "@/lib/utils";
 
 const KEYS = [
   "q",
@@ -55,6 +57,8 @@ function ShopPage() {
   const search = Route.useSearch();
   const { products, occasions } = useCatalog();
   const navigate = useNavigate({ from: "/shop/" });
+  const draftShop = useShop((s) => s.draft);
+  const setShopDraft = useShop((s) => s.setDraft);
   const list = sortProducts(filterProducts(search, products), search.sort);
   const occasion = occasions.find((item) => item.id === search.occasion);
   const [query, setQuery] = useState(search.q ?? "");
@@ -64,6 +68,10 @@ function ShopPage() {
   );
   const [quickFilterOpen, setQuickFilterOpen] = useState(false);
   const [draft, setDraft] = useState<ShopQuery>(search);
+  const savedEvent = draftShop.eventDate ? new Date(`${draftShop.eventDate}T12:00:00`) : null;
+  const onTimeInList = savedEvent
+    ? list.filter((product) => readyDate(product.lead, draftShop.place) <= savedEvent).length
+    : 0;
 
   useEffect(() => {
     if (!filterOpen && !quickFilterOpen) return;
@@ -184,16 +192,48 @@ function ShopPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search by award, occasion, material or name"
-            className="min-h-14 w-full border border-line bg-cream py-3 pr-24 pl-12 text-base outline-none focus:border-brass"
+            className="min-h-13 w-full rounded-xl border border-line bg-cream py-3 pr-24 pl-12 text-base outline-none transition-colors focus:border-brass"
           />
           <button
             type="submit"
-            className="absolute top-1/2 right-2 min-h-11 -translate-y-1/2 bg-ink px-4 text-sm text-cream"
+            className="brass-sheen absolute top-1/2 right-2 min-h-10 -translate-y-1/2 rounded-lg bg-ink px-4 text-sm font-medium text-cream"
           >
             Search
           </button>
         </label>
       </form>
+
+      {savedEvent ? (
+        <div className="crystal-glass mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm">
+          <p className="flex items-center gap-2 text-ink">
+            <CalendarCheck2 className="size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+            <span>
+              Event date <strong className="font-medium">{formatDay(savedEvent)}</strong>:{" "}
+              <span className="text-ink-soft">
+                {onTimeInList} of {list.length} shown {list.length === 1 ? "piece" : "pieces"} can make it after proof approval.
+              </span>
+            </span>
+          </p>
+          <div className="flex items-center gap-2">
+            {search.sort !== "fast" ? (
+              <button
+                type="button"
+                onClick={() => patch({ sort: "fast" })}
+                className="min-h-9 rounded-lg border border-line bg-cream px-3 text-xs font-medium text-ink hover:border-brass"
+              >
+                Sort fastest first
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setShopDraft({ eventDate: "" })}
+              className="min-h-9 px-2 text-xs text-stone underline underline-offset-4 hover:text-ink"
+            >
+              Clear date
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="relative mt-5">
         <div className="flex items-center gap-2">
@@ -230,16 +270,26 @@ function ShopPage() {
               active={Boolean(search.budget)}
               onClick={() => openFilters("budget")}
             />
+            <FilterChip
+              label="Stocked blanks"
+              active={search.ready === "1"}
+              onClick={() => patch({ ready: search.ready === "1" ? "" : "1" })}
+            />
+            <FilterChip
+              label="Bulk saving"
+              active={search.bulk === "1"}
+              onClick={() => patch({ bulk: search.bulk === "1" ? "" : "1" })}
+            />
           </div>
           <button
             type="button"
             onClick={() => openFilters("all")}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 border border-line bg-cream px-3 text-sm sm:px-4"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-cream px-3.5 text-sm font-medium transition-colors hover:border-brass sm:px-4"
           >
             <SlidersHorizontal className="size-4" />
             Filters
             {active.length > 0 ? (
-              <span className="grid size-5 place-items-center bg-brass text-xs text-cream">
+              <span className="grid size-5 place-items-center rounded-full bg-brass text-xs font-semibold text-[#26090c]">
                 {active.length}
               </span>
             ) : null}
@@ -248,7 +298,7 @@ function ShopPage() {
 
         {quickFilterOpen ? (
           <div className="absolute top-full left-0 z-30 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-80">
-            <div className="overflow-hidden rounded-2xl border border-line bg-cream shadow-[var(--shadow-border-hover)]">
+            <div className="crystal-glass overflow-hidden rounded-2xl border shadow-[var(--shadow-border-hover)]">
               <div className="flex items-center justify-between border-b border-line px-4 py-3">
                 <p className="font-display text-lg">
                   {filterMode === "occasion"
@@ -332,7 +382,7 @@ function ShopPage() {
               key={item.key}
               type="button"
               onClick={() => removeFilter(item.key)}
-              className="inline-flex min-h-10 items-center gap-2 border border-brass/50 bg-cream px-3 text-sm"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-brass/50 bg-cream px-3 text-sm"
               aria-label={`Remove ${item.label} filter`}
             >
               {item.label}
@@ -352,14 +402,15 @@ function ShopPage() {
       <div className="mt-8">
         <div className="mb-5 flex items-center justify-between gap-4">
           <p className="text-sm text-ink-soft">
-            {list.length} {list.length === 1 ? "piece" : "pieces"}
+            <span className="font-mono font-medium text-ink">{list.length}</span>{" "}
+            {list.length === 1 ? "piece" : "pieces"}
           </p>
           <label className="text-sm text-stone">
             <span className="mr-2 hidden sm:inline">Sort</span>
             <select
               value={search.sort ?? "best"}
               onChange={(event) => patch({ sort: event.target.value })}
-              className="min-h-11 border border-line bg-cream px-3"
+              className="min-h-11 rounded-xl border border-line bg-cream px-3 text-ink"
             >
               <option value="best">Recommended</option>
               <option value="price-asc">Price, low</option>
@@ -369,7 +420,7 @@ function ShopPage() {
           </label>
         </div>
         {list.length === 0 ? (
-          <div className="border border-line bg-cream p-8">
+          <div className="rounded-2xl border border-line bg-cream p-8">
             <h2 className="font-display text-2xl">No awards match those filters yet.</h2>
             <p className="mt-2 text-sm text-ink-soft">
               Try removing a filter or widening your budget. Ordering for a group? Share your
@@ -393,7 +444,7 @@ function ShopPage() {
 
       {filterOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-end bg-ink/40 sm:items-stretch"
+          className="fixed inset-0 z-50 flex items-end justify-end bg-ink/40 backdrop-blur-[2px] sm:items-stretch"
           role="dialog"
           aria-modal="true"
           aria-label="Filter awards"
@@ -640,8 +691,8 @@ function FilterChip({
       onClick={onClick}
       className={
         active
-          ? "inline-flex min-h-11 shrink-0 items-center border border-ink bg-ink px-4 text-sm text-cream"
-          : "inline-flex min-h-11 shrink-0 items-center border border-line bg-cream px-4 text-sm"
+          ? "inline-flex min-h-11 shrink-0 items-center rounded-full border border-ink bg-ink px-4 text-sm font-medium text-cream"
+          : "inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-cream px-4 text-sm transition-colors hover:border-brass"
       }
     >
       {label}
@@ -666,7 +717,7 @@ function FilterSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-11 w-full border border-line bg-cream px-2"
+        className="min-h-11 w-full rounded-xl border border-line bg-cream px-3"
       >
         <option value="">Any</option>
         {options.map((option) => (

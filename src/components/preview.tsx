@@ -35,7 +35,12 @@ export function AwardPreview({
           : "opacity-95";
 
   return (
-    <div className={cn("relative bg-paper-deep", className)}>
+    <div
+      className={cn(
+        "relative overflow-hidden bg-paper-deep shadow-[inset_0_1px_0_rgb(255_255_255_/_38%)]",
+        className,
+      )}
+    >
       <img
         src={product.image}
         alt={product.name}

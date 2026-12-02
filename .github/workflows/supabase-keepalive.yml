@@ -1,0 +1,20 @@
+name: Supabase Keepalive
+
+on:
+  schedule:
+    # Run every 3 days at 08:00 UTC so Supabase Free Tier never hits the 7-day idle pause.
+    - cron: "0 8 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping TouchAwards database health endpoint
+        run: |
+          URL="${{ vars.TOUCHAWARDS_HEALTH_URL }}"
+          if [ -z "$URL" ]; then
+            URL="https://awards.touchlineltd.co.ke/api/health"
+          fi
+          curl -fsS --max-time 15 --retry 2 "$URL"
+          echo ""

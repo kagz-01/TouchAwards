@@ -1,10 +1,11 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Menu, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, X } from "lucide-react";
+import { Menu, MessageCircle, Moon, PackageCheck, Phone, Search, ShoppingBag, Sun, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { BRAND, waLink, WHATSAPP_ENQUIRY_TEMPLATE } from "@/lib/brand";
 import { useCatalog } from "@/lib/catalog/context";
 import { useSiteContent } from "@/lib/content/context";
+import { useScrolled } from "@/lib/motion";
 import { useShop } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -26,15 +27,23 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const count = useShop((s) => s.cart.reduce((sum, line) => sum + line.qty, 0));
   const compare = useShop((s) => s.compare);
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const scrolled = useScrolled(12);
   const [open, setOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileMenuTop, setMobileMenuTop] = useState(0);
   const headerRef = useRef<HTMLElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const desktopSearchRef = useRef<HTMLInputElement>(null);
+  const mobileInlineSearchRef = useRef<HTMLInputElement>(null);
   const mobileSearchRef = useRef<HTMLInputElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const hasStickyMobileBar =
+    path === "/cart" ||
+    path === "/bulk" ||
+    (path.startsWith("/shop/") && path !== "/shop/");
 
   useEffect(() => {
     const saved =
@@ -56,7 +65,30 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setOpen(false);
+    setMobileSearchOpen(false);
   }, [path]);
+
+  useEffect(() => {
+    const onGlobalKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      if (window.matchMedia("(min-width: 1024px)").matches) {
+        desktopSearchRef.current?.focus();
+      } else {
+        setMobileSearchOpen(true);
+        window.setTimeout(() => mobileInlineSearchRef.current?.focus(), 0);
+      }
+    };
+    window.addEventListener("keydown", onGlobalKeyDown);
+    return () => window.removeEventListener("keydown", onGlobalKeyDown);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -124,6 +156,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
     e.preventDefault();
     void navigate({ to: "/shop", search: { q } });
     setOpen(false);
+    setMobileSearchOpen(false);
   }
 
   const links = [
@@ -165,7 +198,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
       ) : null}
       <header
         ref={headerRef}
-        className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur-sm"
+        className={cn(
+          "sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur-sm transition-[box-shadow,border-color,background-color] duration-200",
+          scrolled && "header-crystal-scrolled",
+        )}
       >
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-3">
           <button
@@ -245,14 +281,52 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <span className="sr-only">Search awards</span>
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone" />
               <input
+                ref={desktopSearchRef}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search awards"
+                placeholder="Search awards…"
                 list="award-suggestions"
-                className="min-h-11 w-full rounded-full border border-line bg-paper/50 pr-3 pl-9 text-sm text-ink outline-none transition-colors placeholder:text-stone focus:border-brass focus:ring-2 focus:ring-brass/25"
+                className="min-h-11 w-full rounded-full border border-line bg-paper/50 pr-9 pl-9 text-sm text-ink outline-none transition-colors placeholder:text-stone focus:border-brass focus:ring-2 focus:ring-brass/25"
               />
+              <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-line bg-cream px-1.5 py-0.5 font-mono text-[10px] text-stone xl:inline-block">
+                /
+              </kbd>
             </label>
           </form>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileSearchOpen((v) => {
+                const next = !v;
+                if (next) window.setTimeout(() => mobileInlineSearchRef.current?.focus(), 0);
+                return next;
+              });
+            }}
+            className={cn(
+              "grid size-11 shrink-0 place-items-center rounded-xl border transition-colors lg:hidden",
+              mobileSearchOpen
+                ? "border-brass bg-paper-deep text-ink"
+                : "border-line bg-paper/50 text-ink hover:border-brass hover:bg-paper/80",
+            )}
+            aria-label={mobileSearchOpen ? "Close search" : "Search awards"}
+            aria-expanded={mobileSearchOpen}
+          >
+            <Search className="size-4" />
+          </button>
+          <Link
+            to="/orders"
+            className={cn(
+              "hidden size-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-medium transition-colors sm:inline-flex xl:w-auto",
+              path.startsWith("/orders") || path.startsWith("/proof")
+                ? "border-ink bg-ink text-cream"
+                : "border-line bg-paper/50 text-ink hover:border-brass hover:bg-paper/80",
+            )}
+            aria-label="Your orders and proofs"
+            title="Your orders and proofs"
+          >
+            <PackageCheck className="size-4" />
+            <span className="hidden xl:inline">Orders</span>
+          </Link>
           <button
             type="button"
             onClick={toggleTheme}
@@ -276,6 +350,33 @@ export function SiteShell({ children }: { children: ReactNode }) {
             ) : null}
           </Link>
         </div>
+        {mobileSearchOpen ? (
+          <div className="border-t border-line bg-paper px-4 py-2.5 lg:hidden">
+            <form onSubmit={onSearch} className="relative mx-auto flex max-w-6xl items-center gap-2">
+              <label htmlFor="mobile-header-search" className="sr-only">
+                Search awards
+              </label>
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone" />
+                <input
+                  ref={mobileInlineSearchRef}
+                  id="mobile-header-search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Search trophy, crystal, school, football…"
+                  list="award-suggestions"
+                  className="min-h-11 w-full rounded-xl border border-line bg-cream pr-3 pl-9 text-base text-ink outline-none focus:border-brass"
+                />
+              </div>
+              <button
+                type="submit"
+                className="min-h-11 shrink-0 rounded-xl bg-ink px-4 text-sm font-medium text-cream"
+              >
+                Find
+              </button>
+            </form>
+          </div>
+        ) : null}
       </header>
       {open ? (
         <div
@@ -429,12 +530,24 @@ export function SiteShell({ children }: { children: ReactNode }) {
       </datalist>
       <main className={cn("flex-1", ready && compare.length > 0 && "pb-20")}>{children}</main>
       {ready && compare.length > 0 ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink text-cream">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <p className="text-sm">{compare.length} selected to compare</p>
-            <Link to="/compare" className="min-h-11 bg-brass px-4 py-2 text-sm text-cream">
-              Compare
-            </Link>
+        <div
+          className={cn(
+            "sticky-bar-glass fixed inset-x-0 z-30 border-t border-brass/35 text-ink",
+            hasStickyMobileBar ? "bottom-[4.5rem] lg:bottom-0" : "bottom-0",
+          )}
+        >
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+            <p className="text-sm font-medium">
+              <span className="font-mono text-brass-deep">{compare.length}/3</span> awards ready to compare
+            </p>
+            <div className="flex items-center gap-2">
+              <Link
+                to="/compare"
+                className="brass-sheen inline-flex min-h-11 items-center rounded-lg bg-brass px-4 text-sm font-medium text-[#26090c]"
+              >
+                Compare now
+              </Link>
+            </div>
           </div>
         </div>
       ) : null}
@@ -527,15 +640,49 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </footer>
-      ) : null}
+      ) : (
+        <footer
+          className={cn(
+            "border-t border-line bg-paper text-ink-soft",
+            hasStickyMobileBar && "pb-20 lg:pb-0",
+            compare.length > 0 && "pb-16",
+          )}
+        >
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs sm:px-6">
+            <p className="text-ink-soft">
+              {BRAND.address} ·{" "}
+              <a href={`tel:${BRAND.phoneTel}`} className="font-medium text-ink underline-offset-2 hover:underline">
+                {BRAND.phoneDisplay}
+              </a>
+            </p>
+            <nav aria-label="Footer quick links" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Link to="/orders" className="hover:text-ink hover:underline">
+                Your orders
+              </Link>
+              <Link to="/schools" className="hover:text-ink hover:underline">
+                Schools &amp; sports
+              </Link>
+              <Link to="/help" className="hover:text-ink hover:underline">
+                Delivery &amp; proofing
+              </Link>
+              <Link to="/contact" className="hover:text-ink hover:underline">
+                Request a quote
+              </Link>
+              <Link to="/legal/$page" params={{ page: "terms" }} className="hover:text-ink hover:underline">
+                Terms
+              </Link>
+            </nav>
+          </div>
+        </footer>
+      )}
       {!open ? (
         <a
           href={waLink(WHATSAPP_ENQUIRY_TEMPLATE)}
           className={cn(
             "fixed right-4 z-50 grid size-14 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_8px_24px_rgb(37_211_102/38%)] transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-[0_12px_30px_rgb(37_211_102/48%)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#25d366] sm:right-6",
-            compare.length > 0
-              ? "bottom-24"
-              : path === "/cart" || path.startsWith("/shop/")
+            compare.length > 0 && hasStickyMobileBar
+              ? "bottom-40 lg:bottom-20"
+              : compare.length > 0 || hasStickyMobileBar
                 ? "bottom-24 lg:bottom-6"
                 : "bottom-6",
           )}

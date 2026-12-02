@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Button, Eyebrow } from "@/components/ui";
+import { AdminErrorBanner, AdminKpiCard, AdminPageHeader } from "@/components/admin-ui";
+import { Button } from "@/components/ui";
 import {
   getDefaultAnalyticsRange,
   getNairobiToday,
@@ -10,7 +11,7 @@ import {
   type AnalyticsRange,
 } from "@/lib/analytics/input";
 import { getAdminAnalytics } from "@/lib/analytics/functions";
-import { kes } from "@/lib/utils";
+import { cn, kes } from "@/lib/utils";
 
 type Analytics = Awaited<ReturnType<typeof getAdminAnalytics>>;
 
@@ -52,6 +53,7 @@ function formatRangeDate(value: string) {
 
 function AdminAnalyticsPage() {
   const [range, setRange] = useState<AnalyticsRange>(getDefaultAnalyticsRange);
+  const [activeDays, setActiveDays] = useState<7 | 30 | 90 | null>(30);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -85,6 +87,7 @@ function AdminAnalyticsPage() {
       setError(parsed.error.issues[0]?.message ?? "Choose a valid date range.");
       return;
     }
+    setActiveDays(null);
     void loadRange(parsed.data);
   }
 
@@ -94,6 +97,7 @@ function AdminAnalyticsPage() {
       startDate: shiftCalendarDate(endDate, 1 - days),
       endDate,
     };
+    setActiveDays(days);
     setRange(nextRange);
     void loadRange(nextRange);
   }
@@ -106,29 +110,18 @@ function AdminAnalyticsPage() {
         analytics.paidOrders > 0 ||
         analytics.quoteRequests.total > 0),
   );
-  const authError =
-    error.includes("authorized admin") ||
-    error.includes("not allowed") ||
-    error.includes("Unauthorized") ||
-    error.includes("Auth is disabled");
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
-      <Eyebrow>Touch Line Ltd · operations</Eyebrow>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-4xl">Operational analytics</h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-            A read-only summary of paid orders, payment follow-up, fulfilment and quote requests.
-            No page views or visitor profiles are collected for this report.
-          </p>
-        </div>
-        <Button variant="ghost" onClick={() => void loadRange(range)} disabled={loading}>
-          Refresh
-        </Button>
-      </div>
+    <div className="grid gap-5">
+      <AdminPageHeader
+        eyebrow="Touch Line Ltd · operations"
+        title="Operational analytics"
+        subtitle="Bounded summary of paid revenue, payment follow-up, fulfilment stages, and quote requests."
+        onRefresh={() => void loadRange(range)}
+        refreshing={loading}
+      />
 
-      <section aria-label="Analytics date range" className="mt-7 border border-line bg-cream p-4 sm:p-5">
+      <section aria-label="Analytics date range" className="rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5">
         <form onSubmit={applyRange} className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-medium">
@@ -142,7 +135,7 @@ function AdminAnalyticsPage() {
                 onChange={(event) =>
                   setRange((current) => ({ ...current, startDate: event.target.value }))
                 }
-                className="min-h-11 border border-line bg-paper px-3 text-ink focus:border-brass focus:outline-2 focus:outline-brass"
+                className="min-h-11 rounded-xl border border-line bg-paper px-3 text-ink focus:border-brass focus:outline-2 focus:outline-brass"
               />
             </label>
             <label className="grid gap-1.5 text-sm font-medium">
@@ -156,11 +149,11 @@ function AdminAnalyticsPage() {
                 onChange={(event) =>
                   setRange((current) => ({ ...current, endDate: event.target.value }))
                 }
-                className="min-h-11 border border-line bg-paper px-3 text-ink focus:border-brass focus:outline-2 focus:outline-brass"
+                className="min-h-11 rounded-xl border border-line bg-paper px-3 text-ink focus:border-brass focus:outline-2 focus:outline-brass"
               />
             </label>
           </div>
-          <Button type="submit" disabled={loading}>
+          <Button type="submit" className="rounded-xl" disabled={loading}>
             {loading ? "Updating…" : "Apply date range"}
           </Button>
         </form>
@@ -171,13 +164,19 @@ function AdminAnalyticsPage() {
               key={days}
               type="button"
               disabled={loading}
+              aria-pressed={activeDays === days}
               onClick={() => applyPreset(days)}
-              className="min-h-10 rounded-full border border-line px-3 text-sm text-ink-soft transition-colors hover:border-brass hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass disabled:opacity-60"
+              className={cn(
+                "min-h-10 rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass disabled:opacity-60 sm:text-sm",
+                activeDays === days
+                  ? "border-ink bg-ink text-cream"
+                  : "border-line bg-paper text-ink-soft hover:border-brass hover:text-ink",
+              )}
             >
               Last {days} days
             </button>
           ))}
-          <span className="text-xs text-stone">Maximum range: {MAX_ANALYTICS_RANGE_DAYS} days</span>
+          <span className="text-xs text-stone">Max {MAX_ANALYTICS_RANGE_DAYS} days</span>
         </div>
         <p className="mt-3 text-xs text-ink-soft">
           Dates use {analytics?.range.timeZone ?? "Africa/Nairobi"} time. Payments are grouped by
@@ -187,72 +186,57 @@ function AdminAnalyticsPage() {
       </section>
 
       {analytics ? (
-        <p className="mt-5 text-sm text-ink-soft">
+        <p className="text-sm text-ink-soft">
           Reporting {formatRangeDate(analytics.range.startDate)} –{" "}
           {formatRangeDate(analytics.range.endDate)} ({analytics.range.timeZone})
         </p>
       ) : null}
       {loading ? (
-        <p className="mt-5 text-sm text-stone" role="status">
+        <p className="text-sm text-stone" role="status">
           Loading operational totals…
         </p>
       ) : null}
-      {error ? (
-        <p role="alert" className="mt-5 border border-brass bg-cream p-4 text-sm">
-          {error}
-          {authError ? (
-            <>
-              {" "}
-              Confirm sign-in and the server-side ADMIN_EMAILS allowlist.
-              {error.includes("authorized admin") || error.includes("Unauthorized") ? (
-                <Link to="/login" className="ml-1 underline">
-                  Sign in
-                </Link>
-              ) : null}
-            </>
-          ) : null}
-        </p>
-      ) : null}
+      <AdminErrorBanner error={error} />
 
       {!loading && !error && analytics ? (
         <>
           {!hasActivity ? (
-            <p className="mt-5 border border-line bg-cream p-4 text-sm text-ink-soft">
+            <p className="rounded-2xl border border-line bg-cream p-5 text-sm text-ink-soft">
               No order or quote activity was recorded in this date range. The totals below are zero.
             </p>
           ) : null}
 
-          <section aria-label="Paid order totals" className="mt-5 grid gap-3 sm:grid-cols-2">
-            <MetricCard label="Paid revenue" value={kes(analytics.paidRevenueKes)} detail="KES received" />
-            <MetricCard label="Paid orders" value={analytics.paidOrders} detail="Paid during this range" />
+          <section aria-label="Paid order totals" className="grid gap-3 sm:grid-cols-2">
+            <AdminKpiCard label="Paid revenue" value={kes(analytics.paidRevenueKes)} hint="KES received" />
+            <AdminKpiCard label="Paid orders" value={analytics.paidOrders} hint="Paid during this range" />
           </section>
 
-          <section aria-labelledby="payment-status-heading" className="mt-8">
+          <section aria-labelledby="payment-status-heading" className="mt-3">
             <SectionHeading
               id="payment-status-heading"
               title="Payment follow-up"
               detail={`${analytics.ordersInRange} orders created during the selected range`}
             />
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <MetricCard label="Failed" value={analytics.payments.failed} detail="Current order status" />
-              <MetricCard label="Pending" value={analytics.payments.pending} detail="Current order status" />
-              <MetricCard
+              <AdminKpiCard label="Failed" value={analytics.payments.failed} hint="Current order status" />
+              <AdminKpiCard label="Pending" value={analytics.payments.pending} hint="Current order status" />
+              <AdminKpiCard
                 label="Initializing"
                 value={analytics.payments.initializing}
-                detail="Current order status"
+                hint="Current order status"
               />
             </div>
           </section>
 
-          <section aria-labelledby="fulfillment-heading" className="mt-8">
+          <section aria-labelledby="fulfillment-heading" className="mt-3">
             <SectionHeading
               id="fulfillment-heading"
               title="Fulfilment & dispatch"
               detail="Current fulfilment state for orders created in this range"
             />
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
               {(Object.keys(fulfillmentLabels) as (keyof Analytics["fulfillment"])[]).map((status) => (
-                <MetricCard
+                <AdminKpiCard
                   key={status}
                   label={fulfillmentLabels[status]}
                   value={analytics.fulfillment[status]}
@@ -260,22 +244,22 @@ function AdminAnalyticsPage() {
               ))}
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <MetricCard label="Out for delivery" value={analytics.dispatch.outForDelivery} />
-              <MetricCard label="Dispatch assigned" value={analytics.dispatch.assigned} />
-              <MetricCard label="Awaiting assignment" value={analytics.dispatch.awaitingAssignment} />
+              <AdminKpiCard label="Out for delivery" value={analytics.dispatch.outForDelivery} />
+              <AdminKpiCard label="Dispatch assigned" value={analytics.dispatch.assigned} />
+              <AdminKpiCard label="Awaiting assignment" value={analytics.dispatch.awaitingAssignment} />
             </div>
           </section>
 
-          <section aria-labelledby="quote-requests-heading" className="mt-8">
+          <section aria-labelledby="quote-requests-heading" className="mt-3">
             <SectionHeading
               id="quote-requests-heading"
               title="Quote requests"
               detail="Requests received during the selected range"
             />
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-5">
               {(Object.keys(quoteLabels) as (keyof Analytics["quoteRequests"]["statuses"])[]).map(
                 (status) => (
-                  <MetricCard
+                  <AdminKpiCard
                     key={status}
                     label={quoteLabels[status]}
                     value={analytics.quoteRequests.statuses[status]}
@@ -300,24 +284,6 @@ function SectionHeading({ id, title, detail }: { id: string; title: string; deta
         {title}
       </h2>
       <p className="text-sm text-ink-soft">{detail}</p>
-    </div>
-  );
-}
-
-function MetricCard({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string | number;
-  detail?: string;
-}) {
-  return (
-    <div className="min-w-0 border border-line bg-cream p-4 sm:p-5">
-      <p className="text-sm text-ink-soft">{label}</p>
-      <p className="mt-2 break-words font-display text-3xl tabular-nums">{value}</p>
-      {detail ? <p className="mt-1 text-xs text-stone">{detail}</p> : null}
     </div>
   );
 }

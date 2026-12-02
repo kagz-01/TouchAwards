@@ -1,13 +1,22 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, CalendarClock, ExternalLink, MessageCircle, RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Button, Eyebrow } from "@/components/ui";
-import { getProduct } from "@/lib/catalog";
+import {
+  AdminErrorBanner,
+  AdminPageHeader,
+  AdminSegmentedFilter,
+} from "@/components/admin-ui";
+import { Button } from "@/components/ui";
+import { getBrandingMethod } from "@/lib/branding";
+import { waLink } from "@/lib/brand";
+import { ADDONS, SIZES, getProduct } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import {
   listAdminPayments,
   resendAdminPaymentNotice,
   setAdminOrderStatus,
+  verifyAdminOrderPayment,
 } from "@/lib/payments/admin-functions";
 import { queueFilters, type QueueFilter } from "@/lib/payments/admin-view";
 import type { OrderStatus } from "@/lib/store";
@@ -16,6 +25,15 @@ import { cn, kes } from "@/lib/utils";
 type AdminStatus = Exclude<OrderStatus, "received">;
 type AdminPayment = Awaited<ReturnType<typeof listAdminPayments>>["records"][number];
 const PAGE_SIZE = 100;
+
+const primaryNextAction: Partial<Record<OrderStatus, { status: AdminStatus; label: string }>> = {
+  proof: { status: "approved", label: "Approve proof" },
+  change: { status: "approved", label: "Approve proof" },
+  approved: { status: "production", label: "Start production" },
+  production: { status: "check", label: "Move to QC" },
+  check: { status: "out", label: "Dispatch order" },
+  out: { status: "delivered", label: "Confirm delivered" },
+};
 
 const nextStatuses: Partial<Record<OrderStatus, AdminStatus[]>> = {
   proof: ["change", "approved"],
@@ -32,7 +50,7 @@ const statusLabels: Record<string, string> = {
   pending: "Payment pending",
   failed: "Payment failed",
   success: "Paid",
-  proof: "Proof",
+  proof: "Proof review",
   change: "Change requested",
   approved: "Approved",
   production: "In production",
@@ -41,7 +59,19 @@ const statusLabels: Record<string, string> = {
   delivered: "Delivered",
 };
 
+const validFilterIds = new Set<string>(queueFilters.map((option) => option.id));
+
 export const Route = createFileRoute("/admin/payments")({
+  validateSearch: (search: Record<string, unknown>): { filter?: QueueFilter; q?: string } => {
+    const out: { filter?: QueueFilter; q?: string } = {};
+    if (typeof search.filter === "string" && validFilterIds.has(search.filter)) {
+      out.filter = search.filter as QueueFilter;
+    }
+    if (typeof search.q === "string" && search.q.trim()) {
+      out.q = search.q;
+    }
+    return out;
+  },
   component: AdminPaymentsPage,
   head: () => ({
     meta: [
@@ -52,6 +82,8 @@ export const Route = createFileRoute("/admin/payments")({
 });
 
 function AdminPaymentsPage() {
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/admin/payments" });
   const { products } = useCatalog();
   const [payments, setPayments] = useState<AdminPayment[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -60,9 +92,14 @@ function AdminPaymentsPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [busyOrder, setBusyOrder] = useState("");
   const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<QueueFilter>("all");
+  const [query, setQuery] = useState(search.q ?? "");
+  const [filter, setFilter] = useState<QueueFilter>(search.filter ?? "all");
   const requestId = useRef(0);
+
+  useEffect(() => {
+    setFilter(search.filter ?? "all");
+    if (search.q !== undefined) setQuery(search.q);
+  }, [search.filter, search.q]);
 
   const loadPage = useCallback(
     async (offset: number, append: boolean) => {
@@ -130,119 +167,145 @@ function AdminPaymentsPage() {
     }
   }
 
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <Eyebrow>Touch Line Ltd · order desk</Eyebrow>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-4xl">Orders & fulfilment</h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-            Find an order, handle payment follow-up, and move paid awards through proof and
-            production. Only allowlisted admin accounts can access these records.
-          </p>
-        </div>
-        <Button variant="ghost" onClick={() => void refresh()} disabled={loading}>
-          Refresh
-        </Button>
-      </div>
+  async function verifyPayment(orderId: string) {
+    setBusyOrder(orderId);
+    try {
+      const result = await verifyAdminOrderPayment({ data: { orderId } });
+      if (result.paymentStatus === "success") {
+        toast.success(
+          `Paystack confirmed ${kes(result.amountPaidKes)}${result.channel ? ` via ${result.channel}` : ""}. Order moved to Proof review.`,
+        );
+      } else {
+        toast.info(
+          `Paystack status is ${result.providerStatus ?? result.paymentStatus}. Payment has not cleared yet.`,
+        );
+      }
+      await refresh();
+    } catch (reason) {
+      toast.error(
+        reason instanceof Error ? reason.message : "Paystack verification could not be completed.",
+      );
+    } finally {
+      setBusyOrder("");
+    }
+  }
 
-      {loading ? <p className="mt-8 text-sm text-stone">Loading payment records…</p> : null}
-      {error ? (
-        <p role="alert" className="mt-8 border border-brass bg-cream p-4 text-sm">
-          {error}
-          {error.includes("authorized admin") ||
-          error.includes("not allowed") ||
-          error.includes("Unauthorized") ||
-          error.includes("Auth is disabled")
-            ? " Enable production sign-in and configure the ADMIN_EMAILS allowlist."
-            : ""}
-          {error.includes("authorized admin") ||
-          error.includes("Unauthorized") ||
-          error.includes("Auth is disabled") ? (
-            <Link to="/login" className="ml-1 underline">
-              Sign in
-            </Link>
-          ) : null}
-        </p>
-      ) : null}
+  return (
+    <div className="grid gap-5">
+      <AdminPageHeader
+        eyebrow="Touch Line Ltd · order desk"
+        title="Orders & fulfilment"
+        subtitle="Paystack-locked order pipeline: verify receipts, approve proofs, advance workshop QC, and dispatch."
+        onRefresh={() => void refresh()}
+        refreshing={loading}
+      />
+
+      <AdminErrorBanner error={error} />
+
       {!error ? (
-        <section aria-label="Search and filter orders" className="mt-7">
-          <label htmlFor="admin-order-search" className="sr-only">
-            Search orders by name, phone, email, award, reference, or order ID
-          </label>
-          <input
-            id="admin-order-search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search name, phone, email, award, reference, or order ID"
-            className="min-h-12 w-full border border-line bg-cream px-4 text-base text-ink placeholder:text-stone focus:border-brass focus:outline-none"
-          />
-          <div
-            className="mt-3 flex flex-wrap gap-2"
-            role="group"
-            aria-label="Filter orders by status"
-          >
-            {queueFilters.map((option) => {
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-pressed={filter === option.id}
-                  onClick={() => setFilter(option.id)}
-                  className={cn(
-                    "inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
-                    filter === option.id
-                      ? "border-ink bg-ink text-cream"
-                      : "border-line bg-cream text-ink-soft hover:border-brass hover:text-ink",
-                  )}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
+        <section aria-label="Search and filter orders" className="grid gap-3">
+          <div className="relative">
+            <label htmlFor="admin-order-search" className="sr-only">
+              Search orders by name, phone, email, award, reference, or order ID
+            </label>
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-stone" />
+            <input
+              id="admin-order-search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search name, phone, email, award, reference, or order ID"
+              className="min-h-11 w-full rounded-xl border border-line bg-cream pr-4 pl-10 text-sm text-ink placeholder:text-stone focus:border-brass focus:outline-none"
+            />
           </div>
-          <p className="mt-3 text-sm text-ink-soft" aria-live="polite">
-            Showing {payments.length} of {totalCount} matching orders. Search covers all order
-            history.
+          <AdminSegmentedFilter
+            label="Filter orders by status"
+            options={queueFilters}
+            value={filter}
+            onChange={(nextFilter) => {
+              setFilter(nextFilter);
+              void navigate({
+                search: {
+                  ...(nextFilter !== "all" ? { filter: nextFilter } : {}),
+                  ...(query.trim() ? { q: query.trim() } : {}),
+                },
+                replace: true,
+              });
+            }}
+          />
+          <p className="text-xs text-ink-soft" aria-live="polite">
+            Showing {payments.length} of {totalCount} matching orders.
           </p>
         </section>
       ) : null}
 
+      {loading ? <p className="text-sm text-stone">Loading payment records…</p> : null}
+
       {!loading && !error && totalCount === 0 ? (
-        <p className="mt-5 border border-line bg-cream p-5 text-sm text-ink-soft">
+        <p className="rounded-2xl border border-line bg-cream p-6 text-sm text-ink-soft">
           {filter === "all" && !query.trim()
             ? "No payment records yet."
             : "No orders match this search and status. Try another filter or search term."}
         </p>
       ) : null}
 
-      <ul className="mt-5 grid gap-4">
+      <ul className="grid gap-3.5">
         {payments.map((payment) => {
           const transitions =
             payment.payment_status === "success" &&
             payment.fulfillment_status !== "awaiting_payment"
               ? (nextStatuses[payment.fulfillment_status] ?? [])
               : [];
+          const primaryAction =
+            payment.payment_status === "success" &&
+            payment.fulfillment_status !== "awaiting_payment"
+              ? primaryNextAction[payment.fulfillment_status]
+              : undefined;
+          const secondaryTransitions = transitions.filter(
+            (status) => status !== primaryAction?.status,
+          );
           const notifications = payment.notifications;
           const events = payment.events;
           const itemCount = payment.lines.reduce((sum, line) => sum + line.qty, 0);
 
           return (
-            <li key={payment.id} className="border border-line bg-cream p-4 sm:p-5">
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] lg:items-center">
+            <li
+              key={payment.id}
+              className="rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5"
+            >
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)_auto] lg:items-center">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-display text-xl">{payment.contact.name}</p>
-                    <span className="rounded-full border border-line px-2.5 py-1 text-xs">
+                    <span
+                      className={cn(
+                        "rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                        payment.payment_status === "success"
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                          : payment.payment_status === "failed"
+                            ? "border-red-300 bg-red-50 text-red-800"
+                            : "border-amber-300 bg-amber-50 text-amber-800",
+                      )}
+                    >
                       {statusLabels[payment.payment_status]}
                     </span>
-                    <span className="rounded-full border border-brass px-2.5 py-1 text-xs text-brass-deep">
+                    <span className="rounded-full border border-brass/60 bg-paper px-2.5 py-0.5 text-xs font-medium text-brass-deep">
                       {statusLabels[payment.fulfillment_status] ?? payment.fulfillment_status}
                     </span>
+                    {payment.contact.eventDate ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2.5 py-0.5 text-xs font-medium text-ink">
+                        <CalendarClock className="size-3 text-brass-deep" aria-hidden="true" />
+                        Event {payment.contact.eventDate}
+                      </span>
+                    ) : null}
                   </div>
-                  <p className="mt-1 break-all text-xs text-ink-soft">
-                    Order {payment.id} · {new Date(payment.created_at).toLocaleString("en-KE")}
+                  <p className="mt-1 break-all text-xs text-stone">
+                    Order {payment.id} · {new Date(payment.created_at).toLocaleString("en-KE")} ·{" "}
+                    {payment.contact.place === "pickup"
+                      ? "Park Towers collection"
+                      : payment.contact.place === "upcountry"
+                        ? `Upcountry${payment.contact.town ? ` (${payment.contact.town})` : ""}`
+                        : "Nairobi delivery"}
                   </p>
                   <p className="mt-2 text-sm text-ink-soft">
                     {itemCount} {itemCount === 1 ? "award" : "awards"} ·{" "}
@@ -250,52 +313,102 @@ function AdminPaymentsPage() {
                       .map((line) => getProduct(line.slug, products)?.name ?? line.slug)
                       .join(", ")}
                   </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5 text-xs text-ink-soft">
+                    {payment.lines.map((line) => {
+                      const product = getProduct(line.slug, products);
+                      const method = product
+                        ? getBrandingMethod(product, line.engraving.brandingMethod)
+                        : undefined;
+                      const previewWording =
+                        line.names.length > 0
+                          ? `${line.names.length} recipient ${line.names.length === 1 ? "name" : "names"}`
+                          : line.engraving.lines.filter(Boolean).join(" / ") || "Wording pending";
+                      return (
+                        <span
+                          key={line.id}
+                          className="rounded-lg border border-line/70 bg-paper px-2.5 py-1"
+                        >
+                          {previewWording}
+                          {method ? ` · ${method.label}` : ""}
+                          {line.addons.length > 0
+                            ? ` · +${line.addons
+                                .map((id) => ADDONS.find((a) => a.id === id)?.label ?? id)
+                                .join(", ")}`
+                            : ""}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  {payment.proof_note ? (
+                    <p className="mt-2 rounded-xl border border-amber-300 bg-amber-50/70 px-3 py-2 text-xs font-medium text-amber-950">
+                      Customer proof note: “{payment.proof_note}”
+                    </p>
+                  ) : null}
                   {payment.delivery_slot_name ? (
-                    <p className="mt-1 text-xs text-ink-soft">
-                      Delivery window: {payment.delivery_slot_name} ·{" "}
-                      {kes(payment.delivery_fee_kes)}
+                    <p className="mt-1.5 text-xs text-ink-soft">
+                      Window: {payment.delivery_slot_name} · {kes(payment.delivery_fee_kes)}
+                    </p>
+                  ) : null}
+                  {payment.payment_status !== "success" ? (
+                    <p className="mt-1.5 break-all text-xs text-stone">
+                      Paystack ref: {payment.payment_reference}
+                      {payment.provider_status ? ` · ${payment.provider_status}` : ""}
                     </p>
                   ) : null}
                 </div>
-                <div className="grid grid-cols-2 gap-3 text-sm lg:border-l lg:border-line lg:pl-5">
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-line/70 bg-paper p-3 text-sm">
                   <div>
-                    <p className="text-xs text-stone">Order total</p>
-                    <p className="mt-1 font-medium tabular-nums">{kes(payment.total_kes)}</p>
+                    <p className="text-[11px] text-stone uppercase">Order total</p>
+                    <p className="mt-0.5 font-semibold tabular-nums">{kes(payment.total_kes)}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-stone">Paid so far</p>
-                    <p className="mt-1 font-medium tabular-nums">{kes(payment.amount_paid_kes)}</p>
+                    <p className="text-[11px] text-stone uppercase">Paid so far</p>
+                    <p className="mt-0.5 font-semibold tabular-nums">{kes(payment.amount_paid_kes)}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {transitions.length ? (
-                    <label className="flex min-h-11 items-center gap-2 text-sm">
-                      <span className="sr-only">Move order to next status</span>
-                      <select
-                        aria-label={`Move order ${payment.id} to next status`}
-                        className="min-h-11 min-w-0 border border-line bg-paper px-3 text-sm"
-                        value=""
-                        disabled={busyOrder === payment.id}
-                        onChange={(event) => {
-                          const next = event.target.value as AdminStatus;
-                          if (next) void changeStatus(payment.id, next);
-                        }}
-                      >
-                        <option value="" disabled>
-                          Next step…
-                        </option>
-                        {transitions.map((status) => (
-                          <option key={status} value={status}>
-                            {statusLabels[status]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                  {payment.payment_status !== "success" ? (
+                    <Button
+                      type="button"
+                      variant="brass"
+                      className="rounded-xl px-3.5 text-xs sm:text-sm"
+                      disabled={busyOrder === payment.id}
+                      onClick={() => void verifyPayment(payment.id)}
+                    >
+                      <RefreshCw
+                        className={cn("size-3.5", busyOrder === payment.id && "animate-spin")}
+                        aria-hidden="true"
+                      />
+                      {busyOrder === payment.id ? "Checking Paystack…" : "Verify with Paystack"}
+                    </Button>
                   ) : null}
+                  {primaryAction ? (
+                    <Button
+                      type="button"
+                      className="rounded-xl px-3.5 text-xs sm:text-sm"
+                      disabled={busyOrder === payment.id}
+                      onClick={() => void changeStatus(payment.id, primaryAction.status)}
+                    >
+                      {busyOrder === payment.id ? "Updating…" : primaryAction.label}
+                      <ArrowRight className="size-3.5" />
+                    </Button>
+                  ) : null}
+                  {secondaryTransitions.map((status) => (
+                    <Button
+                      key={status}
+                      type="button"
+                      variant="ghost"
+                      className="rounded-xl px-3 text-xs"
+                      disabled={busyOrder === payment.id}
+                      onClick={() => void changeStatus(payment.id, status)}
+                    >
+                      {statusLabels[status]}
+                    </Button>
+                  ))}
                   {notifications.some((notice) => notice.status !== "sent") ? (
                     <Button
                       variant="ghost"
-                      className="px-3"
+                      className="rounded-xl px-3 text-xs"
                       disabled={busyOrder === payment.id}
                       onClick={() => void retryNotice(payment.id)}
                     >
@@ -375,19 +488,70 @@ function AdminPaymentsPage() {
                   </section>
 
                   <section aria-label="Award and engraving details">
-                    <h2 className="text-sm font-medium">Awards & engraving</h2>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="text-sm font-medium">Awards &amp; engraving spec</h2>
+                      <div className="flex flex-wrap gap-2">
+                        <Link
+                          to="/proof/$orderId"
+                          params={{ orderId: payment.id }}
+                          search={{ reference: payment.payment_reference }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-line bg-paper px-2.5 py-1 text-xs font-medium hover:border-brass"
+                        >
+                          Customer proof <ExternalLink className="size-3" />
+                        </Link>
+                        {payment.contact.phone ? (
+                          <a
+                            href={waLink(
+                              `Hello ${payment.contact.name}, regarding your TouchAwards order ${payment.id} proof.`,
+                            )}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-line bg-paper px-2.5 py-1 text-xs font-medium hover:border-brass"
+                          >
+                            <MessageCircle className="size-3" />
+                            Desk WhatsApp
+                          </a>
+                        ) : null}
+                      </div>
+                    </div>
                     <ul className="mt-2 grid gap-2 text-sm text-ink-soft">
-                      {payment.lines.map((line) => (
-                        <li key={line.id}>
-                          <p>
-                            {line.qty} × {getProduct(line.slug, products)?.name ?? line.slug}
-                          </p>
-                          {line.names.length ? <p>Recipients: {line.names.join(", ")}</p> : null}
-                          {line.engraving.lines.filter(Boolean).length ? (
-                            <p>Engraving: {line.engraving.lines.filter(Boolean).join(" / ")}</p>
-                          ) : null}
-                        </li>
-                      ))}
+                      {payment.lines.map((line) => {
+                        const product = getProduct(line.slug, products);
+                        const size = SIZES.find((item) => item.id === line.sizeId);
+                        const method = product
+                          ? getBrandingMethod(product, line.engraving.brandingMethod)
+                          : undefined;
+                        return (
+                          <li key={line.id} className="rounded-xl border border-line/60 bg-paper p-3">
+                            <p className="font-medium text-ink">
+                              {line.qty} × {product?.name ?? line.slug}
+                              {size ? ` (${size.label})` : ""}
+                            </p>
+                            <p className="mt-0.5 text-xs text-stone">
+                              Lettering: {line.engraving.font}
+                              {method ? ` · Marking: ${method.label}` : ""}
+                              {line.addons.length > 0
+                                ? ` · Extras: ${line.addons
+                                    .map((id) => ADDONS.find((a) => a.id === id)?.label ?? id)
+                                    .join(", ")}`
+                                : ""}
+                            </p>
+                            {line.names.length ? (
+                              <p className="mt-1 text-xs">Recipients: {line.names.join(", ")}</p>
+                            ) : null}
+                            {line.engraving.lines.filter(Boolean).length ? (
+                              <p className="mt-1 text-xs">
+                                Engraving: {line.engraving.lines.filter(Boolean).join(" / ")}
+                              </p>
+                            ) : null}
+                            {line.engraving.logo ? (
+                              <p className="mt-1 text-xs text-brass-deep">
+                                Preview logo included — confirm high-res/vector artwork before cutting.
+                              </p>
+                            ) : null}
+                          </li>
+                        );
+                      })}
                     </ul>
                     {payment.proof_note ? (
                       <p className="mt-3 whitespace-pre-wrap text-sm text-ink-soft">

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { CeremonialLifecycle } from "@/components/lifecycle";
 import { BackLink } from "@/components/ui";
 import { waLink } from "@/lib/brand";
 import { getCustomerOrder } from "@/lib/payments/functions";
@@ -75,10 +76,17 @@ function OrderPage() {
   const current = order.status === "change" ? "proof" : order.status;
   const index = ORDER_STAGES.findIndex((stage) => stage.id === current);
   const next = NEXT[order.status];
+  const lifecycleStep: 1 | 2 | 3 =
+    order.paymentStatus && order.paymentStatus !== "success"
+      ? 1
+      : ["received", "proof", "change"].includes(order.status)
+        ? 2
+        : 3;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <BackLink to="/orders" label="Back to orders" className="mb-4" />
+      <CeremonialLifecycle activeStep={lifecycleStep} className="mb-6" />
       <p className="text-xs tracking-widest text-brass uppercase">{order.id}</p>
       <h1 className="mt-2 font-display text-4xl">
         {order.status === "change" ? "Waiting on a wording change" : ORDER_STAGES[index]?.label}
@@ -142,12 +150,12 @@ function OrderPage() {
           to="/proof/$orderId"
           params={{ orderId: order.id }}
           search={order.paymentReference ? { reference: order.paymentReference } : {}}
-          className="inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream"
+          className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-sm font-medium text-cream"
         >
           Open the proof
         </Link>
         <a
-          className="inline-flex min-h-11 items-center border border-line px-4 text-sm"
+          className="inline-flex min-h-11 items-center rounded-xl border border-line bg-cream px-4 text-sm font-medium hover:border-brass"
           href={waLink(`Order ${order.id} — where is this?`)}
         >
           WhatsApp an update

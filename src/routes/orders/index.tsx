@@ -32,26 +32,33 @@ function OrdersPage() {
           </Link>
         </p>
       ) : (
-        <ul className="mt-8 divide-y divide-line border-y border-line">
+        <ul className="mt-8 grid gap-3">
           {orders.map((order) => {
             const stage = ORDER_STAGES.find((item) => item.id === order.status);
+            const stageLabel =
+              stage?.label ?? (order.status === "change" ? "Change requested" : order.status);
             return (
-              <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div>
-                  <p className="font-display text-xl">{order.id}</p>
-                  <p className="text-sm text-stone">
-                    {formatDay(new Date(order.createdAt))} ·{" "}
-                    {stage?.label ??
-                      (order.status === "change" ? "Change requested" : order.status)}{" "}
-                    · {kes(order.total)}
+              <li
+                key={order.id}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-display text-xl">{order.id}</p>
+                    <span className="rounded-full border border-brass/50 bg-paper px-2.5 py-0.5 text-xs font-medium text-brass-deep">
+                      {stageLabel}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm text-stone tabular-nums">
+                    {formatDay(new Date(order.createdAt))} · {kes(order.total)}
                   </p>
                 </div>
-                <div className="flex gap-3 text-sm">
+                <div className="flex flex-wrap gap-2 text-sm">
                   <Link
                     to="/proof/$orderId"
                     params={{ orderId: order.id }}
                     search={order.paymentReference ? { reference: order.paymentReference } : {}}
-                    className="underline"
+                    className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 font-medium text-ink transition-colors hover:border-brass"
                   >
                     Proof
                   </Link>
@@ -59,7 +66,7 @@ function OrdersPage() {
                     to="/orders/$orderId"
                     params={{ orderId: order.id }}
                     search={order.paymentReference ? { reference: order.paymentReference } : {}}
-                    className="underline"
+                    className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 font-medium text-cream transition-colors hover:bg-ink-soft"
                   >
                     Track
                   </Link>

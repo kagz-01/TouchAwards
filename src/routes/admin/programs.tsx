@@ -1,7 +1,9 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { ArrowUp } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Button, Eyebrow } from "@/components/ui";
+import { AdminErrorBanner, AdminPageHeader } from "@/components/admin-ui";
+import { Button } from "@/components/ui";
 import { useCatalog } from "@/lib/catalog/context";
 import {
   listAdminCatalog,
@@ -61,6 +63,15 @@ function AdminProgramsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const editorRef = useRef<HTMLElement>(null);
+
+  const scrollToEditor = () => {
+    if (window.innerWidth < 1280) {
+      window.setTimeout(() => {
+        editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 40);
+    }
+  };
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -129,47 +140,39 @@ function AdminProgramsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Eyebrow>Programs · reusable award sets</Eyebrow>
-          <h1 className="mt-2 font-display text-4xl">Award packs</h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-            Curate repeatable school, sports and corporate award programmes. Published packs appear
-            on the Bulk and Schools storefront pages.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="ghost" onClick={() => void refresh()} disabled={loading}>
-            Refresh
-          </Button>
+    <div className="grid gap-5">
+      <AdminPageHeader
+        eyebrow="Programs · reusable award sets"
+        title="Award packs"
+        subtitle="Curate repeatable school, sports and corporate award packs shown on the Bulk and Schools pages."
+        onRefresh={() => void refresh()}
+        refreshing={loading}
+        actions={
           <Link
             to="/admin"
-            className="inline-flex min-h-11 items-center rounded-md border border-line px-4 text-sm font-medium hover:border-brass"
+            className="inline-flex min-h-10 items-center rounded-xl border border-line bg-cream px-3.5 text-xs font-semibold hover:border-brass"
           >
             Command Hub
           </Link>
-        </div>
-      </div>
+        }
+      />
 
-      {loading ? <p className="mt-6 text-sm text-stone">Loading award packs…</p> : null}
-      {error ? (
-        <p role="alert" className="mt-6 border border-line bg-cream p-4 text-sm">
-          {error}
-          {error.toLowerCase().includes("authorized") || error.toLowerCase().includes("not allowed") ? (
-            <Link to="/login" className="ml-1 underline">
-              Sign in with an admin account
-            </Link>
-          ) : null}
-        </p>
-      ) : null}
+      {loading ? <p className="text-sm text-stone">Loading award packs…</p> : null}
+      <AdminErrorBanner error={error} />
 
       {!loading && !error ? (
-        <div className="mt-7 grid min-w-0 gap-6 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.4fr)]">
-          <section aria-label="Award pack list">
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.4fr)]">
+          <section id="pack-list" aria-label="Award pack list">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-display text-2xl">{packs.length} packs</h2>
-              <Button onClick={startNew} disabled={products.length === 0}>
+              <Button
+                className="rounded-xl"
+                onClick={() => {
+                  startNew();
+                  scrollToEditor();
+                }}
+                disabled={products.length === 0}
+              >
                 New pack
               </Button>
             </div>
@@ -180,9 +183,12 @@ function AdminProgramsPage() {
                     <button
                       type="button"
                       aria-pressed={draft?.targetId === pack.id}
-                      onClick={() => setDraft(draftFrom(pack))}
+                      onClick={() => {
+                        setDraft(draftFrom(pack));
+                        scrollToEditor();
+                      }}
                       className={cn(
-                        "w-full rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
+                        "w-full rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
                         draft?.targetId === pack.id
                           ? "border-ink bg-paper-deep"
                           : "border-line bg-cream hover:border-brass",
@@ -202,7 +208,7 @@ function AdminProgramsPage() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-4 border border-line bg-cream p-4 text-sm text-ink-soft">
+              <p className="mt-4 rounded-2xl border border-line bg-cream p-4 text-sm text-ink-soft">
                 No award packs yet.
               </p>
             )}
@@ -212,11 +218,23 @@ function AdminProgramsPage() {
           </section>
 
           {draft ? (
-            <section aria-label={draft.targetId ? "Edit award pack" : "Create award pack"}>
-              <h2 className="font-display text-2xl">
-                {draft.targetId ? "Edit award pack" : "Create award pack"}
-              </h2>
-              <div className="mt-4 grid gap-4 rounded-lg border border-line bg-cream p-4 sm:grid-cols-2 sm:p-5">
+            <section
+              ref={editorRef}
+              aria-label={draft.targetId ? "Edit award pack" : "Create award pack"}
+              className="scroll-mt-20"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-2xl">
+                  {draft.targetId ? "Edit award pack" : "Create award pack"}
+                </h2>
+                <a
+                  href="#pack-list"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-line bg-cream px-3 text-xs font-medium xl:hidden"
+                >
+                  <ArrowUp className="size-3.5" /> List
+                </a>
+              </div>
+              <div className="mt-4 grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-2 sm:p-5">
                 <label className="grid gap-1.5 text-sm">
                   Pack name
                   <input

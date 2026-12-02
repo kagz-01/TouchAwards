@@ -70,7 +70,7 @@ export const productDataSchema = z.object({
   name: z.string().trim().min(2).max(120),
   image: imagePathSchema,
   gallery: z.array(imagePathSchema).min(1).max(12),
-  blurb: z.string().trim().min(5).max(220),
+  blurb: z.string().trim().min(5).max(400),
   story: z.string().trim().min(10).max(1200),
   ideal: z.string().trim().min(3).max(300),
   occasions: z.array(z.enum(["corporate", "school", "sports", "community", "personal"])).min(1),
@@ -108,7 +108,7 @@ export const adminCatalogProductSchema = z
     slug: slugSchema,
     sku: z.string().trim().min(2).max(40).regex(/^[A-Za-z0-9-]+$/),
     name: z.string().trim().min(2).max(120),
-    blurb: z.string().trim().min(5).max(220),
+    blurb: z.string().trim().min(5).max(400),
     story: z.string().trim().min(10).max(1200),
     ideal: z.string().trim().min(3).max(300),
     occasions: z

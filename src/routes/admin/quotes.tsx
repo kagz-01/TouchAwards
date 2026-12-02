@@ -1,14 +1,21 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { Mail, MessageCircle, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Button, Eyebrow } from "@/components/ui";
+import {
+  AdminErrorBanner,
+  AdminKpiCard,
+  AdminPageHeader,
+  AdminSegmentedFilter,
+} from "@/components/admin-ui";
+import { Button } from "@/components/ui";
 import {
   listAdminQuoteRequests,
   saveAdminQuoteOffer,
   setAdminQuoteStatus,
 } from "@/lib/payments/admin-functions";
 import { nextQuoteStatuses, type QuoteStatus } from "@/lib/quotes/input";
-import { cn, kes } from "@/lib/utils";
+import { kes } from "@/lib/utils";
 
 type QuoteRequest = Awaited<ReturnType<typeof listAdminQuoteRequests>>[number];
 type QuoteFilter = "all" | QuoteRequest["status"];
@@ -161,120 +168,82 @@ function AdminQuotesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Eyebrow>Operations · bulk & bespoke</Eyebrow>
-          <h1 className="mt-2 font-display text-4xl">Quote requests</h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-            Requests submitted through the website are saved here for follow-up. Moving a request
-            through the queue records an admin event. Prepare a priced offer here, then review and
-            send it through WhatsApp or email.
-          </p>
-        </div>
-        <Button variant="ghost" onClick={() => void refresh()} disabled={loading}>
-          Refresh
-        </Button>
-      </div>
+    <div className="grid gap-5">
+      <AdminPageHeader
+        eyebrow="Operations · bulk & bespoke"
+        title="Quote requests"
+        subtitle="Manage inbound corporate & school requests, save versioned KES offers, and send WhatsApp or email drafts."
+        onRefresh={() => void refresh()}
+        refreshing={loading}
+      />
 
-      {loading ? <p className="mt-8 text-sm text-stone">Loading quote requests…</p> : null}
-      {error ? (
-        <p role="alert" className="mt-8 border border-brass bg-cream p-4 text-sm">
-          {error}
-          {error.includes("authorized admin") ||
-          error.includes("not allowed") ||
-          error.includes("Unauthorized") ||
-          error.includes("Auth is disabled")
-            ? " Enable production sign-in and configure the ADMIN_EMAILS allowlist."
-            : ""}
-          {error.includes("authorized admin") ||
-          error.includes("Unauthorized") ||
-          error.includes("Auth is disabled") ? (
-            <Link to="/login" className="ml-1 underline">
-              Sign in
-            </Link>
-          ) : null}
-        </p>
-      ) : null}
+      <AdminErrorBanner error={error} />
+
+      {loading ? <p className="text-sm text-stone">Loading quote requests…</p> : null}
 
       {!loading && !error ? (
         <>
           <section
             aria-label="Quote queue summary"
-            className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-5"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
           >
             {quoteFilters
               .filter((option) => option.id !== "all")
               .map((option) => (
-                <div key={option.id} className="border border-line bg-cream p-4">
-                  <p className="text-xs text-ink-soft">{option.label}</p>
-                  <p className="mt-1 font-display text-3xl tabular-nums">
-                    {quotes.filter((quote) => quote.status === option.id).length}
-                  </p>
-                </div>
+                <AdminKpiCard
+                  key={option.id}
+                  label={option.label}
+                  value={quotes.filter((quote) => quote.status === option.id).length}
+                />
               ))}
           </section>
 
-          <section aria-label="Search and filter quote requests" className="mt-7">
-            <label htmlFor="admin-quote-search" className="sr-only">
-              Search quote requests by contact, organisation, or request details
-            </label>
-            <input
-              id="admin-quote-search"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search name, phone, email, organisation, or request details"
-              className="min-h-12 w-full border border-line bg-cream px-4 text-base text-ink placeholder:text-stone focus:border-brass focus:outline-none"
-            />
-            <div
-              className="mt-3 flex flex-wrap gap-2"
-              role="group"
-              aria-label="Filter quote status"
-            >
-              {quoteFilters.map((option) => {
-                const count = quotes.filter(
-                  (quote) => option.id === "all" || quote.status === option.id,
-                ).length;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    aria-pressed={filter === option.id}
-                    onClick={() => setFilter(option.id)}
-                    className={cn(
-                      "inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
-                      filter === option.id
-                        ? "border-ink bg-ink text-cream"
-                        : "border-line bg-cream text-ink-soft hover:border-brass hover:text-ink",
-                    )}
-                  >
-                    {option.label}
-                    <span className="tabular-nums opacity-75">{count}</span>
-                  </button>
-                );
-              })}
+          <section aria-label="Search and filter quote requests" className="grid gap-3">
+            <div className="relative">
+              <label htmlFor="admin-quote-search" className="sr-only">
+                Search quote requests by contact, organisation, or request details
+              </label>
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-stone" />
+              <input
+                id="admin-quote-search"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search name, phone, email, organisation, or request details"
+                className="min-h-11 w-full rounded-xl border border-line bg-cream pr-4 pl-10 text-sm text-ink placeholder:text-stone focus:border-brass focus:outline-none"
+              />
             </div>
+            <AdminSegmentedFilter
+              label="Filter quote status"
+              options={quoteFilters.map((option) => ({
+                ...option,
+                count: quotes.filter(
+                  (quote) => option.id === "all" || quote.status === option.id,
+                ).length,
+              }))}
+              value={filter}
+              onChange={setFilter}
+            />
             {quotes.length === 200 ? (
-              <p className="mt-3 text-xs text-stone">
+              <p className="text-xs text-stone">
                 Showing the latest 200 requests; older requests are not included in this view.
               </p>
             ) : null}
-            <p className="mt-2 text-sm text-ink-soft" aria-live="polite">
+            <p className="text-xs text-ink-soft" aria-live="polite">
               {visibleQuotes.length} {visibleQuotes.length === 1 ? "request" : "requests"} shown
             </p>
           </section>
 
           {quotes.length === 0 ? (
-            <p className="mt-5 border border-line bg-cream p-5 text-sm text-ink-soft">
+            <p className="rounded-2xl border border-line bg-cream p-6 text-sm text-ink-soft">
               No quote requests have been submitted yet.
             </p>
           ) : visibleQuotes.length === 0 ? (
-            <p className="mt-5 border border-line bg-cream p-5 text-sm text-ink-soft">
+            <p className="rounded-2xl border border-line bg-cream p-6 text-sm text-ink-soft">
               No quote requests match this search and status.
             </p>
           ) : (
-            <ul className="mt-5 grid gap-3">
+            <ul className="grid gap-3.5">
               {visibleQuotes.map((quote) => {
                 const transitions = nextQuoteStatuses[quote.status] ?? [];
                 const latestOffer = quote.offers[quote.offers.length - 1];
@@ -285,23 +254,37 @@ function AdminQuotesPage() {
                 };
                 const offerText = latestOffer ? quoteMessage(quote, latestOffer) : "";
                 return (
-                  <li key={quote.id} className="border border-line bg-cream p-4 sm:p-5">
+                  <li
+                    key={quote.id}
+                    className="rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5"
+                  >
                     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] lg:items-center">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="font-display text-xl">{quote.name}</h2>
-                          <span className="rounded-full border border-brass px-2.5 py-1 text-xs text-brass-deep">
+                          <span className="rounded-full border border-brass/60 bg-paper px-2.5 py-0.5 text-xs font-medium text-brass-deep">
                             {statusLabels[quote.status]}
                           </span>
+                          {latestOffer ? (
+                            <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-semibold tabular-nums text-cream">
+                              Offer {kes(latestOffer.totalKes)}
+                            </span>
+                          ) : null}
                         </div>
-                        <p className="mt-1 break-all text-xs text-ink-soft">
+                        <p className="mt-1 break-all text-xs text-stone">
                           {quote.id} · {new Date(quote.created_at).toLocaleString("en-KE")}
                         </p>
                         <p className="mt-2 text-sm text-ink-soft">
                           {quote.organisation || "Individual request"}
                           {quote.quantity ? ` · ${quote.quantity}` : ""}
                           {quote.interest ? ` · ${quote.interest}` : ""}
+                          {quote.budget ? ` · Budget ${quote.budget}` : ""}
                         </p>
+                        {quote.context ? (
+                          <p className="mt-2 line-clamp-2 rounded-xl border border-line/70 bg-paper px-3 py-1.5 text-xs text-ink-soft">
+                            {quote.context}
+                          </p>
+                        ) : null}
                       </div>
                       <div className="grid gap-1 text-sm text-ink-soft">
                         <a className="w-fit underline" href={`tel:${quote.phone}`}>
@@ -314,9 +297,33 @@ function AdminQuotesPage() {
                         ) : null}
                         {quote.eventDate ? <p>Event date: {quote.eventDate}</p> : null}
                       </div>
-                      <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {latestOffer ? (
+                          <>
+                            <a
+                              href={quoteWhatsAppHref(quote.phone, offerText)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-ink px-3 text-xs font-medium text-cream"
+                            >
+                              <MessageCircle className="size-3.5" />
+                              WhatsApp
+                            </a>
+                            {quote.email ? (
+                              <a
+                                href={`mailto:${encodeURIComponent(quote.email)}?subject=${encodeURIComponent(
+                                  `TouchAwards quote ${quote.id}`,
+                                )}&body=${encodeURIComponent(offerText)}`}
+                                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-paper px-3 text-xs font-medium hover:border-brass"
+                              >
+                                <Mail className="size-3.5" />
+                                Email
+                              </a>
+                            ) : null}
+                          </>
+                        ) : null}
                         {transitions.length ? (
-                          <label className="flex min-h-11 items-center gap-2 text-sm">
+                          <label className="flex min-h-10 items-center gap-2 text-sm">
                             <span className="sr-only">Move quote request to next status</span>
                             <select
                               aria-label={`Move quote ${quote.id} to next status`}
@@ -326,7 +333,7 @@ function AdminQuotesPage() {
                                 const next = event.target.value as QuoteStatus;
                                 if (next) void changeStatus(quote.id, next);
                               }}
-                              className="min-h-11 w-full border border-line bg-paper px-3 text-sm sm:w-auto"
+                              className="min-h-10 w-full rounded-xl border border-line bg-paper px-3 text-xs font-medium sm:w-auto"
                             >
                               <option value="" disabled>
                                 Next step…
@@ -345,7 +352,7 @@ function AdminQuotesPage() {
                             </select>
                           </label>
                         ) : (
-                          <p className="text-sm text-stone">No further status actions</p>
+                          <p className="text-xs text-stone">Closed</p>
                         )}
                       </div>
                     </div>

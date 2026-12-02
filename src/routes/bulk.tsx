@@ -69,7 +69,10 @@ function BulkPage() {
   const sizeId = product.sized ? "classic" : undefined;
   const canAddNames = names.length > 0 && !tooManyNames && longNames.length === 0;
   const estimate = names.length ? lineTotal(product, names.length, sizeId, []) : undefined;
+  const singleUnit = unitPrice(product, 1, sizeId);
   const unit = names.length ? unitPrice(product, names.length, sizeId) : undefined;
+  const bulkSavingsPct =
+    unit != null && singleUnit > unit ? Math.round(((singleUnit - unit) / singleUnit) * 100) : 0;
   const fontLabel = font === "modern" ? "Modern" : font === "caps" ? "Capitals" : "Classic";
   const quoteContext = [
     `Award: ${product.name}`,
@@ -318,9 +321,16 @@ function BulkPage() {
                       : "Paste names to see your volume price"}
                   </p>
                 </div>
-                <p className="rounded-lg bg-cream px-3 py-2 text-xs text-stone">
-                  Before boxes and ribbons
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {bulkSavingsPct > 0 ? (
+                    <span className="rounded-full bg-brass/20 px-3 py-1 text-xs font-semibold text-brass-deep">
+                      Save {bulkSavingsPct}% vs single price
+                    </span>
+                  ) : null}
+                  <p className="rounded-lg bg-cream px-3 py-2 text-xs text-stone">
+                    Before boxes and ribbons
+                  </p>
+                </div>
               </div>
               <Button
                 type="button"
@@ -534,6 +544,31 @@ function BulkPage() {
           </div>
         </details>
       </section>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-cream/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(0_0_0/8%)] backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs text-stone">
+              {names.length > 0 ? `${names.length} recipients` : "Paste names in Step 03"}
+            </p>
+            <p className="truncate font-display text-xl tabular-nums">
+              {estimate != null ? kes(estimate) : `From ${kes(singleUnit)} each`}
+            </p>
+          </div>
+          {canAddNames ? (
+            <Button type="button" onClick={addNamesToCart} className="min-h-12 shrink-0 rounded-xl px-4">
+              Add {names.length} to cart
+            </Button>
+          ) : (
+            <a
+              href="#step-names"
+              className="inline-flex min-h-12 shrink-0 items-center rounded-xl bg-ink px-4 text-sm font-medium text-cream"
+            >
+              Add names
+            </a>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

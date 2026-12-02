@@ -1,39 +1,98 @@
-import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowUpRight,
   BarChart3,
+  Bell,
+  ChevronDown,
+  ChevronRight,
   ClipboardList,
   FileText,
   LayoutDashboard,
   ListFilter,
-  Menu,
   MessageSquareText,
+  Moon,
   PackageOpen,
   PackageSearch,
+  PanelLeft,
+  PanelLeftClose,
+  Search,
   Star,
-  ShieldCheck,
+  Sun,
   Truck,
   Users,
+  X,
 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Toaster } from "sonner";
 import { UserButton } from "@/lib/auth/gates";
+import { useScrolled } from "@/lib/motion";
+import { getAdminOrderOverview } from "@/lib/payments/admin-functions";
 import { cn } from "@/lib/utils";
 
-const NAV_GROUPS = [
+type Overview = Awaited<ReturnType<typeof getAdminOrderOverview>>;
+type OverviewBadgeKey =
+  | "orders_attention"
+  | "quote_follow_up"
+  | "out_for_delivery";
+
+type NavItem = {
+  to:
+    | "/admin"
+    | "/admin/analytics"
+    | "/admin/payments"
+    | "/admin/customers"
+    | "/admin/delivery"
+    | "/admin/quotes"
+    | "/admin/reviews"
+    | "/admin/catalog"
+    | "/admin/categories"
+    | "/admin/programs"
+    | "/admin/content";
+  label: string;
+  icon: typeof LayoutDashboard;
+  badgeKey?: OverviewBadgeKey;
+};
+
+type NavGroup = {
+  id: string;
+  label: string;
+  icon: typeof ClipboardList;
+  items: NavItem[];
+};
+
+const NAV_GROUPS: NavGroup[] = [
   {
-    label: "Operations",
+    id: "operations",
+    label: "Operations & Fulfilment",
+    icon: ClipboardList,
     items: [
-      { to: "/admin", label: "Command Hub", icon: LayoutDashboard },
-      { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
-      { to: "/admin/payments", label: "Orders & payments", icon: ClipboardList },
+      {
+        to: "/admin/payments",
+        label: "Orders & payments",
+        icon: ClipboardList,
+        badgeKey: "orders_attention",
+      },
+      {
+        to: "/admin/quotes",
+        label: "Quote requests",
+        icon: MessageSquareText,
+        badgeKey: "quote_follow_up",
+      },
+      {
+        to: "/admin/delivery",
+        label: "Delivery queue",
+        icon: Truck,
+        badgeKey: "out_for_delivery",
+      },
       { to: "/admin/customers", label: "Customers", icon: Users },
-      { to: "/admin/delivery", label: "Delivery queue", icon: Truck },
-      { to: "/admin/quotes", label: "Quote requests", icon: MessageSquareText },
       { to: "/admin/reviews", label: "Customer reviews", icon: Star },
+      { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
     ],
   },
   {
-    label: "Catalog & storefront",
+    id: "catalog",
+    label: "Catalog & Storefront",
+    icon: PackageSearch,
     items: [
       { to: "/admin/catalog", label: "Award catalog", icon: PackageSearch },
       { to: "/admin/categories", label: "Occasion categories", icon: ListFilter },
@@ -41,8 +100,12 @@ const NAV_GROUPS = [
       { to: "/admin/content", label: "Storefront content", icon: FileText },
     ],
   },
-] as const;
-const NAV_ITEMS = [...NAV_GROUPS[0].items, ...NAV_GROUPS[1].items] as const;
+];
+
+const ALL_NAV_ITEMS: NavItem[] = [
+  { to: "/admin", label: "Command Hub", icon: LayoutDashboard },
+  ...NAV_GROUPS.flatMap((group) => group.items),
+];
 
 export const Route = createFileRoute("/admin")({
   component: AdminLayout,
@@ -54,159 +117,690 @@ export const Route = createFileRoute("/admin")({
   }),
 });
 
-function AdminNavigation({
-  pathname,
-  homeActive,
-  mobile = false,
-}: {
-  pathname: string;
-  homeActive: boolean;
-  mobile?: boolean;
-}) {
-  return (
-    <>
-      {NAV_GROUPS.map((group) => (
-        <section key={group.label} className={mobile ? "mt-2" : "mt-5"}>
-          <h2 className="px-3 py-1 text-[0.68rem] font-medium tracking-widest text-stone uppercase">
-            {group.label}
-          </h2>
-          <ul className="grid gap-0.5">
-            {group.items.map((item) => {
-              const active = item.to === "/admin" ? homeActive : pathname === item.to;
-              const Icon = item.icon;
-              return (
-                <li key={item.to}>
-                  <Link
-                    to={item.to}
-                    aria-current={active ? "page" : undefined}
-                    onClick={(event) => {
-                      if (mobile) {
-                        event.currentTarget.closest("details")?.removeAttribute("open");
-                      }
-                    }}
-                    className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
-                      active
-                        ? "bg-ink text-cream"
-                        : "text-ink-soft hover:bg-paper-deep hover:text-ink",
-                    )}
-                  >
-                    <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-    </>
-  );
+function badgeValue(overview: Overview | null, key?: OverviewBadgeKey): number {
+  if (!overview || !key) return 0;
+  if (key === "orders_attention") {
+    return overview.payment_follow_up + overview.proof_decisions + overview.production_and_qc;
+  }
+  if (key === "quote_follow_up") return overview.quote_follow_up;
+  if (key === "out_for_delivery") return overview.out_for_delivery;
+  return 0;
 }
 
 function AdminLayout() {
+  const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isHome = pathname === "/admin" || pathname === "/admin/";
   const pageTitle =
-    NAV_ITEMS.find((item) =>
-      item.to === "/admin" ? isHome : pathname === item.to,
-    )?.label ?? "Admin workspace";
+    ALL_NAV_ITEMS.find((item) => (item.to === "/admin" ? isHome : pathname === item.to))?.label ??
+    "Command Hub";
 
-  return (
-    <div className="min-h-screen bg-paper text-ink">
-      <Toaster position="top-center" />
-      <div className="mx-auto flex min-h-screen max-w-[1600px]">
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-paper px-4 py-5 lg:flex">
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("ta-admin-sidebar-collapsed") === "1";
+  });
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = { operations: false, catalog: false };
+    for (const group of NAV_GROUPS) {
+      if (group.items.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))) {
+        initial[group.id] = true;
+      }
+    }
+    if (!initial.operations && !initial.catalog) initial.operations = true;
+    return initial;
+  });
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [commandQuery, setCommandQuery] = useState("");
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const scrolled = useScrolled(8);
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  const isActive = useCallback(
+    (to: string) => (to === "/admin" ? isHome : pathname === to || pathname.startsWith(`${to}/`)),
+    [isHome, pathname],
+  );
+
+  useEffect(() => {
+    const saved =
+      window.localStorage.getItem("touchawards-theme") ??
+      window.localStorage.getItem("touchline-theme");
+    const next =
+      saved === "dark" || saved === "light"
+        ? saved
+        : window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    window.localStorage.setItem("touchawards-theme", next);
+  }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+    setAlertsOpen(false);
+    for (const group of NAV_GROUPS) {
+      if (group.items.some((item) => isActive(item.to))) {
+        setOpenGroups((prev) => (prev[group.id] ? prev : { ...prev, [group.id]: true }));
+      }
+    }
+  }, [pathname, isActive]);
+
+  useEffect(() => {
+    let active = true;
+    void getAdminOrderOverview()
+      .then((data) => {
+        if (active) setOverview(data);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen((prev) => !prev);
+      } else if (event.key === "/" && !inInput) {
+        event.preventDefault();
+        setCommandOpen(true);
+      } else if (event.key === "Escape") {
+        setCommandOpen(false);
+        setMobileOpen(false);
+        setAlertsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const first = drawerRef.current?.querySelector<HTMLElement>("a, button");
+    first?.focus();
+  }, [mobileOpen]);
+
+  function toggleTheme() {
+    const next = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    window.localStorage.setItem("touchawards-theme", next);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", next === "dark" ? "#1b0d0f" : "#fbf7ef");
+  }
+
+  function handleExpandSidebar() {
+    if (window.innerWidth >= 1024) {
+      const next = !sidebarCollapsed;
+      setSidebarCollapsed(next);
+      window.localStorage.setItem("ta-admin-sidebar-collapsed", next ? "1" : "0");
+    } else {
+      setMobileOpen(true);
+    }
+  }
+
+  const totalAlerts = overview
+    ? overview.payment_follow_up +
+      overview.proof_decisions +
+      overview.production_and_qc +
+      overview.out_for_delivery +
+      overview.quote_follow_up
+    : 0;
+
+  const filteredCommands = useMemo(
+    () =>
+      ALL_NAV_ITEMS.filter((item) =>
+        item.label.toLowerCase().includes(commandQuery.trim().toLowerCase()),
+      ),
+    [commandQuery],
+  );
+
+  function renderSidebar(collapsed: boolean, onCloseMobile?: () => void) {
+    return (
+      <div className="flex h-full flex-col">
+        <div
+          className={cn(
+            "flex shrink-0 items-center border-b border-line/70",
+            collapsed ? "flex-col justify-center gap-2 px-2 py-3.5" : "justify-between px-4 py-4",
+          )}
+        >
           <Link
             to="/admin"
-            className="flex items-center gap-3 rounded-md p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+            onClick={onCloseMobile}
+            className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-brass"
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-md bg-ink text-sm font-semibold tracking-wide text-cream">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink font-display text-sm font-semibold text-cream shadow-xs">
               TA
             </span>
-            <span className="min-w-0">
-              <span className="block truncate font-display text-lg">TouchAwards Desk</span>
-              <span className="block text-xs text-ink-soft">Order operations</span>
-            </span>
+            {!collapsed ? (
+              <span className="min-w-0">
+                <span className="block truncate font-display text-base leading-tight text-ink">
+                  TouchAwards Desk
+                </span>
+                <span className="block truncate text-[10px] font-semibold tracking-[0.16em] text-brass-deep uppercase">
+                  Order Operations
+                </span>
+              </span>
+            ) : null}
           </Link>
 
-          <nav aria-label="Admin navigation" className="mt-9">
-            <AdminNavigation pathname={pathname} homeActive={isHome} />
-          </nav>
-
-          <div className="mt-auto border-t border-line pt-4">
-            <Link
-              to="/"
-              className="flex min-h-11 items-center justify-between gap-2 rounded-md px-3 text-sm text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+          {onCloseMobile ? (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close navigation"
+              className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-cream text-ink hover:border-brass"
             >
-              Open storefront
-              <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
-            </Link>
-            <div className="mt-3 px-3">
-              <UserButton />
-            </div>
-          </div>
-        </aside>
+              <X className="size-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                const next = !sidebarCollapsed;
+                setSidebarCollapsed(next);
+                window.localStorage.setItem("ta-admin-sidebar-collapsed", next ? "1" : "0");
+              }}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-cream text-ink-soft transition-colors hover:border-brass hover:text-ink"
+            >
+              {collapsed ? <PanelLeft className="size-4" /> : <PanelLeftClose className="size-4" />}
+            </button>
+          )}
+        </div>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur-sm sm:px-6 lg:px-8">
-            <div className="flex min-h-11 items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-ink text-xs font-semibold tracking-wide text-cream lg:hidden">
-                  TA
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate font-display text-lg lg:hidden">TouchAwards Desk</p>
-                  <p className="hidden text-sm font-medium lg:block">{pageTitle}</p>
+        <nav aria-label="Admin navigation" className="flex-1 space-y-2 overflow-y-auto px-2.5 py-3">
+          <Link
+            to="/admin"
+            onClick={onCloseMobile}
+            title="Command Hub"
+            aria-current={isHome ? "page" : undefined}
+            className={cn(
+              "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
+              collapsed && "justify-center px-0",
+              isHome
+                ? "bg-ink text-cream shadow-xs"
+                : "text-ink hover:bg-paper-deep",
+            )}
+          >
+            <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
+            {!collapsed ? <span className="truncate">Command Hub</span> : null}
+          </Link>
+
+          <div className="mx-1 h-px bg-line/70" />
+
+          {NAV_GROUPS.map((group) => {
+            const isOpen = Boolean(openGroups[group.id]);
+            const groupActive = group.items.some((item) => isActive(item.to));
+            const groupBadge = group.items.reduce(
+              (sum, item) => sum + badgeValue(overview, item.badgeKey),
+              0,
+            );
+            const GroupIcon = group.icon;
+
+            if (collapsed) {
+              return (
+                <div key={group.id} className="space-y-1 pt-1">
+                  {group.items.map((item) => {
+                    const active = isActive(item.to);
+                    const ItemIcon = item.icon;
+                    const count = badgeValue(overview, item.badgeKey);
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        title={item.label}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "relative flex h-10 items-center justify-center rounded-xl transition-colors",
+                          active
+                            ? "bg-ink text-cream"
+                            : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+                        )}
+                      >
+                        <ItemIcon className="size-4" aria-hidden="true" />
+                        {count > 0 ? (
+                          <span className="absolute top-1.5 right-2 size-2 rounded-full bg-brass" />
+                        ) : null}
+                      </Link>
+                    );
+                  })}
                 </div>
-                <details className="relative lg:hidden">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border border-line px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass [&::-webkit-details-marker]:hidden">
-                    <Menu className="size-4" aria-hidden="true" />
-                    Menu
-                  </summary>
-                  <nav
-                    aria-label="Mobile admin navigation"
-                    className="absolute left-0 top-12 z-30 max-h-[calc(100dvh-5rem)] w-72 overflow-y-auto border border-line bg-cream p-2 shadow-lg"
-                  >
-                    <AdminNavigation pathname={pathname} homeActive={isHome} mobile />
-                    <Link
-                      to="/"
-                      onClick={(event) => {
-                        event.currentTarget.closest("details")?.removeAttribute("open");
-                      }}
-                      className="flex min-h-11 items-center justify-between gap-2 rounded px-3 text-sm text-ink-soft hover:bg-paper-deep hover:text-ink"
-                    >
-                      Open storefront
-                      <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
-                    </Link>
-                    <div className="border-t border-line px-3 py-3">
-                      <UserButton />
-                    </div>
-                  </nav>
-                </details>
-              </div>
+              );
+            }
 
-              <div className="flex shrink-0 items-center gap-3">
-                <span className="hidden items-center gap-1.5 text-xs text-ink-soft sm:inline-flex">
-                  <ShieldCheck className="size-4" aria-hidden="true" />
-                  Admin workspace
-                </span>
-                <Link
-                  to="/"
-                  className="hidden min-h-11 items-center gap-2 rounded-md border border-line px-3 text-sm font-medium transition-colors hover:border-brass sm:inline-flex lg:hidden"
+            return (
+              <div key={group.id} className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenGroups((prev) => ({ ...prev, [group.id]: !prev[group.id] }))
+                  }
+                  aria-expanded={isOpen}
+                  className={cn(
+                    "flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold transition-colors",
+                    groupActive && !isOpen
+                      ? "border border-brass/40 bg-paper-deep text-ink"
+                      : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+                  )}
                 >
-                  Storefront
-                  <ArrowUpRight className="size-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-          </header>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <GroupIcon
+                      className={cn(
+                        "size-4 shrink-0",
+                        groupActive || isOpen ? "text-brass-deep" : "text-stone",
+                      )}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{group.label}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {groupBadge > 0 && !isOpen ? (
+                      <span className="rounded-full bg-ink px-1.5 py-0.5 text-[10px] font-bold leading-none text-cream tabular-nums">
+                        {groupBadge > 99 ? "99+" : groupBadge}
+                      </span>
+                    ) : null}
+                    {isOpen ? (
+                      <ChevronDown className="size-3.5 text-stone" aria-hidden="true" />
+                    ) : (
+                      <ChevronRight className="size-3.5 text-stone" aria-hidden="true" />
+                    )}
+                  </span>
+                </button>
 
-          <main className="min-w-0 flex-1">
-            <Outlet />
-          </main>
+                {isOpen ? (
+                  <div className="ml-4 space-y-0.5 border-l border-line pl-2.5 pb-1">
+                    {group.items.map((item) => {
+                      const active = isActive(item.to);
+                      const ItemIcon = item.icon;
+                      const count = badgeValue(overview, item.badgeKey);
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          onClick={onCloseMobile}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "flex min-h-10 items-center justify-between gap-2 rounded-lg px-2.5 text-[13px] font-medium transition-colors",
+                            active
+                              ? "bg-ink font-semibold text-cream shadow-2xs"
+                              : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+                          )}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <ItemIcon
+                              className={cn(
+                                "size-3.5 shrink-0",
+                                active ? "text-brass" : "text-stone",
+                              )}
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{item.label}</span>
+                          </span>
+                          {count > 0 ? (
+                            <span
+                              className={cn(
+                                "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums",
+                                active
+                                  ? "bg-brass text-[#26090c]"
+                                  : "bg-paper-deep text-ink",
+                              )}
+                            >
+                              {count > 99 ? "99+" : count}
+                            </span>
+                          ) : null}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </nav>
+
+        <div className="shrink-0 space-y-1 border-t border-line/70 p-2.5">
+          <Link
+            to="/"
+            title="Open live storefront"
+            className={cn(
+              "flex min-h-10 items-center rounded-xl text-xs font-medium text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink",
+              collapsed ? "justify-center px-0" : "justify-between px-3",
+            )}
+          >
+            {!collapsed ? <span>Open storefront</span> : null}
+            <ArrowUpRight className="size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+          </Link>
         </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen bg-paper text-ink">
+      <Toaster position="top-center" />
+
+      {/* Desktop Collapsible Sidebar */}
+      <aside
+        className={cn(
+          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-cream transition-all duration-200 lg:flex",
+          sidebarCollapsed ? "w-[72px]" : "w-64",
+        )}
+      >
+        {renderSidebar(sidebarCollapsed)}
+      </aside>
+
+      {/* Mobile Slide-Over Drawer */}
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-ink/45 backdrop-blur-[2px]"
+            onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Admin navigation"
+            className="relative z-10 h-full w-72 max-w-[85vw] border-r border-line bg-cream shadow-2xl"
+          >
+            {renderSidebar(false, () => setMobileOpen(false))}
+          </aside>
+        </div>
+      ) : null}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Executive Sticky Top Bar */}
+        <header
+          className={cn(
+            "sticky top-0 z-30 border-b border-line bg-paper/95 px-3.5 py-2.5 backdrop-blur-md transition-[box-shadow,border-color,background-color] duration-200 sm:px-6 lg:px-8",
+            scrolled && "header-crystal-scrolled",
+          )}
+        >
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleExpandSidebar}
+                aria-label="Toggle navigation menu"
+                title="Toggle navigation menu"
+                className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-cream text-ink transition-colors hover:border-brass"
+              >
+                <PanelLeft className="size-4" />
+              </button>
+              <Link to="/admin" className="flex min-w-0 items-center gap-2">
+                <span className="truncate font-display text-sm font-semibold sm:text-base">
+                  TouchAwards Desk
+                </span>
+                <span className="hidden truncate text-xs text-stone md:inline">
+                  / {pageTitle}
+                </span>
+              </Link>
+            </div>
+
+            <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setCommandOpen(true)}
+                aria-label="Quick jump (or press /)"
+                title="Quick jump (/ or ⌘K)"
+                className="grid size-10 place-items-center rounded-xl border border-line bg-cream text-ink transition-colors hover:border-brass lg:hidden"
+              >
+                <Search className="size-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setAlertsOpen((prev) => !prev)}
+                aria-label={
+                  totalAlerts > 0 ? `${totalAlerts} operational items need attention` : "No operational alerts"
+                }
+                title="Operational alerts"
+                className="relative grid size-10 place-items-center rounded-xl border border-line bg-cream text-ink transition-colors hover:border-brass"
+              >
+                <Bell className="size-4" />
+                {totalAlerts > 0 ? (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[9px] font-bold leading-none text-cream tabular-nums">
+                    {totalAlerts > 99 ? "99+" : totalAlerts}
+                  </span>
+                ) : null}
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+                title={theme === "light" ? "Dark theme" : "Light theme"}
+                className="grid size-10 place-items-center rounded-xl border border-line bg-cream text-ink transition-colors hover:border-brass"
+              >
+                {theme === "light" ? <Moon className="size-4" /> : <Sun className="size-4 text-brass" />}
+              </button>
+
+              <div className="hidden sm:block">
+                <UserButton />
+              </div>
+
+              {alertsOpen ? (
+                <div
+                  className="crystal-glass absolute top-12 right-0 z-50 w-68 rounded-2xl border p-3 shadow-2xl"
+                  onClick={() => setAlertsOpen(false)}
+                >
+                  <p className="px-1.5 text-[11px] font-bold tracking-wider text-stone uppercase">
+                    Needs Action
+                  </p>
+                  <div className="mt-2 space-y-1">
+                    <Link
+                      to="/admin/payments"
+                      search={{ filter: "payment_attention" }}
+                      className="flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium hover:bg-paper-deep"
+                    >
+                      <span>Payment follow-up</span>
+                      <span className="rounded-full bg-paper-deep px-2 py-0.5 font-bold tabular-nums">
+                        {overview?.payment_follow_up ?? 0}
+                      </span>
+                    </Link>
+                    <Link
+                      to="/admin/payments"
+                      search={{ filter: "proof" }}
+                      className="flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium hover:bg-paper-deep"
+                    >
+                      <span>Proof decisions</span>
+                      <span className="rounded-full bg-paper-deep px-2 py-0.5 font-bold tabular-nums">
+                        {overview?.proof_decisions ?? 0}
+                      </span>
+                    </Link>
+                    <Link
+                      to="/admin/payments"
+                      search={{ filter: "production" }}
+                      className="flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium hover:bg-paper-deep"
+                    >
+                      <span>Production &amp; QC</span>
+                      <span className="rounded-full bg-paper-deep px-2 py-0.5 font-bold tabular-nums">
+                        {overview?.production_and_qc ?? 0}
+                      </span>
+                    </Link>
+                    <Link
+                      to="/admin/delivery"
+                      className="flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium hover:bg-paper-deep"
+                    >
+                      <span>Out for delivery</span>
+                      <span className="rounded-full bg-paper-deep px-2 py-0.5 font-bold tabular-nums">
+                        {overview?.out_for_delivery ?? 0}
+                      </span>
+                    </Link>
+                    <Link
+                      to="/admin/quotes"
+                      className="flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium hover:bg-paper-deep"
+                    >
+                      <span>Quote follow-up</span>
+                      <span className="rounded-full bg-paper-deep px-2 py-0.5 font-bold tabular-nums">
+                        {overview?.quote_follow_up ?? 0}
+                      </span>
+                    </Link>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </header>
+
+        <main className="min-w-0 flex-1 px-3.5 py-5 pb-24 sm:px-6 lg:px-8 lg:pb-10">
+          <div className="mx-auto max-w-7xl">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="mb-5 flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border border-line bg-cream px-3.5 py-2 text-left text-xs text-stone transition-colors hover:border-brass"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Search className="size-3.5 shrink-0" />
+                <span className="truncate">
+                  Jump to Orders, Quotes, Delivery, Customers, Catalog… (/)
+                </span>
+              </span>
+              <kbd className="hidden shrink-0 rounded bg-paper-deep px-1.5 py-0.5 font-mono text-[10px] text-ink-soft sm:inline-block">
+                ⌘K
+              </kbd>
+            </button>
+            <Outlet />
+          </div>
+        </main>
+      </div>
+
+      {/* 5-Tab Sticky Mobile Bottom Bar */}
+      <nav
+        aria-label="Mobile admin navigation"
+        className="sticky-bar-glass fixed inset-x-0 bottom-0 z-40 border-t border-line pb-[env(safe-area-inset-bottom,0px)] lg:hidden"
+      >
+        <div className="grid grid-cols-5 gap-1 px-1.5 py-1">
+          {[
+            { to: "/admin" as const, label: "Hub", icon: LayoutDashboard, badge: 0 },
+            {
+              to: "/admin/payments" as const,
+              label: "Orders",
+              icon: ClipboardList,
+              badge: badgeValue(overview, "orders_attention"),
+            },
+            {
+              to: "/admin/quotes" as const,
+              label: "Quotes",
+              icon: MessageSquareText,
+              badge: badgeValue(overview, "quote_follow_up"),
+            },
+            {
+              to: "/admin/delivery" as const,
+              label: "Delivery",
+              icon: Truck,
+              badge: badgeValue(overview, "out_for_delivery"),
+            },
+            { to: "/admin/catalog" as const, label: "Catalog", icon: PackageSearch, badge: 0 },
+          ].map((tab) => {
+            const active = isActive(tab.to);
+            const Icon = tab.icon;
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 transition-colors",
+                  active ? "bg-ink text-cream" : "text-ink-soft hover:text-ink",
+                )}
+              >
+                <Icon className={cn("size-4", active && "text-brass")} aria-hidden="true" />
+                <span className="text-[10px] font-semibold leading-none">{tab.label}</span>
+                {tab.badge > 0 ? (
+                  <span
+                    className={cn(
+                      "absolute top-1 right-2.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none tabular-nums",
+                      active ? "bg-brass text-[#26090c]" : "bg-ink text-cream",
+                    )}
+                  >
+                    {tab.badge > 99 ? "99+" : tab.badge}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Quick Jump Command Palette */}
+      {commandOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-ink/45 px-4 pt-16 backdrop-blur-[2px]"
+          onClick={() => setCommandOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Quick jump"
+            className="crystal-glass w-full max-w-lg overflow-hidden rounded-2xl border shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+              <Search className="size-4 text-brass-deep" />
+              <input
+                autoFocus
+                type="text"
+                value={commandQuery}
+                onChange={(e) => setCommandQuery(e.target.value)}
+                placeholder="Jump to Orders, Quotes, Delivery, Customers, Catalog…"
+                className="flex-1 bg-transparent text-sm text-ink outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setCommandOpen(false)}
+                className="rounded-md bg-paper-deep px-2 py-1 text-[11px] font-mono text-stone"
+              >
+                ESC
+              </button>
+            </div>
+            <div className="max-h-80 space-y-1 overflow-y-auto p-2">
+              {filteredCommands.map((item) => {
+                const Icon = item.icon;
+                const count = badgeValue(overview, item.badgeKey);
+                return (
+                  <button
+                    key={item.to}
+                    type="button"
+                    onClick={() => {
+                      setCommandOpen(false);
+                      setCommandQuery("");
+                      void navigate({ to: item.to });
+                    }}
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium text-ink transition-colors hover:bg-paper-deep"
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon className="size-4 text-brass-deep" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      {count > 0 ? (
+                        <span className="rounded-full bg-paper-deep px-2 py-0.5 text-xs font-semibold tabular-nums">
+                          {count}
+                        </span>
+                      ) : null}
+                      <ChevronRight className="size-4 text-stone" />
+                    </span>
+                  </button>
+                );
+              })}
+              {filteredCommands.length === 0 ? (
+                <p className="py-6 text-center text-sm text-stone">No matching workspace</p>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -98,3 +98,78 @@ export function Eyebrow({ children }: { children: ReactNode }) {
     <p className="text-xs font-medium tracking-widest text-brass uppercase">{children}</p>
   );
 }
+
+/** Ceremonial hairline divider with optional folio index & engraving diamond. */
+export function CeremonialRule({
+  index,
+  label,
+  className,
+}: {
+  index?: string;
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn("mx-auto flex max-w-6xl items-center gap-3 px-4 sm:px-6", className)}
+      role="separator"
+    >
+      <span className="ceremonial-rule-line" aria-hidden="true" />
+      <span className="inline-flex shrink-0 items-center gap-2 text-[11px] tracking-[0.2em] text-stone uppercase">
+        <span className="size-1.5 rotate-45 bg-brass" aria-hidden="true" />
+        {index ? <span className="font-mono text-brass-deep">{index}</span> : null}
+        {label ? <span>{label}</span> : null}
+      </span>
+      <span className="ceremonial-rule-line ceremonial-rule-line--reverse" aria-hidden="true" />
+    </div>
+  );
+}
+
+export type MarqueeItem = {
+  label: string;
+  detail?: string;
+};
+
+/**
+ * Seamless dual-track auto-scrolling strip. Pauses on hover/focus and degrades
+ * cleanly to a static multi-line wrap under `prefers-reduced-motion`.
+ */
+export function CeremonialMarquee({
+  items,
+  ariaLabel,
+  className,
+}: {
+  items: readonly MarqueeItem[];
+  ariaLabel: string;
+  className?: string;
+}) {
+  return (
+    <div
+      aria-label={ariaLabel}
+      className={cn("ceremonial-marquee border-y border-line/80 bg-paper-deep/55 py-2.5", className)}
+    >
+      <div className="ceremonial-marquee-track">
+        {[0, 1].map((copy) => (
+          <ul
+            key={copy}
+            aria-hidden={copy === 1}
+            className={cn(
+              "flex shrink-0 items-center gap-6 px-3 text-xs tracking-wide text-ink-soft sm:gap-8 sm:text-[13px]",
+              copy === 1 && "ceremonial-marquee-duplicate",
+            )}
+          >
+            {items.map((item, idx) => (
+              <li key={`${copy}-${idx}-${item.label}`} className="flex shrink-0 items-center gap-2.5">
+                <span className="size-1.5 rotate-45 bg-brass" aria-hidden="true" />
+                <span className="font-medium text-ink">{item.label}</span>
+                {item.detail ? (
+                  <span className="font-mono text-[11px] text-brass-deep">{item.detail}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ))}
+      </div>
+    </div>
+  );
+}

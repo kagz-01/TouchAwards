@@ -104,3 +104,9 @@ test("occasion categories keep stable IDs and unique, safe subcategories", () =>
     false,
   );
 });
+
+test("product blurbs up to 400 characters remain valid", () => {
+  const longBlurb =
+    "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.";
+  assert.equal(adminCatalogProductSchema.safeParse(productInput({ blurb: longBlurb })).success, true);
+});

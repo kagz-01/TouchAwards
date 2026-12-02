@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { QuoteForm } from "@/components/quote-form";
@@ -33,6 +33,7 @@ export const Route = createFileRoute("/schools")({
 
 function SchoolsPage() {
   const { products, packs } = useCatalog();
+  const navigate = useNavigate();
   const ready = useShopReady();
   const addLine = useShop((s) => s.addLine);
   const reminder = useShop((s) => s.reminder);
@@ -52,10 +53,10 @@ function SchoolsPage() {
             Choose trophies for prize-giving, graduation or sports day. Add a list of names and keep the award style consistent across the hall.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/shop" search={{ occasion: "school" }} className="inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream">
+            <Link to="/shop" search={{ occasion: "school" }} className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-sm font-medium text-cream">
               School awards
             </Link>
-            <Link to="/shop" search={{ occasion: "sports" }} className="inline-flex min-h-11 items-center border border-line bg-cream px-4 text-sm">
+            <Link to="/shop" search={{ occasion: "sports" }} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-cream px-4 text-sm font-medium hover:border-brass">
               Sports awards
             </Link>
           </div>
@@ -70,40 +71,53 @@ function SchoolsPage() {
               const piece = getProduct(item.slug, products);
               return piece ? sum + lineTotal(piece, item.qty, "classic", []) : sum;
             }, 0);
+            const totalPieces = pack.items.reduce((sum, item) => sum + item.qty, 0);
             return (
-              <article key={pack.id} className="border border-line p-5">
-                <h3 className="font-display text-2xl">{pack.title}</h3>
+              <article key={pack.id} className="flex flex-col rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)]">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-display text-2xl">{pack.title}</h3>
+                  <span className="shrink-0 rounded-full border border-line bg-paper px-3 py-1 text-xs font-medium tabular-nums">
+                    {totalPieces} awards
+                  </span>
+                </div>
                 <p className="mt-2 text-sm text-ink-soft">{pack.blurb}</p>
-                <ul className="mt-3 text-sm">
+                <ul className="mt-3 grid gap-1 text-sm text-ink-soft">
                   {pack.items.map((item) => (
                     <li key={item.note}>
                       {item.qty} × {getProduct(item.slug, products)?.name} · {item.note}
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 tabular-nums">{kes(total)}</p>
-                <Button
-                  type="button"
-                  className="mt-4"
-                  variant="brass"
-                  onClick={() => {
-                    for (const item of pack.items) {
-                      const piece = getProduct(item.slug, products);
-                      if (!piece) continue;
-                      addLine({
-                        slug: item.slug,
-                        qty: item.qty,
-                        sizeId: piece.sized ? "classic" : undefined,
-                        engraving: { ...blankEngraving(), lines: ["", item.note, ""] },
-                        names: [],
-                        addons: [],
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 mt-4">
+                  <p className="font-display text-2xl tabular-nums">{kes(total)}</p>
+                  <Button
+                    type="button"
+                    className="rounded-xl"
+                    variant="brass"
+                    onClick={() => {
+                      for (const item of pack.items) {
+                        const piece = getProduct(item.slug, products);
+                        if (!piece) continue;
+                        addLine({
+                          slug: item.slug,
+                          qty: item.qty,
+                          sizeId: piece.sized ? "classic" : undefined,
+                          engraving: { ...blankEngraving(), lines: ["", item.note, ""] },
+                          names: [],
+                          addons: [],
+                        });
+                      }
+                      toast.success("Pack added to cart — edit names before checkout.", {
+                        action: {
+                          label: "View cart",
+                          onClick: () => void navigate({ to: "/cart" }),
+                        },
                       });
-                    }
-                    toast.success("Pack added. Paste the class list from Bulk before you check out.");
-                  }}
-                >
-                  Add pack to cart
-                </Button>
+                    }}
+                  >
+                    Add pack to cart
+                  </Button>
+                </div>
               </article>
             );
           })}

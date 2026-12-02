@@ -1,7 +1,9 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { ArrowUpRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button, Eyebrow } from "@/components/ui";
+import { AdminErrorBanner, AdminPageHeader } from "@/components/admin-ui";
+import { Button } from "@/components/ui";
 import {
   getAdminSiteContent,
   saveAdminSiteContent,
@@ -80,44 +82,30 @@ function AdminContentPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Eyebrow>Storefront · content studio</Eyebrow>
-          <h1 className="mt-2 font-display text-4xl">Storefront content</h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-            Edit the live announcement and homepage introduction. Save a draft to review it here,
-            then publish only when the wording is ready.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="ghost" onClick={() => void refresh()} disabled={loading}>
-            Refresh
-          </Button>
+    <div className="grid gap-5">
+      <AdminPageHeader
+        eyebrow="Storefront · content studio"
+        title="Storefront content"
+        subtitle="Edit the live announcement strip and homepage hero copy. Save a draft to review, then publish when ready."
+        onRefresh={() => void refresh()}
+        refreshing={loading}
+        actions={
           <Link
             to="/"
-            className="inline-flex min-h-11 items-center rounded-md border border-line px-4 text-sm font-medium hover:border-brass"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-cream px-3.5 text-xs font-semibold hover:border-brass"
           >
             View storefront
+            <ArrowUpRight className="size-3.5" />
           </Link>
-        </div>
-      </div>
+        }
+      />
 
-      {loading ? <p className="mt-6 text-sm text-stone">Loading published content…</p> : null}
-      {error ? (
-        <p role="alert" className="mt-6 border border-line bg-cream p-4 text-sm">
-          {error}
-          {error.toLowerCase().includes("authorized") || error.toLowerCase().includes("not allowed") ? (
-            <Link to="/login" className="ml-1 underline">
-              Sign in with an admin account
-            </Link>
-          ) : null}
-        </p>
-      ) : null}
+      {loading ? <p className="text-sm text-stone">Loading published content…</p> : null}
+      <AdminErrorBanner error={error} />
 
       {!loading && !error && workspace && draft ? (
         <>
-          <div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)]">
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)]">
             <form
               className="grid gap-6"
               onSubmit={(event) => {
@@ -125,7 +113,7 @@ function AdminContentPage() {
                 void save(false);
               }}
             >
-              <section className="grid gap-4 rounded-lg border border-line bg-cream p-4 sm:grid-cols-2 sm:p-5">
+              <section className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-2 sm:p-5">
                 <h2 className="font-display text-2xl sm:col-span-2">Announcement strip</h2>
                 <label className="grid gap-1.5 text-sm sm:col-span-2">
                   Mobile wording
@@ -149,7 +137,7 @@ function AdminContentPage() {
                 </label>
               </section>
 
-              <section className="grid gap-4 rounded-lg border border-line bg-cream p-4 sm:grid-cols-2 sm:p-5">
+              <section className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-2 sm:p-5">
                 <h2 className="font-display text-2xl sm:col-span-2">Homepage introduction</h2>
                 <label className="grid gap-1.5 text-sm sm:col-span-2">
                   Eyebrow
@@ -181,12 +169,13 @@ function AdminContentPage() {
               </section>
 
               <div className="flex flex-wrap gap-3">
-                <Button type="submit" disabled={saving}>
+                <Button type="submit" className="rounded-xl" disabled={saving}>
                   {saving ? "Saving…" : "Save draft"}
                 </Button>
                 <Button
                   type="button"
                   variant="brass"
+                  className="rounded-xl"
                   disabled={saving}
                   onClick={() => void save(true)}
                 >
@@ -196,7 +185,7 @@ function AdminContentPage() {
             </form>
 
             <aside className="grid content-start gap-5">
-              <section aria-label="Published content preview" className="rounded-lg border border-line bg-paper p-5">
+              <section aria-label="Published content preview" className="rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)]">
                 <p className="text-xs font-medium tracking-widest text-stone uppercase">
                   Currently live
                 </p>
@@ -219,7 +208,7 @@ function AdminContentPage() {
                   </p>
                 ) : null}
               </section>
-              <section aria-label="Content revision history" className="rounded-lg border border-line bg-cream p-5">
+              <section aria-label="Content revision history" className="rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)]">
                 <h2 className="font-display text-xl">Recent revisions</h2>
                 {workspace.revisions.length ? (
                   <ol className="mt-3 grid gap-3">

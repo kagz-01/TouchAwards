@@ -53,7 +53,10 @@ function CustomPage() {
   if (!product) return null;
 
   const sizeId = product.sized ? "classic" : undefined;
+  const singleUnit = unitPrice(product, 1, sizeId);
   const unitEstimate = unitPrice(product, qty, sizeId);
+  const savingsPct =
+    singleUnit > unitEstimate ? Math.round(((singleUnit - unitEstimate) / singleUnit) * 100) : 0;
   const totalEstimate = lineTotal(product, qty, sizeId, []);
 
   function saveDesign() {
@@ -184,16 +187,24 @@ function CustomPage() {
             id="step-details"
             className="scroll-mt-24 rounded-2xl border border-line bg-cream p-4 sm:p-5"
           >
-            <div className="mb-5 flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-paper text-sm font-medium tabular-nums">
-                02
-              </span>
-              <div>
-                <h2 className="font-display text-2xl">Add your details</h2>
-                <p className="mt-1 text-sm text-ink-soft">
-                  Set the wording, choose a marking method, and add artwork if you have it.
-                </p>
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-paper text-sm font-medium tabular-nums">
+                  02
+                </span>
+                <div>
+                  <h2 className="font-display text-2xl">Add your details</h2>
+                  <p className="mt-1 text-sm text-ink-soft">
+                    Set the wording, choose a marking method, and add artwork if you have it.
+                  </p>
+                </div>
               </div>
+              <a
+                href="#live-proof"
+                className="shrink-0 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs font-medium text-ink lg:hidden"
+              >
+                Preview ↓
+              </a>
             </div>
             <EngraveFields product={product} value={engraving} onChange={setEngraving} />
           </section>
@@ -240,8 +251,10 @@ function CustomPage() {
                   />
                 </label>
                 <div className="text-right">
-                  <p className="text-xs text-ink-soft">Estimated unit price</p>
-                  <p className="mt-0.5 font-display text-xl">{kes(unitEstimate)}</p>
+                  <p className="text-xs text-ink-soft">
+                    Estimated unit price{savingsPct > 0 ? ` · save ${savingsPct}%` : ""}
+                  </p>
+                  <p className="mt-0.5 font-display text-xl tabular-nums">{kes(unitEstimate)}</p>
                 </div>
               </div>
               <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-line pt-3">

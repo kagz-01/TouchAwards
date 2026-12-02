@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CalendarCheck2 } from "lucide-react";
 import { ProductCard } from "@/components/product-card";
-import { BackLink, Eyebrow } from "@/components/ui";
+import { BackLink, CeremonialRule, Eyebrow } from "@/components/ui";
+import { useScrollRevealRef } from "@/lib/motion";
 import { canonicalUrl } from "@/lib/seo";
 import {
   ARTICLES,
@@ -11,6 +13,8 @@ import {
 } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import { getPublicCatalog } from "@/lib/catalog/functions";
+import { useShop } from "@/lib/store";
+import { readyDate } from "@/lib/utils";
 
 const GUIDE: Record<string, string> = {
   corporate: "choose-an-employee-award",
@@ -48,6 +52,9 @@ export const Route = createFileRoute("/occasion/$slug")({
 function OccasionPage() {
   const occasion = Route.useLoaderData();
   const { products } = useCatalog();
+  const draft = useShop((s) => s.draft);
+  const setDraft = useShop((s) => s.setDraft);
+  const gridRef = useScrollRevealRef<HTMLDivElement>();
   if (!occasion) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
@@ -60,6 +67,10 @@ function OccasionPage() {
   }
 
   const occasionProducts = sortProducts(filterProducts({ occasion: occasion.id }, products));
+  const event = draft.eventDate ? new Date(`${draft.eventDate}T12:00:00`) : null;
+  const onTimeCount = event
+    ? occasionProducts.filter((product) => readyDate(product.lead, draft.place) <= event).length
+    : occasionProducts.length;
   const guide = ARTICLES.find((article) => article.slug === GUIDE[occasion.id]);
   const lines = occasion.subs.flatMap((sub) => {
     const block = WORDING[sub.id];
@@ -86,6 +97,27 @@ function OccasionPage() {
           <Eyebrow>Shop by occasion</Eyebrow>
           <h1 className="mt-2 font-display text-3xl sm:text-5xl">{occasion.title}</h1>
           <p className="mt-4 max-w-md text-ink-soft">{occasion.lede}</p>
+          <div className="mt-6 max-w-md rounded-xl border border-line bg-cream p-3.5">
+            <label className="flex flex-col gap-1.5 text-xs font-medium tracking-wider text-stone uppercase sm:flex-row sm:items-center sm:justify-between">
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarCheck2 className="size-3.5 text-brass-deep" aria-hidden="true" />
+                Check against your event date
+              </span>
+              <input
+                type="date"
+                value={draft.eventDate}
+                onChange={(e) => setDraft({ eventDate: e.target.value })}
+                className="min-h-10 rounded-lg border border-line bg-paper px-2.5 text-sm font-normal normal-case text-ink"
+              />
+            </label>
+            <p className="mt-2 text-xs text-ink-soft">
+              {event
+                ? onTimeCount > 0
+                  ? `${onTimeCount} of ${occasionProducts.length} pieces can be delivered on time if proof is approved today.`
+                  : "Tight deadline — choose a stocked blank or message us on WhatsApp before paying."
+                : "Set your ceremony date once; we will carry it through the studio and checkout."}
+            </p>
+          </div>
         </div>
       </section>
 
@@ -97,7 +129,7 @@ function OccasionPage() {
               key={sub.id}
               to="/shop"
               search={{ occasion: occasion.id, sub: sub.id }}
-              className="inline-flex min-h-11 items-center border border-line bg-cream px-4 text-sm hover:border-brass"
+              className="inline-flex min-h-11 items-center rounded-full border border-line bg-cream px-4 text-sm transition-colors hover:border-brass"
             >
               {sub.label}
             </Link>
@@ -110,7 +142,7 @@ function OccasionPage() {
               key={band.id}
               to="/shop"
               search={{ occasion: occasion.id, qty: band.id }}
-              className="border border-line bg-cream p-5 hover:border-brass"
+              className="image-card rounded-xl border border-line bg-cream p-5"
             >
               <p className="font-display text-xl">{band.label}</p>
               <p className="mt-2 text-sm text-ink-soft">
@@ -130,14 +162,26 @@ function OccasionPage() {
         )}
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+      <CeremonialRule index="01" label="Matching awards" className="pt-2" />
+
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="mb-4 flex items-end justify-between gap-3">
-          <h2 className="font-display text-2xl">{occasionProducts.length} pieces</h2>
-          <Link to="/shop" search={{ occasion: occasion.id }} className="text-sm underline">
+          <h2 className="font-display text-2xl">
+            <span className="font-mono text-brass-deep">{occasionProducts.length}</span> pieces
+          </h2>
+          <Link
+            to="/shop"
+            search={{ occasion: occasion.id }}
+            className="ribbon-underline text-sm font-medium text-brass-deep"
+          >
             All filters
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-6 md:grid-cols-3">
+        <div
+          ref={gridRef}
+          data-reveal-stagger
+          className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-6 md:grid-cols-3"
+        >
           {occasionProducts.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}
@@ -188,7 +232,7 @@ function OccasionPage() {
           <Link
             to="/inspiration/$slug"
             params={{ slug: guide.slug }}
-            className="mt-6 inline-flex min-h-11 items-center text-sm underline"
+            className="ribbon-underline mt-6 inline-flex min-h-11 items-center text-sm font-medium text-brass-deep"
           >
             Read: {guide.title}
           </Link>

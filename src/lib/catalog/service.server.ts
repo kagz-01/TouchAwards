@@ -77,57 +77,55 @@ function bundledCatalog() {
 }
 
 export async function getPublicCatalogData() {
-  let sql: Awaited<ReturnType<typeof getSql>>;
   try {
-    sql = await getSql();
+    const sql = await getSql();
+    const [total] = await sql.query<{ total: number }>(
+      "SELECT count(*)::int AS total FROM catalog_products",
+    );
+    if (!total?.total) return bundledCatalog();
+
+    const rows = await sql.query<CatalogProductRow>(
+      `SELECT data, sort_order, is_published
+       FROM catalog_products
+       WHERE is_published = TRUE
+       ORDER BY sort_order, slug`,
+    );
+    const [packCount] = await sql.query<{ total: number }>(
+      "SELECT count(*)::int AS total FROM catalog_reference_items WHERE kind = 'pack'",
+    );
+    const packRows =
+      (packCount?.total ?? 0) > 0
+        ? await sql.query<{ data: unknown }>(
+            `SELECT data FROM catalog_reference_items
+             WHERE kind = 'pack' AND is_published = TRUE
+             ORDER BY sort_order, id`,
+          )
+        : [];
+    const [occasionCount] = await sql.query<{ total: number }>(
+      "SELECT count(*)::int AS total FROM catalog_reference_items WHERE kind = 'occasion'",
+    );
+    const occasionRows =
+      (occasionCount?.total ?? 0) > 0
+        ? await sql.query<{ data: unknown }>(
+            `SELECT data FROM catalog_reference_items
+             WHERE kind = 'occasion' AND is_published = TRUE
+             ORDER BY sort_order, id`,
+          )
+        : [];
+    return {
+      ...bundledCatalog(),
+      products: rows.map((row) => asProduct(row.data)),
+      packs: packRows.map((row) => catalogPackSchema.parse(row.data)),
+      occasions: occasionRows.map((row) => catalogOccasionSchema.parse(row.data)),
+      source: "database" as const,
+    };
   } catch (error) {
     if (dbSource === "neon") {
-      console.error("[catalog] Database connection failed; serving the bundled catalog.", error);
+      console.error("[catalog] Database read failed; serving the bundled catalog.", error);
       return bundledCatalog();
     }
     throw error;
   }
-
-  const [total] = await sql.query<{ total: number }>(
-    "SELECT count(*)::int AS total FROM catalog_products",
-  );
-  if (!total?.total) return bundledCatalog();
-
-  const rows = await sql.query<CatalogProductRow>(
-    `SELECT data, sort_order, is_published
-     FROM catalog_products
-     WHERE is_published = TRUE
-     ORDER BY sort_order, slug`,
-  );
-  const [packCount] = await sql.query<{ total: number }>(
-    "SELECT count(*)::int AS total FROM catalog_reference_items WHERE kind = 'pack'",
-  );
-  const packRows =
-    (packCount?.total ?? 0) > 0
-      ? await sql.query<{ data: unknown }>(
-          `SELECT data FROM catalog_reference_items
-           WHERE kind = 'pack' AND is_published = TRUE
-           ORDER BY sort_order, id`,
-        )
-      : [];
-  const [occasionCount] = await sql.query<{ total: number }>(
-    "SELECT count(*)::int AS total FROM catalog_reference_items WHERE kind = 'occasion'",
-  );
-  const occasionRows =
-    (occasionCount?.total ?? 0) > 0
-      ? await sql.query<{ data: unknown }>(
-          `SELECT data FROM catalog_reference_items
-           WHERE kind = 'occasion' AND is_published = TRUE
-           ORDER BY sort_order, id`,
-        )
-      : [];
-  return {
-    ...bundledCatalog(),
-    products: rows.map((row) => asProduct(row.data)),
-    packs: packRows.map((row) => catalogPackSchema.parse(row.data)),
-    occasions: occasionRows.map((row) => catalogOccasionSchema.parse(row.data)),
-    source: "database" as const,
-  };
 }
 
 export async function getCurrentCatalogProduct(slug: string) {

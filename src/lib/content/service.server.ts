@@ -21,22 +21,21 @@ function assertAdminEmail(email: string) {
 }
 
 export async function getPublishedSiteContent() {
-  let sql: Awaited<ReturnType<typeof getSql>>;
   try {
-    sql = await getSql();
+    const sql = await getSql();
+    const [row] = await sql.query<{ published_data: unknown }>(
+      `SELECT published_data
+       FROM store_site_content
+       WHERE content_key = 'storefront'`,
+    );
+    return row ? storefrontContentSchema.parse(row.published_data) : DEFAULT_SITE_CONTENT;
   } catch (error) {
     if (dbSource === "neon") {
-      console.error("[content] Database connection failed; serving default storefront content.", error);
+      console.error("[content] Database read failed; serving default storefront content.", error);
       return DEFAULT_SITE_CONTENT;
     }
     throw error;
   }
-  const [row] = await sql.query<{ published_data: unknown }>(
-    `SELECT published_data
-     FROM store_site_content
-     WHERE content_key = 'storefront'`,
-  );
-  return row ? storefrontContentSchema.parse(row.published_data) : DEFAULT_SITE_CONTENT;
 }
 
 export async function getAdminSiteContent(adminEmail: string) {

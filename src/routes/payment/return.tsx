@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { CeremonialLifecycle } from "@/components/lifecycle";
 import { BackLink, Button, Eyebrow } from "@/components/ui";
+import { waLink } from "@/lib/brand";
 import { confirmPayment } from "@/lib/payments/functions";
 import { useShop } from "@/lib/store";
 import { kes } from "@/lib/utils";
@@ -79,64 +81,124 @@ function PaymentReturnPage() {
           </p>
         </>
       ) : paymentStatus === "success" ? (
-        <>
-          <h1 className="mt-2 font-display text-4xl">Payment confirmed.</h1>
-          <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-            We’ve recorded your order and payment{amountDue ? ` of ${kes(amountDue)}` : ""}. Your
-            wording is not sent to production until you approve the proof.
-          </p>
-          {reference ? (
-            <p className="mt-3 break-all text-xs text-stone">Payment reference: {reference}</p>
-          ) : null}
-          {paidOrderId ? (
-            <Link
-              to="/proof/$orderId"
-              params={{ orderId: paidOrderId }}
-              search={{ reference }}
-              className="mt-6 inline-flex min-h-11 items-center bg-ink px-5 text-sm text-cream"
-            >
-              Open your engraving proof
-            </Link>
-          ) : null}
-        </>
+        <div className="mt-2 grid gap-6">
+          <CeremonialLifecycle activeStep={2} />
+          <div className="rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)] sm:p-6">
+            <h1 className="font-display text-3xl sm:text-4xl">Payment confirmed.</h1>
+            <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+              We’ve recorded your order and payment{amountDue ? ` of ${kes(amountDue)}` : ""}. Your
+              wording is not sent to production until you approve your engraving proof next.
+            </p>
+            {reference ? (
+              <p className="mt-3 break-all text-xs text-stone">Payment reference: {reference}</p>
+            ) : null}
+            {paidOrderId ? (
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  to="/proof/$orderId"
+                  params={{ orderId: paidOrderId }}
+                  search={{ reference }}
+                  className="inline-flex min-h-11 items-center rounded-xl bg-ink px-5 text-sm font-medium text-cream"
+                >
+                  Review &amp; approve proof
+                </Link>
+                <Link
+                  to="/orders/$orderId"
+                  params={{ orderId: paidOrderId }}
+                  search={{ reference }}
+                  className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 text-sm font-medium hover:border-brass"
+                >
+                  Track order status
+                </Link>
+              </div>
+            ) : null}
+          </div>
+        </div>
       ) : paymentStatus === "failed" ? (
-        <>
-          <h1 className="mt-2 font-display text-4xl">Payment not completed.</h1>
+        <div className="mt-2 rounded-2xl border border-line bg-cream p-5 sm:p-6">
+          <h1 className="font-display text-3xl sm:text-4xl">Payment not completed.</h1>
           <p className="mt-3 text-sm leading-relaxed text-ink-soft">
             Paystack did not confirm a successful payment. Your cart is still saved, and no proof
             has been sent for production.
           </p>
           <Link
             to="/checkout"
-            className="mt-6 inline-flex min-h-11 items-center bg-ink px-5 text-sm text-cream"
+            className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-ink px-5 text-sm font-medium text-cream"
           >
             Return to checkout
           </Link>
-        </>
+        </div>
       ) : paymentStatus === "pending" ? (
-        <>
-          <h1 className="mt-2 font-display text-4xl">Payment is still processing.</h1>
+        <div className="mt-2 rounded-2xl border border-line bg-cream p-5 sm:p-6">
+          <h1 className="font-display text-3xl sm:text-4xl">Payment is still processing.</h1>
           <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-            We have not marked this order as paid. Check again in a moment; your cart remains saved.
+            If you just completed an M-Pesa prompt or card authorization, wait a few seconds and
+            tap below. We have not marked this order paid yet, and your cart remains saved.
           </p>
-          <Button className="mt-6" onClick={() => setAttempt((value) => value + 1)}>
-            Check payment again
-          </Button>
-        </>
+          {reference ? (
+            <p className="mt-3 break-all text-xs text-stone">Payment reference: {reference}</p>
+          ) : null}
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button className="rounded-xl" onClick={() => setAttempt((value) => value + 1)}>
+              Check payment again
+            </Button>
+            <Link
+              to="/checkout"
+              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 text-sm font-medium hover:border-brass"
+            >
+              Return to checkout
+            </Link>
+            {reference ? (
+              <a
+                href={waLink(
+                  `Hello TouchAwards, please confirm my Paystack payment reference ${reference}.`,
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 text-sm font-medium hover:border-brass"
+              >
+                Ask desk on WhatsApp
+              </a>
+            ) : null}
+          </div>
+        </div>
       ) : (
-        <>
-          <h1 className="mt-2 font-display text-4xl">We couldn’t verify the payment yet.</h1>
+        <div className="mt-2 rounded-2xl border border-line bg-cream p-5 sm:p-6">
+          <h1 className="font-display text-3xl sm:text-4xl">We couldn’t verify the payment yet.</h1>
           <p className="mt-3 text-sm leading-relaxed text-ink-soft">
             {errorMessage || "Please retry the secure payment check."} Your cart remains saved.
           </p>
-          <Button
-            className="mt-6"
-            onClick={() => setAttempt((value) => value + 1)}
-            disabled={!reference}
-          >
-            Try verification again
-          </Button>
-        </>
+          {reference ? (
+            <p className="mt-3 break-all text-xs text-stone">Payment reference: {reference}</p>
+          ) : null}
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button
+              className="rounded-xl"
+              onClick={() => setAttempt((value) => value + 1)}
+              disabled={!reference}
+            >
+              Try verification again
+            </Button>
+            <Link
+              to="/checkout"
+              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 text-sm font-medium hover:border-brass"
+            >
+              Return to checkout
+            </Link>
+            {reference ? (
+              <a
+                href={waLink(
+                  `Hello TouchAwards, please help verify my Paystack payment reference ${reference}.`,
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 text-sm font-medium hover:border-brass"
+              >
+                Ask desk on WhatsApp
+              </a>
+            ) : null}
+          </div>
+        </div>
       )}
     </div>
   );

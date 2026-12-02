@@ -1,8 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Button, Eyebrow, Field, TextInput } from "@/components/ui";
-import { getProduct } from "@/lib/catalog";
+import {
+  AdminErrorBanner,
+  AdminKpiCard,
+  AdminPageHeader,
+  AdminSegmentedFilter,
+} from "@/components/admin-ui";
+import { Button, Field, TextInput } from "@/components/ui";
+import { ADDONS, getProduct } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import {
   assignAdminDeliveryOrder,
@@ -229,46 +236,23 @@ function AdminDeliveryPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Eyebrow>Operations · production handoff</Eyebrow>
-          <h1 className="mt-2 font-display text-4xl">Delivery queue</h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-            Paid orders in quality check, in transit, or recently delivered. Customers choose and
-            pay for a delivery window at checkout; assign an active rider here before dispatch. Live
-            location is not tracked.
-          </p>
-        </div>
-        <Button variant="ghost" onClick={() => void refresh()} disabled={loading}>
-          Refresh
-        </Button>
-      </div>
+    <div className="grid gap-5">
+      <AdminPageHeader
+        eyebrow="Operations · production handoff"
+        title="Delivery queue"
+        subtitle="Paid orders in quality check, transit, or delivered. Assign an active rider to the customer's checkout window before dispatch."
+        onRefresh={() => void refresh()}
+        refreshing={loading}
+      />
 
-      {loading ? <p className="mt-8 text-sm text-stone">Loading delivery records…</p> : null}
-      {error ? (
-        <p role="alert" className="mt-8 border border-brass bg-cream p-4 text-sm">
-          {error}
-          {error.includes("authorized admin") ||
-          error.includes("not allowed") ||
-          error.includes("Unauthorized") ||
-          error.includes("Auth is disabled")
-            ? " Enable production sign-in and configure the ADMIN_EMAILS allowlist."
-            : ""}
-          {error.includes("authorized admin") ||
-          error.includes("Unauthorized") ||
-          error.includes("Auth is disabled") ? (
-            <Link to="/login" className="ml-1 underline">
-              Sign in
-            </Link>
-          ) : null}
-        </p>
-      ) : null}
+      <AdminErrorBanner error={error} />
+
+      {loading ? <p className="text-sm text-stone">Loading delivery records…</p> : null}
 
       {!loading && !error ? (
         <>
-          <details className="mt-7 border border-line bg-cream">
-            <summary className="min-h-12 cursor-pointer content-center px-4 font-medium focus-visible:outline-2 focus-visible:outline-brass">
+          <details className="rounded-2xl border border-line bg-cream shadow-[var(--shadow-border)]">
+            <summary className="min-h-12 cursor-pointer content-center px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brass">
               Delivery setup · {riders.length} {riders.length === 1 ? "rider" : "riders"} ·{" "}
               {slots.length} {slots.length === 1 ? "window" : "windows"}
             </summary>
@@ -551,79 +535,58 @@ function AdminDeliveryPage() {
             </div>
           </details>
 
-          <section aria-label="Delivery summary" className="mt-8 grid grid-cols-3 gap-3">
-            {[
-              { label: "Ready to dispatch", value: counts.check },
-              { label: "Out for delivery", value: counts.out },
-              { label: "Delivered", value: counts.delivered },
-            ].map((item) => (
-              <div key={item.label} className="border border-line bg-cream p-4">
-                <p className="text-xs text-ink-soft">{item.label}</p>
-                <p className="mt-1 font-display text-3xl tabular-nums">{item.value}</p>
-              </div>
-            ))}
+          <section aria-label="Delivery summary" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <AdminKpiCard label="Ready to dispatch" value={counts.check} />
+            <AdminKpiCard label="Out for delivery" value={counts.out} />
+            <div className="col-span-2 sm:col-span-1">
+              <AdminKpiCard label="Delivered" value={counts.delivered} />
+            </div>
           </section>
 
-          <section aria-label="Search and filter delivery records" className="mt-7">
-            <label htmlFor="admin-delivery-search" className="sr-only">
-              Search by recipient, phone, order ID, or destination
-            </label>
-            <input
-              id="admin-delivery-search"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search recipient, phone, order ID, or destination"
-              className="min-h-12 w-full border border-line bg-cream px-4 text-base text-ink placeholder:text-stone focus:border-brass focus:outline-none"
-            />
-            <div
-              className="mt-3 flex flex-wrap gap-2"
-              role="group"
-              aria-label="Filter delivery status"
-            >
-              {deliveryFilters.map((option) => {
-                const count = orders.filter((order) =>
-                  matchesDeliveryFilter(order, option.id),
-                ).length;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    aria-pressed={filter === option.id}
-                    onClick={() => setFilter(option.id)}
-                    className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass ${
-                      filter === option.id
-                        ? "border-ink bg-ink text-cream"
-                        : "border-line bg-cream text-ink-soft hover:border-brass hover:text-ink"
-                    }`}
-                  >
-                    {option.label}
-                    <span className="tabular-nums opacity-75">{count}</span>
-                  </button>
-                );
-              })}
+          <section aria-label="Search and filter delivery records" className="grid gap-3">
+            <div className="relative">
+              <label htmlFor="admin-delivery-search" className="sr-only">
+                Search by recipient, phone, order ID, or destination
+              </label>
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-stone" />
+              <input
+                id="admin-delivery-search"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search recipient, phone, order ID, or destination"
+                className="min-h-11 w-full rounded-xl border border-line bg-cream pr-4 pl-10 text-sm text-ink placeholder:text-stone focus:border-brass focus:outline-none"
+              />
             </div>
-            <p className="mt-3 text-sm text-ink-soft" aria-live="polite">
+            <AdminSegmentedFilter
+              label="Filter delivery status"
+              options={deliveryFilters.map((option) => ({
+                ...option,
+                count: orders.filter((order) => matchesDeliveryFilter(order, option.id)).length,
+              }))}
+              value={filter}
+              onChange={setFilter}
+            />
+            <p className="text-xs text-ink-soft" aria-live="polite">
               {visibleOrders.length} {visibleOrders.length === 1 ? "order" : "orders"} shown
             </p>
             {orders.length === 200 ? (
-              <p className="mt-2 text-xs text-stone">
-                Showing up to 200 delivery records, prioritized by stage and recency. Search and
-                filters apply to this loaded set.
+              <p className="text-xs text-stone">
+                Showing up to 200 delivery records, prioritized by stage and recency.
               </p>
             ) : null}
           </section>
 
           {orders.length === 0 ? (
-            <p className="mt-5 border border-line bg-cream p-5 text-sm text-ink-soft">
+            <p className="rounded-2xl border border-line bg-cream p-6 text-sm text-ink-soft">
               No paid orders are currently in quality check, transit, or completed delivery.
             </p>
           ) : visibleOrders.length === 0 ? (
-            <p className="mt-5 border border-line bg-cream p-5 text-sm text-ink-soft">
+            <p className="rounded-2xl border border-line bg-cream p-6 text-sm text-ink-soft">
               No delivery records match this search and status.
             </p>
           ) : (
-            <ul className="mt-5 grid gap-3">
+            <ul className="grid gap-3.5">
               {visibleOrders.map((order) => {
                 const itemCount = order.lines.reduce((sum, line) => sum + line.qty, 0);
                 const assignmentDraft = assignmentDrafts[order.id] ?? {
@@ -637,7 +600,7 @@ function AdminDeliveryPage() {
                 return (
                   <li
                     key={order.id}
-                    className="grid gap-4 border border-line bg-cream p-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-center sm:p-5"
+                    className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-center sm:p-5"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -657,6 +620,20 @@ function AdminDeliveryPage() {
                           .map((line) => getProduct(line.slug, products)?.name ?? line.slug)
                           .join(", ")}
                       </p>
+                      {order.lines.some((line) => line.addons.length > 0) ? (
+                        <p className="mt-1 text-xs font-medium text-brass-deep">
+                          Pack extras:{" "}
+                          {Array.from(
+                            new Set(
+                              order.lines.flatMap((line) =>
+                                line.addons.map(
+                                  (id) => ADDONS.find((addon) => addon.id === id)?.label ?? id,
+                                ),
+                              ),
+                            ),
+                          ).join(", ")}
+                        </p>
+                      ) : null}
                     </div>
                     <div className="grid gap-1 text-sm text-ink-soft">
                       {order.phone ? (

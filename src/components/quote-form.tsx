@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, CheckCircle2, Mail, MessageCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronDown, Mail, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { BRAND, waLink } from "@/lib/brand";
 import { submitQuoteRequest } from "@/lib/quotes/functions";
@@ -126,13 +126,6 @@ export function QuoteForm({
         </div>
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Organisation (optional)">
-          <TextInput
-            className="rounded-lg"
-            value={form.organisation}
-            onChange={(e) => set("organisation", e.target.value)}
-          />
-        </Field>
         <Field label="Your name" hint="Required">
           <TextInput
             required
@@ -141,7 +134,7 @@ export function QuoteForm({
             onChange={(e) => set("name", e.target.value)}
           />
         </Field>
-        <Field label="Phone" hint="Required">
+        <Field label="Phone / WhatsApp" hint="Required">
           <TextInput
             required
             className="rounded-lg"
@@ -150,24 +143,13 @@ export function QuoteForm({
             onChange={(e) => set("phone", e.target.value)}
           />
         </Field>
-        <Field label="Email (optional)">
+        <Field label="Organisation (optional)">
           <TextInput
-            type="email"
             className="rounded-lg"
-            value={form.email}
-            onChange={(e) => set("email", e.target.value)}
+            value={form.organisation}
+            onChange={(e) => set("organisation", e.target.value)}
           />
         </Field>
-        {!context ? (
-          <Field label="Quantity (optional)">
-            <TextInput
-              className="rounded-lg"
-              value={form.quantity}
-              onChange={(e) => set("quantity", e.target.value)}
-              placeholder="e.g. 40"
-            />
-          </Field>
-        ) : null}
         <Field label="Event date (optional)">
           <TextInput
             type="date"
@@ -177,37 +159,74 @@ export function QuoteForm({
           />
         </Field>
       </div>
-      <Field label="Budget (optional)">
-        <TextInput
-          className="rounded-lg"
-          value={form.budget}
-          onChange={(e) => set("budget", e.target.value)}
-          placeholder="Per piece or total"
-        />
-      </Field>
+
       {!context ? (
-        <Field label="What are you awarding?">
-          <TextArea
-            className="rounded-lg"
-            value={form.interest}
-            onChange={(e) => set("interest", e.target.value)}
-          />
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Approximate quantity (optional)">
+            <TextInput
+              className="rounded-lg"
+              value={form.quantity}
+              onChange={(e) => set("quantity", e.target.value)}
+              placeholder="e.g. 25"
+            />
+          </Field>
+          <Field label="What are you awarding?">
+            <TextInput
+              className="rounded-lg"
+              value={form.interest}
+              onChange={(e) => set("interest", e.target.value)}
+              placeholder="e.g. Long service crystal awards"
+            />
+          </Field>
+        </div>
       ) : null}
-      <Field label="Anything else (optional)">
-        <TextArea
-          className="rounded-lg"
-          value={form.message}
-          onChange={(e) => set("message", e.target.value)}
-        />
-      </Field>
-      <p className="text-xs leading-relaxed text-stone">
-        Preparing this request saves your contact and award details to the TouchAwards order desk so
-        our team can follow up. You can then choose whether to send a WhatsApp or email draft too.
-      </p>
+
+      <details className="group rounded-xl border border-line bg-paper p-3.5">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-ink marker:hidden">
+          <span>Add email, budget or notes (optional)</span>
+          <ChevronDown className="size-4 text-stone transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="mt-3 grid gap-4 border-t border-line pt-3 sm:grid-cols-2">
+          <Field label="Email (optional)">
+            <TextInput
+              type="email"
+              className="rounded-lg"
+              value={form.email}
+              onChange={(e) => set("email", e.target.value)}
+            />
+          </Field>
+          <Field label="Budget (optional)">
+            <TextInput
+              className="rounded-lg"
+              value={form.budget}
+              onChange={(e) => set("budget", e.target.value)}
+              placeholder="Per piece or total"
+            />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label="Anything else (optional)">
+              <TextArea
+                className="rounded-lg"
+                value={form.message}
+                onChange={(e) => set("message", e.target.value)}
+              />
+            </Field>
+          </div>
+        </div>
+      </details>
+
+      <div className="rounded-xl border border-line/80 bg-paper px-4 py-3 text-xs text-ink-soft">
+        <p className="font-medium tracking-wider text-stone uppercase">What happens next</p>
+        <ol className="mt-2 grid gap-1.5 sm:grid-cols-3">
+          <li>1. Saved directly to our Nairobi order desk.</li>
+          <li>2. We confirm stock, timing &amp; bulk pricing.</li>
+          <li>3. Optional WhatsApp or email draft next.</li>
+        </ol>
+      </div>
+
       <div className="grid gap-2 border-t border-line pt-4 sm:flex sm:items-center sm:gap-4">
         <Button type="submit" className="w-full rounded-lg sm:w-auto" disabled={isSubmitting}>
-          {isSubmitting ? "Saving request…" : "Prepare quote request"}
+          {isSubmitting ? "Saving request…" : "Request written quote"}
         </Button>
       </div>
     </form>

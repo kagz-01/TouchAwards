@@ -8,7 +8,12 @@ import { effectiveQty, priceCart, priceCheckoutTotals } from "@/lib/pricing";
 import { readyDate } from "@/lib/utils";
 import type { CartLine, Order, OrderContact, OrderStatus } from "@/lib/store";
 import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
-import { isAdminEmail, toMinorUnits, verifyPaystackSignature } from "./core";
+import {
+  buildPaystackMetadata,
+  isAdminEmail,
+  toMinorUnits,
+  verifyPaystackSignature,
+} from "./core";
 import {
   adminOrderLookupSchema,
   adminOrderListSchema,
@@ -346,17 +351,19 @@ export async function startPaystackCheckout(raw: unknown) {
         currency: "KES",
         reference,
         callback_url: callbackUrl,
-        metadata: {
-          order_id: id,
-          amount_due_kes: dueNow,
-          delivery_slot_name: deliverySlot?.name ?? null,
-          delivery_fee_kes: deliveryFeeKes,
-          order_total_kes: total,
-          item_count: lines.reduce(
+        metadata: buildPaystackMetadata({
+          orderId: id,
+          amountDueKes: dueNow,
+          deliverySlotName: deliverySlot?.name ?? null,
+          deliveryFeeKes: deliveryFeeKes,
+          orderTotalKes: total,
+          itemCount: lines.reduce(
             (count, line) => count + Math.max(line.qty, line.names.length),
             0,
           ),
-        },
+          company: contact.company,
+          eventDate: contact.eventDate,
+        }),
       }),
       signal: AbortSignal.timeout(15_000),
     });
@@ -447,8 +454,10 @@ async function verifyPaystackTransaction(reference: string, secret: string) {
   const result = (await response.json()) as PaystackResponse<PaystackTransaction>;
   if (!response.ok || result.status !== true || !result.data) {
     throw new PaymentError(
-      "We couldn't confirm this payment yet. Please refresh to try again.",
-      502,
+      response.status === 404
+        ? "Paystack has not recorded a transaction for this reference yet."
+        : "We couldn't confirm this payment yet. Please refresh to try again.",
+      response.status === 404 ? 404 : 502,
     );
   }
   return result.data;
@@ -793,7 +802,7 @@ export async function recordCustomerProofDecision(raw: unknown) {
        UPDATE store_orders
        SET fulfillment_status = $3, proof_note = $4, lines = $5::jsonb, updated_at = now()
      WHERE id = $1 AND payment_reference = $2 AND payment_status = 'success'
-       AND fulfillment_status IN ('proof', 'change') AND lines = $6::jsonb
+       AND fulfillment_status IN ('proof', 'change') AND lines = $8::jsonb
        RETURNING id
      )
      INSERT INTO store_order_events (order_id, event_type, actor, details)
@@ -1160,4 +1169,71 @@ export async function retryAdminPaymentNotifications(raw: unknown, adminEmail: s
   }
   await sendAdminNotifications(rows[0]!.id, input.orderId);
   return { sent: true };
+}
+
+/** Verify an order directly with Paystack on behalf of an authorized admin. */
+export async function verifyAdminPaystackPayment(raw: unknown, adminEmail: string) {
+  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
+    throw new PaymentError("You are not allowed to manage payments.", 403);
+  }
+  const input = adminOrderLookupSchema.parse(raw);
+  const { secret } = assertPaymentConfiguration();
+  const sql = await getSql();
+  const [order] = await sql.query<{
+    id: string;
+    payment_reference: string;
+  }>(`SELECT id, payment_reference FROM store_orders WHERE id = $1`, [input.orderId]);
+  if (!order) {
+    throw new PaymentError("Order not found.", 404);
+  }
+
+  const transaction = await verifyPaystackTransaction(order.payment_reference, secret);
+  await persistVerifiedTransaction(order.payment_reference, transaction);
+
+  const [updated] = await sql.query<{
+    id: string;
+    payment_reference: string;
+    payment_status: "initializing" | "pending" | "success" | "failed";
+    fulfillment_status: OrderStatus | "awaiting_payment";
+    amount_paid_kes: number;
+    channel: string | null;
+    provider_status: string | null;
+  }>(
+    `SELECT o.id, o.payment_reference, o.payment_status, o.fulfillment_status,
+            o.amount_paid_kes, p.channel, p.provider_status
+     FROM store_orders o
+     LEFT JOIN store_payments p ON p.order_id = o.id
+     WHERE o.id = $1
+     ORDER BY p.created_at DESC NULLS LAST
+     LIMIT 1`,
+    [order.id],
+  );
+  if (!updated) {
+    throw new PaymentError("Order record disappeared after verification.", 404);
+  }
+
+  await sql.query(
+    `INSERT INTO store_order_events (order_id, event_type, actor, details)
+     VALUES ($1, 'admin_payment_verified', 'admin', $2::jsonb)`,
+    [
+      order.id,
+      JSON.stringify({
+        admin_email: adminEmail.toLowerCase(),
+        reference: updated.payment_reference,
+        payment_status: updated.payment_status,
+        provider_status: updated.provider_status,
+        channel: updated.channel,
+      }),
+    ],
+  );
+
+  return {
+    orderId: updated.id,
+    reference: updated.payment_reference,
+    paymentStatus: updated.payment_status,
+    fulfillmentStatus: updated.fulfillment_status,
+    amountPaidKes: updated.amount_paid_kes,
+    channel: updated.channel,
+    providerStatus: updated.provider_status,
+  };
 }

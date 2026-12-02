@@ -217,15 +217,15 @@ export function EngraveFields({
       ) : null}
       <div className="border-t border-line pt-4">
         <Field
-          label="Logo (optional)"
-          hint="PNG or SVG gives the cleanest preview. This file stays in this browser and is not sent with checkout."
+          label="Logo for preview (optional)"
+          hint="PNG or SVG gives the cleanest preview. For print production, our team will ask for your original vector/high-res file with your proof."
         >
           <input
             ref={logoInputRef}
             type="file"
             accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml"
             onChange={onLogo}
-            className="block w-full rounded-lg border border-dashed border-line bg-paper p-3 text-sm file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-brand-burgundy file:px-3 file:text-white file:transition-colors hover:file:bg-brand-burgundy-hover"
+            className="block w-full rounded-xl border border-dashed border-line bg-paper p-3 text-sm file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-brand-burgundy file:px-3 file:text-white file:transition-colors hover:file:bg-brand-burgundy-hover"
           />
         </Field>
       </div>

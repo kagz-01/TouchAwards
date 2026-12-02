@@ -121,3 +121,12 @@ export const resendAdminPaymentNotice = createServerFn({ method: "POST" })
     const { retryAdminPaymentNotifications } = await import("./service.server");
     return retryAdminPaymentNotifications(data, email);
   });
+
+export const verifyAdminOrderPayment = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(adminOrderLookupSchema)
+  .handler(async ({ data, context }) => {
+    const email = await getAdminEmail(context.bearerToken);
+    const { verifyAdminPaystackPayment } = await import("./service.server");
+    return verifyAdminPaystackPayment(data, email);
+  });

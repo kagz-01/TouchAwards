@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { EngraveFields } from "@/components/engrave";
+import { CeremonialLifecycle } from "@/components/lifecycle";
 import { AwardPreview } from "@/components/preview";
 import { BackLink, Button, Eyebrow } from "@/components/ui";
 import { waLink } from "@/lib/brand";
@@ -136,15 +137,10 @@ function ProofPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <BackLink to="/orders" label="Back to orders" className="mb-4" preferHistory={false} />
-      <nav aria-label="Order progress" className="mb-5 flex items-center gap-2 text-xs sm:gap-3">
-        <span className="text-stone">1. Cart</span>
-        <span className="h-px w-6 bg-line sm:w-8" aria-hidden="true" />
-        <span className="text-stone">2. Checkout</span>
-        <span className="h-px w-6 bg-line sm:w-8" aria-hidden="true" />
-        <span aria-current="step" className="font-medium text-ink">
-          3. Proof
-        </span>
-      </nav>
+      <CeremonialLifecycle
+        activeStep={locked && currentOrder.paymentStatus === "success" ? 3 : 2}
+        className="mb-6"
+      />
       <Eyebrow>Proof {order.id}</Eyebrow>
       <h1 className="mt-2 font-display text-4xl">
         {locked ? "This wording is locked." : "Read every name before you approve."}
@@ -179,14 +175,16 @@ function ProofPage() {
           return (
             <li
               key={line.id}
-              className="grid gap-4 border border-line bg-cream p-4 sm:grid-cols-[10rem_1fr]"
+              className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-[10rem_1fr]"
             >
-              <AwardPreview
-                product={product}
-                engraving={line.engraving}
-                name={line.names[0]}
-                className="aspect-square sm:aspect-[4/5]"
-              />
+              <div className="overflow-hidden rounded-xl border border-line/60 bg-paper-deep">
+                <AwardPreview
+                  product={product}
+                  engraving={line.engraving}
+                  name={line.names[0]}
+                  className="aspect-square sm:aspect-[4/5]"
+                />
+              </div>
               <div>
                 <p className="font-display text-xl">{product.name}</p>
                 {line.names.length > 0 ? (
@@ -220,7 +218,7 @@ function ProofPage() {
       </ul>
 
       {locked ? (
-        <div className="mt-8">
+        <div className="crystal-glass mt-8 rounded-2xl border p-5">
           <p className="text-sm text-ink-soft">
             Approved wording is what we cut. If we miss it, we remake the piece. Follow the order
             from the workshop steps.
@@ -229,40 +227,60 @@ function ProofPage() {
             to="/orders/$orderId"
             params={{ orderId: order.id }}
             search={order.paymentReference ? { reference: order.paymentReference } : {}}
-            className="mt-4 inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream"
+            className="brass-sheen mt-4 inline-flex min-h-11 items-center rounded-xl bg-ink px-5 text-sm font-medium text-cream"
           >
             Track this order
           </Link>
         </div>
       ) : (
-        <div className="mt-8 grid gap-4">
-          <label className="block text-sm text-ink-soft">
-            What should change?
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="mt-1 min-h-24 w-full border border-line bg-cream px-3 py-2 text-base"
-            />
-          </label>
+        <div className="crystal-glass mt-8 grid gap-4 rounded-2xl border p-5">
+          <div>
+            <h2 className="font-display text-2xl">Ready to approve, or need a change?</h2>
+            <p className="mt-1 text-sm text-ink-soft">
+              Approving sends this exact wording to our engraving workshop. Requesting a change keeps production paused.
+            </p>
+          </div>
           <div className="flex flex-wrap gap-3">
-            <Button type="button" disabled={saving} onClick={() => void submitDecision("approve")}>
-              {saving ? "Saving…" : "Approve proof"}
-            </Button>
             <Button
               type="button"
-              variant="ghost"
+              className="brass-sheen w-full rounded-xl sm:w-auto"
               disabled={saving}
-              onClick={() => void submitDecision("request_change")}
+              onClick={() => void submitDecision("approve")}
             >
-              Request a change
+              {saving ? "Saving…" : "Approve proof & start production"}
             </Button>
             <a
-              className="inline-flex min-h-11 items-center px-2 text-sm underline"
+              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 text-sm font-medium hover:border-brass"
               href={waLink(`Proof ${order.id}. Please call me about the wording.`)}
             >
               Ask on WhatsApp
             </a>
           </div>
+          <details className="border-t border-line pt-3">
+            <summary className="min-h-10 cursor-pointer content-center text-sm font-medium text-ink-soft hover:text-ink">
+              Or request a wording change before approving
+            </summary>
+            <div className="mt-3 grid gap-3">
+              <label className="block text-sm text-ink-soft">
+                What should change?
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Describe the correction or spelling change needed"
+                  className="mt-1 min-h-24 w-full rounded-xl border border-line bg-paper px-3 py-2 text-base"
+                />
+              </label>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-fit rounded-xl"
+                disabled={saving}
+                onClick={() => void submitDecision("request_change")}
+              >
+                Save change request
+              </Button>
+            </div>
+          </details>
         </div>
       )}
     </div>

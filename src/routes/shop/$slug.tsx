@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AlertTriangle, CalendarCheck2, Check, Scale, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EngraveFields } from "@/components/engrave";
 import { AwardPreview } from "@/components/preview";
 import { ProductCard } from "@/components/product-card";
 import { BackLink, Button } from "@/components/ui";
-import { BRAND } from "@/lib/brand";
+import { BRAND, waLink } from "@/lib/brand";
 import { getBrandingMethod } from "@/lib/branding";
 import {
   ADDONS,
@@ -19,9 +20,9 @@ import {
 } from "@/lib/catalog";
 import { getPublicCatalog } from "@/lib/catalog/functions";
 import { useCatalog } from "@/lib/catalog/context";
-import { blankEngraving, useShop } from "@/lib/store";
+import { blankEngraving, useShop, useShopReady } from "@/lib/store";
 import { canonicalUrl, serializeJsonLd } from "@/lib/seo";
-import { formatDay, kes, readyDate } from "@/lib/utils";
+import { cn, formatDay, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/shop/$slug")({
   loader: async ({ params }) => {
@@ -49,7 +50,10 @@ export const Route = createFileRoute("/shop/$slug")({
 function ProductPage() {
   const product = Route.useLoaderData();
   const { products } = useCatalog();
+  const ready = useShopReady();
   const addLine = useShop((s) => s.addLine);
+  const compare = useShop((s) => s.compare);
+  const toggleCompare = useShop((s) => s.toggleCompare);
   const draft = useShop((s) => s.draft);
   const setDraft = useShop((s) => s.setDraft);
   const navigate = useNavigate();
@@ -63,6 +67,12 @@ function ProductPage() {
   const [engraving, setEngraving] = useState(blankEngraving);
   const [namesText, setNamesText] = useState("");
   const [nameIndex, setNameIndex] = useState(0);
+
+  useEffect(() => {
+    setPlace(draft.place);
+    setEventDate(draft.eventDate);
+    setTown(draft.town);
+  }, [draft.place, draft.eventDate, draft.town]);
 
   useEffect(() => {
     setPhoto(0);
@@ -97,8 +107,13 @@ function ProductPage() {
   }
 
   const selectedProduct = product;
+  const isCompared = ready && compare.includes(selectedProduct.slug);
   const orderQty = names.length > 1 ? names.length : qty;
+  const singleUnit = unitPrice(selectedProduct, 1, selectedProduct.sized ? sizeId : undefined);
   const unit = unitPrice(selectedProduct, orderQty, selectedProduct.sized ? sizeId : undefined);
+  const savingsPct =
+    singleUnit > unit ? Math.round(((singleUnit - unit) / singleUnit) * 100) : 0;
+  const longNames = names.filter((name) => name.length > 24);
   const addonEach = addons.reduce(
     (sum, id) => sum + (ADDONS.find((a) => a.id === id)?.price ?? 0),
     0,
@@ -144,8 +159,16 @@ function ProductPage() {
 
   function add() {
     if (!engraving.lines[0].trim() && names.length === 0) {
-      toast.error("Add the recipient’s name, or a list of names.");
-      document.getElementById("engrave")?.scrollIntoView({ behavior: "smooth" });
+      toast.error("Add the recipient’s name, or paste a list of names.");
+      const target = document.getElementById("engrave");
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const firstInput = target?.querySelector<HTMLInputElement>("input");
+      window.setTimeout(() => firstInput?.focus(), 250);
+      return;
+    }
+    if (longNames.length > 0) {
+      toast.error(`${longNames.length} name(s) exceed 24 characters — shorten them for crisp engraving.`);
+      document.getElementById("bulk-names-section")?.scrollIntoView({ behavior: "smooth" });
       return;
     }
     addLine({
@@ -173,28 +196,52 @@ function ProductPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 pb-28 sm:px-6 lg:pb-8">
+    <div className="mx-auto max-w-6xl px-4 py-8 pb-28 sm:px-6 lg:pb-12">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: productStructuredData }}
       />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <BackLink to="/shop" label="Back to shop" />
-        <p className="text-sm text-stone">SKU {product.sku}</p>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              if (!isCompared && compare.length >= 3) {
+                toast.info("Up to 3 awards can be compared at once.");
+                return;
+              }
+              toggleCompare(selectedProduct.slug);
+            }}
+            aria-pressed={isCompared}
+            className={cn(
+              "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+              isCompared
+                ? "border-ink bg-ink text-cream"
+                : "border-line bg-cream text-ink hover:border-brass",
+            )}
+          >
+            {isCompared ? <Check className="size-3.5" /> : <Scale className="size-3.5" />}
+            {isCompared ? "Comparing" : "Compare"}
+          </button>
+          <p className="font-mono text-xs text-stone sm:text-sm">SKU {product.sku}</p>
+        </div>
       </div>
       <div className="mt-4 grid min-w-0 gap-6 lg:grid-cols-2 lg:gap-10">
-        <div className="min-w-0">
-          <AwardPreview
-            product={previewProduct}
-            engraving={engraving}
-            name={shownName}
-            className="aspect-square sm:aspect-4/5"
-          />
+        <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+          <div className="overflow-hidden rounded-2xl border border-line/70 bg-paper-deep shadow-[var(--shadow-border)]">
+            <AwardPreview
+              product={previewProduct}
+              engraving={engraving}
+              name={shownName}
+              className="aspect-square sm:aspect-4/5"
+            />
+          </div>
           {names.length > 1 ? (
-            <div className="mt-3 flex items-center justify-between text-sm">
+            <div className="mt-3 flex items-center justify-between rounded-xl border border-line bg-cream px-3 py-1.5 text-sm">
               <button
                 type="button"
-                className="min-h-11 px-2 underline"
+                className="min-h-10 px-2 underline underline-offset-4"
                 onClick={() => setNameIndex((i) => (i - 1 + names.length) % names.length)}
               >
                 Previous name
@@ -204,7 +251,7 @@ function ProductPage() {
               </span>
               <button
                 type="button"
-                className="min-h-11 px-2 underline"
+                className="min-h-10 px-2 underline underline-offset-4"
                 onClick={() => setNameIndex((i) => (i + 1) % names.length)}
               >
                 Next name
@@ -218,9 +265,12 @@ function ProductPage() {
                   key={src}
                   type="button"
                   onClick={() => setPhoto(index)}
-                  className={index === photo ? "border border-ink" : "border border-transparent"}
+                  className={cn(
+                    "overflow-hidden rounded-lg border transition-colors",
+                    index === photo ? "border-ink" : "border-line/70 hover:border-brass",
+                  )}
                 >
-                  <img src={src} alt="" className="h-20 w-16 object-contain bg-paper-deep" />
+                  <img src={src} alt="" className="h-20 w-16 bg-paper-deep object-contain p-1" />
                 </button>
               ))}
             </div>
@@ -234,17 +284,17 @@ function ProductPage() {
             <span className="font-medium">A good fit for:</span> {product.ideal}
           </p>
           <dl className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-            <div className="rounded-lg border border-line bg-cream px-3 py-2">
+            <div className="rounded-xl border border-line bg-cream px-3 py-2">
               <dt className="text-xs text-stone">Material</dt>
               <dd className="mt-0.5 font-medium">{materialLabel(product.material)}</dd>
             </div>
-            <div className="rounded-lg border border-line bg-cream px-3 py-2">
+            <div className="rounded-xl border border-line bg-cream px-3 py-2">
               <dt className="text-xs text-stone">Approx. size</dt>
               <dd className="mt-0.5 font-medium">{product.cm}</dd>
             </div>
-            <div className="rounded-lg border border-line bg-cream px-3 py-2">
+            <div className="col-span-2 rounded-xl border border-line bg-cream px-3 py-2 sm:col-span-1">
               <dt className="text-xs text-stone">Engraving</dt>
-              <dd className="mt-0.5 font-medium">Preview, then approve proof</dd>
+              <dd className="mt-0.5 font-medium">{product.lead}d after proof</dd>
             </div>
           </dl>
           {product.ready || product.kenyan ? (
@@ -262,224 +312,307 @@ function ProductPage() {
             </div>
           ) : null}
 
-          <div className="mt-5 rounded-xl border border-line bg-paper p-4">
-            <p className="text-xs font-medium tracking-wide text-stone uppercase">
-              Your estimate · {orderQty} {orderQty === 1 ? "award" : "awards"}
-            </p>
+          <div className="mt-5 rounded-2xl border border-line bg-paper p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-medium tracking-wide text-stone uppercase">
+                Your estimate · {orderQty} {orderQty === 1 ? "award" : "awards"}
+              </p>
+              {savingsPct > 0 ? (
+                <span className="rounded-full bg-brass/20 px-2.5 py-0.5 text-xs font-semibold text-brass-deep">
+                  Bulk tier: save {savingsPct}%
+                </span>
+              ) : null}
+            </div>
             <p className="mt-1 font-display text-3xl tabular-nums">
               {kes(total)} <span className="font-sans text-sm text-stone">estimated total</span>
             </p>
             <p className="mt-1 text-sm text-ink-soft">
               {kes(unit)} per award{addons.length > 0 ? ", before selected extras" : ""}.
-              {orderQty > 1 ? " Quantity pricing is included." : " Save on larger quantities."}
+              {orderQty > 1 ? " Quantity discount applied." : " Tap a tier below to preview bulk savings."}
             </p>
           </div>
 
-          <div className="mt-4">
-            <p className="text-xs font-medium tracking-wide text-stone uppercase">
-              Price per award by quantity
+          <section className="mt-6 border-t border-line pt-5">
+            <p className="text-xs font-medium tracking-widest text-brass uppercase">
+              Step 1 · Size &amp; quantity tier
             </p>
-            <div
-              role="group"
-              aria-label="Quantity prices"
-              className="-mx-4 mt-2 w-[calc(100%+2rem)] overflow-x-auto px-4 pb-1 sm:hidden"
-            >
-              <div className="flex w-max gap-2">
-                {QTY_BREAKS.map((quantity) => (
-                  <div
-                    key={quantity}
-                    aria-current={activePriceBreak === quantity ? "true" : undefined}
-                    className={
-                      activePriceBreak === quantity
-                        ? "min-w-20 rounded-lg border border-ink bg-ink px-3 py-2 text-cream"
-                        : "min-w-20 rounded-lg border border-line bg-cream px-3 py-2"
-                    }
-                  >
-                    <p className="text-xs">{quantity === 50 ? "50+" : quantity}</p>
-                    <p className="mt-1 whitespace-nowrap text-xs font-medium tabular-nums">
-                      {kes(unitPrice(product, quantity, product.sized ? sizeId : undefined))}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="mt-2 hidden overflow-x-auto sm:block">
-              <table className="w-full text-left text-sm">
-                <caption className="sr-only">
-                  Price per award by order quantity in Kenyan shillings
-                </caption>
-                <thead className="text-stone">
-                  <tr>
-                    {QTY_BREAKS.map((quantity) => (
-                      <th key={quantity} scope="col" className="py-1 pr-3 font-medium">
-                        {quantity === 50 ? "50+" : quantity}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="tabular-nums">
-                    {QTY_BREAKS.map((quantity) => (
-                      <td key={quantity} className="py-1 pr-3">
-                        {kes(unitPrice(product, quantity, product.sized ? sizeId : undefined))}
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+            <h2 className="mt-1 font-display text-2xl">Choose your quantity</h2>
 
-          {product.sized ? (
-            <div className="mt-5">
-              <p className="mb-2 text-sm">Height</p>
-              <div className="grid grid-cols-3 gap-2">
-                {SIZES.map((size) => (
-                  <button
-                    key={size.id}
-                    type="button"
-                    onClick={() => setSizeId(size.id)}
-                    aria-pressed={sizeId === size.id}
-                    className={
-                      sizeId === size.id
-                        ? "min-h-11 border border-ink bg-ink px-3 text-left text-sm text-cream"
-                        : "min-h-11 border border-line px-3 text-left text-sm"
-                    }
-                  >
-                    <span className="block">{size.label}</span>
-                    <span className="block text-xs opacity-80">{size.note}</span>
-                  </button>
-                ))}
+            {product.sized ? (
+              <div className="mt-4">
+                <p className="mb-2 text-sm font-medium text-ink">Height</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {SIZES.map((size) => (
+                    <button
+                      key={size.id}
+                      type="button"
+                      onClick={() => setSizeId(size.id)}
+                      aria-pressed={sizeId === size.id}
+                      className={
+                        sizeId === size.id
+                          ? "min-h-11 rounded-xl border border-ink bg-ink px-3 py-2 text-left text-sm text-cream"
+                          : "min-h-11 rounded-xl border border-line bg-cream px-3 py-2 text-left text-sm transition-colors hover:border-brass"
+                      }
+                    >
+                      <span className="block font-medium">{size.label}</span>
+                      <span className="block text-xs opacity-80">{size.note}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="mt-4">
+              <p className="text-xs font-medium tracking-wide text-stone uppercase">
+                Tap a quantity break to preview unit pricing
+              </p>
+              <div
+                role="group"
+                aria-label="Quantity price tiers"
+                className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5"
+              >
+                {QTY_BREAKS.map((quantity) => {
+                  const isTier = activePriceBreak === quantity;
+                  const tierPrice = unitPrice(product, quantity, product.sized ? sizeId : undefined);
+                  return (
+                    <button
+                      key={quantity}
+                      type="button"
+                      disabled={names.length > 1}
+                      onClick={() => setQty(quantity)}
+                      aria-pressed={isTier}
+                      className={cn(
+                        "min-h-14 rounded-xl border px-2.5 py-2 text-left transition-colors disabled:opacity-60",
+                        isTier
+                          ? "border-ink bg-ink text-cream"
+                          : "border-line bg-cream text-ink hover:border-brass",
+                      )}
+                    >
+                      <span className="block text-xs opacity-80">
+                        {quantity === 50 ? "50+ pcs" : `${quantity} ${quantity === 1 ? "pc" : "pcs"}`}
+                      </span>
+                      <span className="mt-0.5 block whitespace-nowrap text-xs font-semibold tabular-nums sm:text-sm">
+                        {kes(tierPrice)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          ) : null}
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-medium text-ink">
+                Exact quantity
+                <input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={names.length > 1 ? names.length : qty}
+                  disabled={names.length > 1}
+                  onChange={(e) =>
+                    setQty(Math.min(500, Math.max(1, Number.parseInt(e.target.value, 10) || 1)))
+                  }
+                  className="mt-1 min-h-11 w-full rounded-xl border border-line bg-cream px-3 tabular-nums disabled:opacity-60"
+                />
+                {names.length > 1 ? (
+                  <span className="mt-1 block text-xs font-normal text-stone">
+                    Matched to your {names.length} recipient names below.
+                  </span>
+                ) : null}
+              </label>
+            </div>
+          </section>
 
           <div id="engrave" className="mt-8 scroll-mt-24 border-t border-line pt-6">
             <p className="text-xs font-medium tracking-widest text-brass uppercase">
-              Step 1 · Personalise
+              Step 2 · Personalise
             </p>
             <h2 className="mt-1 font-display text-2xl">Add your engraving</h2>
             <p className="mt-1 mb-4 text-sm text-ink-soft">
-              Preview the wording here. We’ll send a separate proof for you to approve before we
-              engrave.
+              Preview the wording as you type. We’ll send a separate production proof for your sign-off before engraving.
             </p>
+
+            {/* Compact mobile live-wording strip so 375px–532px users see live updates without scrolling */}
+            <div className="crystal-glass mb-4 flex items-center gap-3 rounded-xl border p-2.5 lg:hidden">
+              <img
+                src={active}
+                alt=""
+                className="size-14 shrink-0 rounded-lg bg-paper-deep object-contain p-1"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-medium tracking-wider text-stone uppercase">
+                  Live wording check
+                </p>
+                <p className="truncate font-display text-sm text-ink">
+                  {shownName || engraving.lines[0] || "Recipient name"}
+                </p>
+                <p className="truncate text-xs text-ink-soft">
+                  {[engraving.lines[1], engraving.lines[2]].filter(Boolean).join(" · ") ||
+                    "Award line & year"}
+                </p>
+              </div>
+              <a
+                href="#top"
+                onClick={(e) => {
+                  e.preventDefault();
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="shrink-0 rounded-lg border border-line bg-cream px-2.5 py-1.5 text-xs font-medium text-ink"
+              >
+                Full view
+              </a>
+            </div>
+
             <EngraveFields product={product} value={engraving} onChange={setEngraving} />
           </div>
 
-          <details className="mt-4 border border-line p-3">
-            <summary className="min-h-11 cursor-pointer text-sm">A list of names instead</summary>
+          <details id="bulk-names-section" className="mt-4 rounded-xl border border-line bg-cream p-3.5">
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
+              Need multiple names? Paste a recipient list ({names.length > 0 ? `${names.length} added` : "optional"})
+            </summary>
             <p className="mt-2 text-xs text-stone">
-              One name per line. Optional second column for your own notes, ignored on the piece.
+              One name per line (max 24 characters each). Optional second column after a comma is ignored on the piece.
               Line two and three stay shared.
             </p>
             <textarea
               value={namesText}
               onChange={(e) => setNamesText(e.target.value)}
-              className="mt-2 min-h-28 w-full border border-line bg-cream p-3 text-sm"
+              className="mt-2 min-h-28 w-full rounded-lg border border-line bg-paper p-3 text-sm"
               placeholder={"Amina Hassan\nJames Otieno\nWanjiku Mwangi"}
             />
             {names.length > 0 ? (
-              <p className="mt-1 text-sm tabular-nums">{names.length} names</p>
+              <p className="mt-1.5 text-xs font-medium tabular-nums text-ink">
+                {names.length} {names.length === 1 ? "name" : "names"} · quantity updated automatically
+              </p>
+            ) : null}
+            {longNames.length > 0 ? (
+              <p role="alert" className="mt-1.5 text-xs font-medium text-brass-deep">
+                {longNames.length} {longNames.length === 1 ? "name exceeds" : "names exceed"} 24 characters:{" "}
+                {longNames.slice(0, 2).join(", ")}
+              </p>
             ) : null}
           </details>
 
           <div className="mt-6 border-t border-line pt-5">
             <p className="text-xs font-medium tracking-widest text-brass uppercase">
-              Step 2 · Quantity & delivery
+              Step 3 · Event date, delivery &amp; extras
             </p>
-            <h2 className="mt-1 font-display text-2xl">Plan your order</h2>
+            <h2 className="mt-1 font-display text-2xl">Plan timing &amp; presentation</h2>
             <p className="mt-1 mb-4 text-sm text-ink-soft">
-              Choose how many you need and where to receive them. We’ll confirm timing against your
-              event date.
+              Check your event date before checkout so there are no last-minute surprises.
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm">
-              Quantity
-              <input
-                type="number"
-                min={1}
-                max={500}
-                value={names.length > 1 ? names.length : qty}
-                disabled={names.length > 1}
-                onChange={(e) =>
-                  setQty(Math.min(500, Math.max(1, Number.parseInt(e.target.value, 10) || 1)))
-                }
-                className="mt-1 min-h-11 w-full border border-line bg-cream px-3 tabular-nums disabled:opacity-60"
-              />
-            </label>
-            <label className="text-sm">
+            <label className="text-sm font-medium text-ink">
               Deliver to
               <select
                 value={place}
                 onChange={(e) => setPlace(e.target.value as PlaceId)}
-                className="mt-1 min-h-11 w-full border border-line bg-cream px-3"
+                className="mt-1 min-h-11 w-full rounded-xl border border-line bg-cream px-3 font-normal"
               >
-                <option value="nairobi">Nairobi</option>
-                <option value="upcountry">Upcountry</option>
+                <option value="nairobi">Nairobi delivery</option>
+                <option value="upcountry">Upcountry courier</option>
                 <option value="pickup">Collect at Park Towers</option>
               </select>
             </label>
-            {place === "upcountry" ? (
-              <label className="text-sm">
-                Town
-                <input
-                  type="text"
-                  value={town}
-                  onChange={(e) => setTown(e.target.value)}
-                  placeholder="For example, Nakuru"
-                  className="mt-1 min-h-11 w-full border border-line bg-cream px-3"
-                />
-              </label>
-            ) : null}
-            <label className="text-sm sm:col-span-2">
+            <label className="text-sm font-medium text-ink">
               Event date
               <input
                 type="date"
                 value={eventDate}
                 onChange={(e) => setEventDate(e.target.value)}
-                className="mt-1 min-h-11 w-full border border-line bg-cream px-3"
+                className="mt-1 min-h-11 w-full rounded-xl border border-line bg-cream px-3 font-normal"
               />
             </label>
+            {place === "upcountry" ? (
+              <label className="text-sm font-medium text-ink sm:col-span-2">
+                Town / County
+                <input
+                  type="text"
+                  value={town}
+                  onChange={(e) => setTown(e.target.value)}
+                  placeholder="For example, Nakuru, Mombasa, Eldoret"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-line bg-cream px-3 font-normal"
+                />
+              </label>
+            ) : null}
           </div>
-          <p className="mt-3 text-sm">
-            If you approve a proof today, this can be with you by{" "}
-            <strong className="font-medium">{formatDay(eta)}</strong>.
-          </p>
-          {misses ? (
-            <p className="mt-2 text-sm text-brass-deep">
-              That event is before we can honestly deliver. Choose a stocked blank, collect in
-              Nairobi, or talk to us before you pay.
-            </p>
-          ) : null}
+
+          <div
+            className={cn(
+              "mt-4 rounded-xl border p-3.5 text-sm",
+              misses
+                ? "border-brass bg-paper text-ink"
+                : "border-line bg-paper text-ink",
+            )}
+          >
+            <div className="flex items-start gap-2.5">
+              {misses ? (
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+              ) : (
+                <CalendarCheck2 className="mt-0.5 size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+              )}
+              <div>
+                <p>
+                  If you approve a proof today, ready by{" "}
+                  <strong className="font-semibold">{formatDay(eta)}</strong>.
+                </p>
+                {misses ? (
+                  <p className="mt-1.5 text-xs leading-relaxed text-brass-deep">
+                    Your event date is sooner than our standard turnaround. Choose a stocked blank, collect at Park Towers, or{" "}
+                    <a
+                      href={waLink(`Hi TouchAwards, I need ${selectedProduct.name} (${orderQty} pcs) by ${eventDate}. Can we make it?`)}
+                      className="underline underline-offset-2"
+                    >
+                      check rush availability on WhatsApp
+                    </a>{" "}
+                    before paying.
+                  </p>
+                ) : event ? (
+                  <p className="mt-1 text-xs text-ink-soft">
+                    On track for your {formatDay(event)} event when proof is approved promptly.
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          </div>
 
           <div className="mt-5 grid gap-2">
+            <p className="text-sm font-medium text-ink">Presentation extras (optional)</p>
             {ADDONS.map((addon) => (
               <label
                 key={addon.id}
-                className="flex min-h-11 items-start gap-3 border border-line px-3 py-2 text-sm"
+                className={cn(
+                  "flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition-colors",
+                  addons.includes(addon.id)
+                    ? "border-ink bg-paper-deep"
+                    : "border-line bg-cream hover:border-brass",
+                )}
               >
                 <input
                   type="checkbox"
-                  className="mt-1"
+                  className="mt-1 accent-[var(--color-brass)]"
                   checked={addons.includes(addon.id)}
                   onChange={() => toggleAddon(addon.id)}
                 />
                 <span>
-                  <span className="block">
+                  <span className="block font-medium">
                     {addon.label} · {kes(addon.price)} each
                   </span>
-                  <span className="block text-stone">{addon.detail}</span>
+                  <span className="block text-xs text-stone">{addon.detail}</span>
                 </span>
               </label>
             ))}
           </div>
 
           <div className="mt-6 hidden flex-wrap items-center gap-4 lg:flex">
-            <Button type="button" onClick={add}>
-              Add {kes(total)}
+            <Button type="button" onClick={add} className="brass-sheen rounded-xl px-6">
+              Add to cart · {kes(total)}
             </Button>
-            <p className="text-xs text-stone">No engraving before your proof is approved.</p>
+            <p className="inline-flex items-center gap-1.5 text-xs text-stone">
+              <ShieldCheck className="size-4 text-brass-deep" aria-hidden="true" />
+              No engraving before your proof is approved.
+            </p>
           </div>
         </div>
       </div>
@@ -493,13 +626,15 @@ function ProductPage() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-cream/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(0_0_0/8%)] backdrop-blur lg:hidden">
+      <div className="sticky-bar-glass fixed inset-x-0 bottom-0 z-40 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs text-stone">Estimated total</p>
+            <p className="font-mono text-xs text-stone">
+              {orderQty} {orderQty === 1 ? "award" : "awards"} · Ready {formatDay(eta)}
+            </p>
             <p className="truncate font-display text-xl tabular-nums">{kes(total)}</p>
           </div>
-          <Button type="button" onClick={add} className="min-h-12 shrink-0 px-4">
+          <Button type="button" onClick={add} className="brass-sheen min-h-12 shrink-0 rounded-xl px-5">
             Add to cart
           </Button>
         </div>

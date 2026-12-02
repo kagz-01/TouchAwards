@@ -38,46 +38,84 @@ function ComparePage() {
 
   if (!ready) return <p className="px-4 py-16 text-sm text-stone">Opening the comparison…</p>;
 
+  const fastestLead = products.length ? Math.min(...products.map((p) => p.lead)) : Infinity;
+  const lowestBulk = products.length ? Math.min(...products.map((p) => unitPrice(p, 25))) : Infinity;
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <BackLink to="/shop" label="Back to shop" className="mb-4" />
       <h1 className="font-display text-4xl">Compare</h1>
       <p className="mt-2 text-sm text-ink-soft">Up to three. The middle price is usually the one a committee can defend.</p>
       {products.length === 0 ? (
-        <p className="mt-8">
-          Nothing selected. Tick Compare on a piece in the <Link to="/shop" className="underline">shop</Link>.
-        </p>
+        <div className="mt-8 rounded-2xl border border-line bg-cream p-6">
+          <p className="text-sm text-ink-soft">
+            Nothing selected yet. Tap <strong className="font-medium text-ink">Compare</strong> on any award card in the{" "}
+            <Link to="/shop" className="underline underline-offset-4">
+              shop
+            </Link>
+            .
+          </p>
+        </div>
       ) : (
         <div className={`mt-8 grid gap-4 ${products.length > 1 ? "sm:grid-cols-2" : ""} ${products.length > 2 ? "lg:grid-cols-3" : ""}`}>
-          {products.map((product) => (
-            <article key={product.slug} className="border border-line bg-cream">
-              <img src={product.image} alt="" className="aspect-[4/5] w-full object-contain p-3" />
-              <div className="border-t border-line p-4">
-                <h2 className="font-display text-2xl">{product.name}</h2>
-                <dl className="mt-3 grid gap-2 text-sm">
-                  {comparisonRows(product).map((row) => (
-                    <div key={row.label}>
-                      <dt className="text-xs tracking-widest text-stone uppercase">{row.label}</dt>
-                      <dd>{row.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  <Link
-                    to="/shop/$slug"
-                    params={{ slug: product.slug }}
-                    hash="engrave"
-                    className="inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream"
-                  >
-                    Engrave
-                  </Link>
-                  <button type="button" className="min-h-11 text-sm underline" onClick={() => toggle(product.slug)}>
-                    Remove
-                  </button>
+          {products.map((product) => {
+            const isFastest = products.length > 1 && product.lead === fastestLead;
+            const isBestBulk = products.length > 1 && unitPrice(product, 25) === lowestBulk;
+            return (
+              <article
+                key={product.slug}
+                className="image-card flex flex-col overflow-hidden rounded-2xl border border-line bg-cream shadow-[var(--shadow-border)]"
+              >
+                <div className="relative bg-paper-deep">
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    className="image-card__image aspect-[4/5] w-full object-contain p-4"
+                  />
+                  <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                    {isFastest ? (
+                      <span className="rounded-full bg-ink px-2.5 py-1 font-mono text-xs font-medium text-cream">
+                        Fastest ({product.lead}d)
+                      </span>
+                    ) : null}
+                    {isBestBulk ? (
+                      <span className="crystal-glass rounded-full border px-2.5 py-1 font-mono text-xs font-medium text-brass-deep">
+                        Lowest at 25+
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))}
+                <div className="flex flex-1 flex-col border-t border-line p-4 sm:p-5">
+                  <h2 className="font-display text-2xl">{product.name}</h2>
+                  <dl className="mt-4 grid gap-2.5 text-sm">
+                    {comparisonRows(product).map((row) => (
+                      <div key={row.label} className="border-b border-line/60 pb-2 last:border-b-0">
+                        <dt className="text-[11px] font-medium tracking-widest text-stone uppercase">{row.label}</dt>
+                        <dd className="mt-0.5 tabular-nums text-ink">{row.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
+                    <Link
+                      to="/shop/$slug"
+                      params={{ slug: product.slug }}
+                      hash="engrave"
+                      className="brass-sheen inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-ink px-4 text-sm font-medium text-cream"
+                    >
+                      Personalise &amp; engrave
+                    </Link>
+                    <button
+                      type="button"
+                      className="min-h-11 rounded-lg border border-line px-3 text-sm text-ink-soft hover:border-brass hover:text-ink"
+                      onClick={() => toggle(product.slug)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
     </div>

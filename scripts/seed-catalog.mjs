@@ -3,6 +3,7 @@ import pg from "pg";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildCatalogSeed, validateCatalogSeed } from "./catalog-data.mjs";
+import { buildPgPoolConfig } from "./pg-pool-config.mjs";
 
 export async function seedCatalog(client, seed) {
   const errors = validateCatalogSeed(seed);
@@ -104,7 +105,7 @@ async function main() {
     throw new Error("DATABASE_URL is required to seed the catalog.");
   }
 
-  const pool = new pg.Pool({ connectionString: databaseUrl, max: 1 });
+  const pool = new pg.Pool(buildPgPoolConfig(databaseUrl, { max: 1 }));
   const client = await pool.connect();
   try {
     const result = await seedCatalog(client, seed);

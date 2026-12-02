@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronDown, Lock, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BackLink, Button, Eyebrow, Field, TextArea, TextInput } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 import { ADDONS, SIZES, getProduct, lineTotal } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import { getCheckoutDeliverySlots } from "@/lib/delivery/functions";
@@ -174,202 +176,306 @@ function CheckoutPage() {
   }
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.2fr_0.8fr]">
+    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:py-10">
       <div>
         <BackLink to="/cart" label="Back to cart" className="mb-4" />
         <nav aria-label="Order progress" className="mb-5 flex items-center gap-2 text-xs sm:gap-3">
-          <span className="text-stone">1. Cart</span>
+          <Link to="/cart" className="text-stone hover:text-ink hover:underline">
+            1. Cart
+          </Link>
           <span className="h-px w-6 bg-line sm:w-8" aria-hidden="true" />
-          <span aria-current="step" className="font-medium text-ink">
+          <span aria-current="step" className="font-semibold text-ink">
             2. Checkout
           </span>
           <span className="h-px w-6 bg-line sm:w-8" aria-hidden="true" />
-          <span className="text-stone">3. Proof</span>
+          <span className="text-stone">3. Approve proof</span>
         </nav>
+
+        <details className="group mb-6 rounded-2xl border border-line bg-cream p-4 lg:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 marker:hidden">
+            <div>
+              <p className="text-xs font-medium tracking-wider text-stone uppercase">
+                Order summary ({lines.reduce((s, l) => s + effectiveQty(l), 0)} awards)
+              </p>
+              <p className="mt-0.5 font-display text-xl tabular-nums">{kes(checkoutDueNow)} due now</p>
+            </div>
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-ink">
+              Details <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
+            </span>
+          </summary>
+          <div className="mt-4 border-t border-line pt-3 text-sm">
+            <ul className="grid gap-2">
+              {lines.map((line) => {
+                const product = getProduct(line.slug, products);
+                if (!product) return null;
+                const count = effectiveQty(line);
+                return (
+                  <li key={line.id} className="flex justify-between gap-2">
+                    <span className="truncate">
+                      {product.name} × {count}
+                    </span>
+                    <span className="shrink-0 tabular-nums">
+                      {kes(lineTotal(product, count, line.sizeId, line.addons))}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-3 text-xs text-ink-soft">
+              Ready about {formatDay(eta)} · {deliveryLabel}
+            </p>
+          </div>
+        </details>
+
         <Eyebrow>Checkout</Eyebrow>
         <h1 className="mt-2 font-display text-3xl sm:text-4xl">
           Review your details and pay securely.
         </h1>
-        <p className="mt-4 max-w-xl border border-line bg-paper p-4 text-sm leading-relaxed text-ink-soft">
-          You’ll pay securely through Touch Line Ltd’s Paystack checkout. Your order is recorded
-          before you leave this page, and production only starts after you approve the proof.
+        <p className="mt-3 max-w-xl rounded-xl border border-line bg-paper p-4 text-sm leading-relaxed text-ink-soft">
+          You’ll pay securely through Touch Line Ltd’s Paystack checkout. Production only starts
+          after you review and approve your engraving proof.
         </p>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          <Field label="Your name">
-            <TextInput
-              value={contact.name}
-              onChange={(e) => set("name", e.target.value)}
-              required
-            />
-          </Field>
-          <Field label="Phone">
-            <TextInput
-              inputMode="tel"
-              value={contact.phone}
-              onChange={(e) => set("phone", e.target.value)}
-              required
-            />
-          </Field>
-          <Field label="Email">
-            <TextInput
-              type="email"
-              value={contact.email}
-              onChange={(e) => set("email", e.target.value)}
-              required
-            />
-          </Field>
-          <Field label="Organisation">
-            <TextInput value={contact.company} onChange={(e) => set("company", e.target.value)} />
-          </Field>
-          <Field label="KRA PIN" hint="Optional. We do not invent a tax invoice number.">
-            <TextInput
-              value={contact.kra}
-              onChange={(e) => set("kra", e.target.value.toUpperCase())}
-            />
-          </Field>
-          <Field label="Event date">
-            <TextInput
-              type="date"
-              value={contact.eventDate}
-              disabled={noDate}
-              onChange={(e) => set("eventDate", e.target.value)}
-            />
-          </Field>
-        </div>
-        <label className="mt-3 flex min-h-11 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={noDate}
-            onChange={(e) => {
-              setNoDate(e.target.checked);
-              if (e.target.checked) set("eventDate", "");
-            }}
-          />
-          The date is not fixed. Deliver when it is ready.
-        </label>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Delivery">
-            <select
-              value={contact.place}
-              onChange={(event) => {
-                const place = event.target.value as OrderContact["place"];
-                set("place", place);
-                setDeliverySlots([]);
-                setDeliverySlotId("");
-                setDeliverySlotsLoading(place !== "pickup");
-              }}
-              className="min-h-11 w-full border border-line bg-cream px-3 text-base"
-            >
-              <option value="nairobi">Nairobi</option>
-              <option value="upcountry">Upcountry</option>
-              <option value="pickup">Collect at Park Towers</option>
-            </select>
-          </Field>
-          <Field label="Town">
-            <TextInput value={contact.town} onChange={(e) => set("town", e.target.value)} />
-          </Field>
-        </div>
-        {contact.place !== "pickup" ? (
-          <div className="mt-4">
-            <Field
-              label="Preferred delivery window"
-              hint="A time-of-day preference for when your piece is ready, not a reserved date. The fee is added to your order and Paystack total."
-            >
-              <select
-                value={deliverySlotId}
-                onChange={(event) => setDeliverySlotId(event.target.value)}
-                disabled={deliverySlotsLoading || deliverySlots.length === 0}
+        <section className="mt-6 rounded-2xl border border-line bg-cream p-4 sm:p-5">
+          <h2 className="font-display text-xl">1. Contact &amp; organisation</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Your name">
+              <TextInput
+                className="rounded-xl"
+                value={contact.name}
+                onChange={(e) => set("name", e.target.value)}
                 required
-                className="min-h-11 w-full border border-line bg-cream px-3 text-base disabled:opacity-60"
+              />
+            </Field>
+            <Field label="Phone / WhatsApp">
+              <TextInput
+                className="rounded-xl"
+                inputMode="tel"
+                value={contact.phone}
+                onChange={(e) => set("phone", e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="Email" hint="For your Paystack receipt and proof link">
+              <TextInput
+                type="email"
+                className="rounded-xl"
+                value={contact.email}
+                onChange={(e) => set("email", e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="Organisation (optional)">
+              <TextInput
+                className="rounded-xl"
+                value={contact.company}
+                onChange={(e) => set("company", e.target.value)}
+              />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="KRA PIN (optional)" hint="For company receipts. We do not invent a tax invoice number.">
+                <TextInput
+                  className="rounded-xl"
+                  value={contact.kra}
+                  onChange={(e) => set("kra", e.target.value.toUpperCase())}
+                />
+              </Field>
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-5 rounded-2xl border border-line bg-cream p-4 sm:p-5">
+          <h2 className="font-display text-xl">2. Event date &amp; delivery</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Event date">
+              <TextInput
+                type="date"
+                className="rounded-xl"
+                value={contact.eventDate}
+                disabled={noDate}
+                onChange={(e) => set("eventDate", e.target.value)}
+              />
+            </Field>
+            <Field label="Delivery method">
+              <select
+                value={contact.place}
+                onChange={(event) => {
+                  const place = event.target.value as OrderContact["place"];
+                  set("place", place);
+                  setDeliverySlots([]);
+                  setDeliverySlotId("");
+                  setDeliverySlotsLoading(place !== "pickup");
+                }}
+                className="min-h-11 w-full rounded-xl border border-line bg-cream px-3 text-base"
               >
-                <option value="">
-                  {deliverySlotsLoading ? "Loading available windows…" : "Choose a window"}
-                </option>
-                {deliverySlots.map((slot) => (
-                  <option key={slot.id} value={slot.id}>
-                    {slot.name} · {String(slot.start_hour).padStart(2, "0")}:00–
-                    {String(slot.end_hour).padStart(2, "0")}:00 · {kes(slot.extra_fee_kes)}
-                  </option>
-                ))}
+                <option value="nairobi">Nairobi delivery</option>
+                <option value="upcountry">Upcountry courier</option>
+                <option value="pickup">Collect at Park Towers</option>
               </select>
             </Field>
-            {deliverySlotsError ? (
-              <p role="alert" className="mt-2 text-sm text-brass-deep">
-                {deliverySlotsError}{" "}
-                <button
-                  type="button"
-                  className="underline underline-offset-2"
-                  onClick={() => setDeliverySlotsRevision((revision) => revision + 1)}
-                >
-                  Try again
-                </button>
-              </p>
-            ) : null}
-            {!deliverySlotsLoading && !deliverySlotsError && deliverySlots.length === 0 ? (
-              <p role="status" className="mt-2 text-sm text-brass-deep">
-                No delivery windows are available for this destination yet. Please contact the desk
-                or choose collection.
-              </p>
-            ) : null}
           </div>
-        ) : null}
-        <div className="mt-4">
-          <Field label="Note for the desk">
-            <TextArea value={contact.note} onChange={(e) => set("note", e.target.value)} />
-          </Field>
-        </div>
-
-        <div className="mt-8 border border-line bg-paper p-4">
-          <h2 className="font-display text-2xl">Pay securely with Paystack</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            Choose from the payment options enabled at checkout, such as M-Pesa or card. TouchAwards
-            never sees or stores your card details.
-          </p>
-        </div>
-
-        <div className="mt-6 grid gap-3 text-sm">
-          <label className="flex items-start gap-2">
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
             <input
               type="checkbox"
-              className="mt-1"
-              checked={spell}
-              onChange={(e) => setSpell(e.target.checked)}
+              className="accent-[var(--color-brass)]"
+              checked={noDate}
+              onChange={(e) => {
+                setNoDate(e.target.checked);
+                if (e.target.checked) set("eventDate", "");
+              }}
             />
-            <span>
-              I have re-read every name and line. The proof I approve is what will be engraved.
-            </span>
+            The date is not fixed. Deliver when ready.
           </label>
-          {missNow ? (
-            <label className="flex items-start gap-2 text-brass-deep">
+
+          {contact.place === "upcountry" ? (
+            <div className="mt-3">
+              <Field label="Destination town / county">
+                <TextInput
+                  className="rounded-xl"
+                  placeholder="e.g. Nakuru, Mombasa, Eldoret"
+                  value={contact.town}
+                  onChange={(e) => set("town", e.target.value)}
+                />
+              </Field>
+            </div>
+          ) : contact.place === "pickup" ? (
+            <div className="mt-3 rounded-xl border border-line bg-paper p-3.5 text-sm text-ink-soft">
+              <p className="font-medium text-ink">Collection at {BRAND.address}</p>
+              <p className="mt-1 text-xs">{BRAND.hours}. No delivery fee is added.</p>
+            </div>
+          ) : null}
+
+          {contact.place !== "pickup" ? (
+            <div className="mt-4">
+              <Field
+                label="Preferred delivery window"
+                hint="A time-of-day preference for when your piece is ready, not a reserved date. The fee is added to your order and Paystack total."
+              >
+                <select
+                  value={deliverySlotId}
+                  onChange={(event) => setDeliverySlotId(event.target.value)}
+                  disabled={deliverySlotsLoading || deliverySlots.length === 0}
+                  required
+                  className="min-h-11 w-full rounded-xl border border-line bg-cream px-3 text-base disabled:opacity-60"
+                >
+                  <option value="">
+                    {deliverySlotsLoading ? "Loading available windows…" : "Choose a window"}
+                  </option>
+                  {deliverySlots.map((slot) => (
+                    <option key={slot.id} value={slot.id}>
+                      {slot.name} · {String(slot.start_hour).padStart(2, "0")}:00–
+                      {String(slot.end_hour).padStart(2, "0")}:00 · {kes(slot.extra_fee_kes)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {deliverySlotsError ? (
+                <p role="alert" className="mt-2 text-sm text-brass-deep">
+                  {deliverySlotsError}{" "}
+                  <button
+                    type="button"
+                    className="underline underline-offset-2"
+                    onClick={() => setDeliverySlotsRevision((revision) => revision + 1)}
+                  >
+                    Try again
+                  </button>
+                </p>
+              ) : null}
+              {!deliverySlotsLoading && !deliverySlotsError && deliverySlots.length === 0 ? (
+                <p role="status" className="mt-2 text-sm text-brass-deep">
+                  No delivery windows are available for this destination yet. Please contact the desk
+                  or choose collection.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="mt-4">
+            <Field label="Note for the desk (optional)">
+              <TextArea
+                className="rounded-xl"
+                placeholder="Building gate instructions, recipient contact, or engraving notes"
+                value={contact.note}
+                onChange={(e) => set("note", e.target.value)}
+              />
+            </Field>
+          </div>
+        </section>
+
+        <section className="mt-5 rounded-2xl border border-line bg-cream p-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="mt-0.5 size-5 shrink-0 text-brass-deep" aria-hidden="true" />
+            <div>
+              <h2 className="font-display text-xl">3. Proof check &amp; Paystack payment</h2>
+              <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                Pay by M-Pesa, Visa, or Mastercard via Paystack. TouchAwards never sees or stores your card details.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 rounded-xl border border-line bg-paper p-3.5 text-xs text-ink-soft">
+            <p className="font-medium tracking-wider text-stone uppercase">Wording queued for proof</p>
+            <ul className="mt-2 grid gap-1.5">
+              {lines.map((line) => {
+                const product = getProduct(line.slug, products);
+                const firstText =
+                  line.names[0] || line.engraving.lines.filter(Boolean).join(" · ") || "Wording to confirm on proof";
+                return (
+                  <li key={line.id} className="truncate">
+                    <span className="font-medium text-ink">{product?.name ?? line.slug}</span>:{" "}
+                    {firstText}
+                    {line.names.length > 1 ? ` (+${line.names.length - 1} more names)` : ""}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div className="mt-4 grid gap-3 text-sm">
+            <label className="flex cursor-pointer items-start gap-2.5">
               <input
                 type="checkbox"
-                className="mt-1"
-                checked={ack}
-                onChange={(e) => setAck(e.target.checked)}
+                className="mt-1 accent-[var(--color-brass)]"
+                checked={spell}
+                onChange={(e) => setSpell(e.target.checked)}
               />
               <span>
-                This event is before {formatDay(readyDate(priced.slowest || 2, contact.place))}. I
-                understand the piece may miss the ceremony.
+                I have re-read every name and line. The proof I approve next is what will be engraved.
               </span>
             </label>
-          ) : null}
-        </div>
-        <Button
-          type="button"
-          className="mt-6 w-full sm:w-auto"
-          disabled={
-            busy ||
-            (contact.place !== "pickup" &&
-              (deliverySlotsLoading || !selectedDeliverySlot || Boolean(deliverySlotsError)))
-          }
-          onClick={() => void submit()}
-        >
-          {busy ? "Opening secure checkout…" : `Continue to payment · ${kes(checkoutDueNow)}`}
-        </Button>
+            {missNow ? (
+              <label className="flex cursor-pointer items-start gap-2.5 text-brass-deep">
+                <input
+                  type="checkbox"
+                  className="mt-1 accent-[var(--color-brass)]"
+                  checked={ack}
+                  onChange={(e) => setAck(e.target.checked)}
+                />
+                <span>
+                  This event is before {formatDay(readyDate(priced.slowest || 2, contact.place))}. I
+                  understand the piece may miss the ceremony.
+                </span>
+              </label>
+            ) : null}
+          </div>
+
+          <Button
+            type="button"
+            className="mt-5 w-full rounded-xl sm:w-auto"
+            disabled={
+              busy ||
+              (contact.place !== "pickup" &&
+                (deliverySlotsLoading || !selectedDeliverySlot || Boolean(deliverySlotsError)))
+            }
+            onClick={() => void submit()}
+          >
+            <Lock className="size-4" aria-hidden="true" />
+            {busy ? "Opening secure checkout…" : `Pay securely · ${kes(checkoutDueNow)}`}
+          </Button>
+        </section>
       </div>
 
-      <aside className="h-fit border border-line bg-cream p-5">
+      <aside className="hidden h-fit rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)] lg:sticky lg:top-24 lg:block">
         <h2 className="font-display text-2xl">Summary</h2>
         <ul className="mt-4 grid gap-3 text-sm">
           {lines.map((line) => {

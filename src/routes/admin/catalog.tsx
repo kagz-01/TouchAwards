@@ -1,14 +1,16 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { ArrowUp, Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Button, Eyebrow } from "@/components/ui";
+import { AdminErrorBanner, AdminPageHeader } from "@/components/admin-ui";
+import { Button } from "@/components/ui";
 import { useCatalog } from "@/lib/catalog/context";
 import {
   listAdminCatalog,
   saveAdminCatalogProduct,
 } from "@/lib/catalog/functions";
 import type { AdminCatalogProduct } from "@/lib/catalog/service.server";
-import type { OccasionId, Product } from "@/lib/catalog";
+import { materialLabel, type OccasionId, type Product } from "@/lib/catalog";
 import { cn, kes } from "@/lib/utils";
 
 type PriceDraft = [string, string, string, string, string];
@@ -99,6 +101,24 @@ function AdminCatalogPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const editorRef = useRef<HTMLElement>(null);
+
+  const visibleProducts = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter((p) =>
+      [p.name, p.sku, p.slug, p.material, p.type].join(" ").toLowerCase().includes(q),
+    );
+  }, [products, query]);
+
+  const scrollToEditor = () => {
+    if (window.innerWidth < 1280) {
+      window.setTimeout(() => {
+        editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 40);
+    }
+  };
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -186,71 +206,68 @@ function AdminCatalogPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Eyebrow>Catalog · products</Eyebrow>
-          <h1 className="mt-2 font-display text-4xl">Award catalog</h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-            Edit live product details, pricing, availability and search categories. Unpublishing
-            hides an award from shoppers without removing its order history.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="ghost" onClick={() => void refresh()} disabled={loading}>
-            Refresh
-          </Button>
+    <div className="grid gap-5">
+      <AdminPageHeader
+        eyebrow="Catalog · products"
+        title="Award catalog"
+        subtitle="Edit live product details, KES price breaks, availability and search tags. Unpublishing hides an award without touching order history."
+        onRefresh={() => void refresh()}
+        refreshing={loading}
+        actions={
           <Link
             to="/admin"
-            className="inline-flex min-h-11 items-center rounded-md border border-line px-4 text-sm font-medium hover:border-brass"
+            className="inline-flex min-h-10 items-center rounded-xl border border-line bg-cream px-3.5 text-xs font-semibold hover:border-brass"
           >
             Command Hub
           </Link>
-        </div>
-      </div>
+        }
+      />
 
       {source === "bundled" ? (
-        <p className="mt-5 border border-brass bg-cream p-4 text-sm text-ink-soft">
+        <p className="rounded-2xl border border-brass bg-cream p-4 text-sm text-ink-soft">
           The storefront is using its bundled catalog because no published database catalog is
           available. Changes saved here become live once the database-backed catalog is connected.
         </p>
       ) : null}
-      {loading ? <p className="mt-6 text-sm text-stone">Loading catalog…</p> : null}
-      {error ? (
-        <p role="alert" className="mt-6 border border-line bg-cream p-4 text-sm text-ink">
-          {error}
-          {error.toLowerCase().includes("authorized") ||
-          error.toLowerCase().includes("not allowed") ? (
-            <Link to="/login" className="ml-1 underline">
-              Sign in with an admin account
-            </Link>
-          ) : null}
-        </p>
-      ) : null}
+      {loading ? <p className="text-sm text-stone">Loading catalog…</p> : null}
+      <AdminErrorBanner error={error} />
 
       {!loading && !error ? (
-        <div className="mt-7 grid min-w-0 gap-6 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.4fr)]">
-          <section aria-label="Catalog products">
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.4fr)]">
+          <section id="catalog-list" aria-label="Catalog products">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-display text-2xl">{products.length} products</h2>
               <span className="text-xs text-stone">
                 {products.filter((product) => product.isPublished).length} published
               </span>
             </div>
-            {products.length === 0 ? (
-              <p className="mt-4 border border-line bg-cream p-4 text-sm text-ink-soft">
-                No product records are available.
+            <div className="relative mt-3">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Filter by award name or SKU…"
+                className="min-h-10 w-full rounded-xl border border-line bg-cream pr-3 pl-9 text-sm text-ink outline-none focus:border-brass"
+              />
+            </div>
+            {visibleProducts.length === 0 ? (
+              <p className="mt-4 rounded-2xl border border-line bg-cream p-4 text-sm text-ink-soft">
+                No matching product records.
               </p>
             ) : (
-              <ul className="mt-4 grid gap-2">
-                {products.map((product) => (
+              <ul className="mt-3 grid gap-2">
+                {visibleProducts.map((product) => (
                   <li key={product.slug}>
                     <button
                       type="button"
-                      onClick={() => setDraft(toDraft(product))}
+                      onClick={() => {
+                        setDraft(toDraft(product));
+                        scrollToEditor();
+                      }}
                       aria-pressed={draft?.targetSlug === product.slug}
                       className={cn(
-                        "flex min-h-20 w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
+                        "flex min-h-20 w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
                         draft?.targetSlug === product.slug
                           ? "border-ink bg-paper-deep"
                           : "border-line bg-cream hover:border-brass",
@@ -259,19 +276,20 @@ function AdminCatalogPage() {
                       <img
                         src={product.image}
                         alt=""
-                        className="size-14 shrink-0 rounded-md bg-paper-deep object-contain p-1"
+                        className="size-14 shrink-0 rounded-xl bg-paper-deep object-contain p-1"
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{product.name}</span>
                         <span className="mt-1 block text-xs text-ink-soft">
-                          {product.sku} · from {kes(product.prices[0])}
+                          {product.sku} · {materialLabel(product.material)} · {product.lead}d · from{" "}
+                          {kes(product.prices[0])}
                         </span>
                       </span>
                       <span
                         className={cn(
-                          "rounded-full px-2 py-1 text-[0.7rem]",
+                          "rounded-full px-2.5 py-0.5 text-[11px] font-medium",
                           product.isPublished
-                            ? "bg-green-100 text-green-900"
+                            ? "bg-emerald-100 text-emerald-900"
                             : "bg-paper-deep text-ink-soft",
                         )}
                       >
@@ -285,22 +303,36 @@ function AdminCatalogPage() {
           </section>
 
           {draft ? (
-            <section aria-label={draft.targetSlug ? "Edit product" : "Create product"}>
+            <section
+              ref={editorRef}
+              id="catalog-editor"
+              aria-label={draft.targetSlug ? "Edit product" : "Create product"}
+              className="scroll-mt-20"
+            >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-display text-2xl">
                   {draft.targetSlug ? "Edit award" : "Create from an existing design"}
                 </h2>
-                {draft.targetSlug ? (
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      const template = products.find((product) => product.slug === draft.targetSlug);
-                      if (template) startNew(template);
-                    }}
+                <div className="flex items-center gap-2">
+                  <a
+                    href="#catalog-list"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-line bg-cream px-3 text-xs font-medium xl:hidden"
                   >
-                    Duplicate
-                  </Button>
-                ) : null}
+                    <ArrowUp className="size-3.5" /> List
+                  </a>
+                  {draft.targetSlug ? (
+                    <Button
+                      variant="ghost"
+                      className="rounded-xl"
+                      onClick={() => {
+                        const template = products.find((product) => product.slug === draft.targetSlug);
+                        if (template) startNew(template);
+                      }}
+                    >
+                      Duplicate
+                    </Button>
+                  ) : null}
+                </div>
               </div>
               {!draft.targetSlug ? (
                 <p className="mt-2 text-sm text-ink-soft">
@@ -308,7 +340,7 @@ function AdminCatalogPage() {
                   artwork and copy before publishing.
                 </p>
               ) : null}
-              <div className="mt-4 grid gap-4 rounded-lg border border-line bg-cream p-4 sm:grid-cols-2 sm:p-5">
+              <div className="mt-4 grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-2 sm:p-5">
                 <label className="grid gap-1.5 text-sm">
                   Product name
                   <input
