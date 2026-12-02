@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getRequest } from "@tanstack/react-start/server";
+import { getPublicCatalogData } from "@/lib/catalog/service.server";
 import { getProduct } from "@/lib/catalog";
 import { dbSource, getSql } from "@/lib/db";
 import { env } from "@/lib/env.server";
@@ -153,9 +154,9 @@ function requireSameSiteRequest() {
   }
 }
 
-function safeLines(input: CheckoutInput): CartLine[] {
+function safeLines(input: CheckoutInput, products: Awaited<ReturnType<typeof getPublicCatalogData>>["products"]): CartLine[] {
   return input.lines.map((line) => {
-    const product = getProduct(line.slug);
+    const product = getProduct(line.slug, products);
     if (!product) throw new PaymentError(`Award "${line.slug}" is no longer available.`);
     if (!product.sized && line.sizeId) {
       throw new PaymentError(`${product.name} does not have size options.`);
@@ -219,9 +220,16 @@ export async function startPaystackCheckout(raw: unknown) {
   requireSameSiteRequest();
   const input = checkoutInputSchema.parse(raw);
   const { secret, callbackUrl } = assertPaymentConfiguration();
-  const lines = safeLines(input);
+  const { products } = await getPublicCatalogData();
+  const lines = safeLines(input, products);
   const code = input.code.trim().toUpperCase();
-  const { sub, discount, total: goodsTotal, dueNow: goodsDueNow, slowest } = priceCart(lines, code);
+  const {
+    sub,
+    discount,
+    total: goodsTotal,
+    dueNow: goodsDueNow,
+    slowest,
+  } = priceCart(lines, code, products);
   if (code && !discount) {
     throw new PaymentError("That discount code is not active. Remove it before continuing.");
   }

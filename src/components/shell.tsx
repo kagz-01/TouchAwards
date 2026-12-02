@@ -3,7 +3,8 @@ import { Menu, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, X } from "l
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { BRAND, waLink, WHATSAPP_ENQUIRY_TEMPLATE } from "@/lib/brand";
-import { OCCASIONS } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
+import { useSiteContent } from "@/lib/content/context";
 import { useShop } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,8 @@ function useHydratedShop() {
 }
 
 export function SiteShell({ children }: { children: ReactNode }) {
+  const { occasions } = useCatalog();
+  const { announcement } = useSiteContent();
   const ready = useHydratedShop();
   const count = useShop((s) => s.cart.reduce((sum, line) => sum + line.qty, 0));
   const compare = useShop((s) => s.compare);
@@ -126,6 +129,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const links = [
     { to: "/custom" as const, label: "Custom" },
     { to: "/bulk" as const, label: "Bulk & quotes" },
+    { to: "/reviews" as const, label: "Reviews" },
   ];
 
   return (
@@ -134,9 +138,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <div className="bg-ink text-cream">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5 text-xs sm:px-6 sm:py-2">
           <p>
-            <span className="sm:hidden">Proof before engraving</span>
+            <span className="sm:hidden">{announcement.mobile}</span>
             <span className="hidden sm:inline">
-              Proof approval before engraving · Timing confirmed for your event date
+              {announcement.desktop}
             </span>
           </p>
           <a
@@ -350,7 +354,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   Shop by occasion
                 </h2>
                 <div className="grid grid-cols-2 gap-2">
-                  {OCCASIONS.map((occasion) => (
+                  {occasions.map((occasion) => (
                     <Link
                       key={occasion.id}
                       to="/occasion/$slug"
@@ -463,7 +467,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </div>
             <div className="text-sm">
               <p className="mb-2 text-xs tracking-widest text-brass uppercase">Shop</p>
-              {OCCASIONS.map((o) => (
+              {occasions.map((o) => (
                 <Link
                   key={o.id}
                   to="/occasion/$slug"

@@ -6,11 +6,19 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
+import { getPublicCatalog } from "@/lib/catalog/functions";
+import { CatalogProvider } from "@/lib/catalog/context";
+import { getPublicSiteContent } from "@/lib/content/functions";
+import { SiteContentProvider } from "@/lib/content/context";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { SiteShell } from "@/components/shell";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
+  loader: async () => {
+    const [catalog, content] = await Promise.all([getPublicCatalog(), getPublicSiteContent()]);
+    return { catalog, content };
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -44,6 +52,7 @@ export const Route = createRootRoute({
 });
 
 function RootDocument() {
+  const { catalog, content } = Route.useLoaderData();
   const isAdmin = useRouterState({
     select: (state) => state.location.pathname.startsWith("/admin"),
   });
@@ -61,15 +70,19 @@ function RootDocument() {
       </head>
       <body>
         <PreviewHostBridge />
-        <AuthProvider>
-          {isAdmin ? (
-            <Outlet />
-          ) : (
-            <SiteShell>
-              <Outlet />
-            </SiteShell>
-          )}
-        </AuthProvider>
+        <CatalogProvider catalog={catalog}>
+          <SiteContentProvider content={content}>
+            <AuthProvider>
+              {isAdmin ? (
+                <Outlet />
+              ) : (
+                <SiteShell>
+                  <Outlet />
+                </SiteShell>
+              )}
+            </AuthProvider>
+          </SiteContentProvider>
+        </CatalogProvider>
         <Scripts />
       </body>
     </html>

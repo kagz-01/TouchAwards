@@ -7,9 +7,10 @@ import {
   QTY_BANDS,
   WORDING,
   filterProducts,
-  occasionById,
   sortProducts,
 } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
+import { getPublicCatalog } from "@/lib/catalog/functions";
 
 const GUIDE: Record<string, string> = {
   corporate: "choose-an-employee-award",
@@ -20,7 +21,10 @@ const GUIDE: Record<string, string> = {
 };
 
 export const Route = createFileRoute("/occasion/$slug")({
-  loader: ({ params }) => occasionById(params.slug) ?? null,
+  loader: async ({ params }) => {
+    const catalog = await getPublicCatalog();
+    return catalog.occasions.find((occasion) => occasion.id === params.slug) ?? null;
+  },
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
@@ -43,6 +47,7 @@ export const Route = createFileRoute("/occasion/$slug")({
 
 function OccasionPage() {
   const occasion = Route.useLoaderData();
+  const { products } = useCatalog();
   if (!occasion) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
@@ -54,7 +59,7 @@ function OccasionPage() {
     );
   }
 
-  const products = sortProducts(filterProducts({ occasion: occasion.id }));
+  const occasionProducts = sortProducts(filterProducts({ occasion: occasion.id }, products));
   const guide = ARTICLES.find((article) => article.slug === GUIDE[occasion.id]);
   const lines = occasion.subs.flatMap((sub) => {
     const block = WORDING[sub.id];
@@ -127,13 +132,13 @@ function OccasionPage() {
 
       <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
         <div className="mb-4 flex items-end justify-between gap-3">
-          <h2 className="font-display text-2xl">{products.length} pieces</h2>
+          <h2 className="font-display text-2xl">{occasionProducts.length} pieces</h2>
           <Link to="/shop" search={{ occasion: occasion.id }} className="text-sm underline">
             All filters
           </Link>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-6 md:grid-cols-3">
-          {products.map((product) => (
+          {occasionProducts.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}
         </div>

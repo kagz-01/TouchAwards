@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BackLink, Button, Eyebrow, Field, TextArea, TextInput } from "@/components/ui";
 import { ADDONS, SIZES, getProduct, lineTotal } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 import { getCheckoutDeliverySlots } from "@/lib/delivery/functions";
 import { effectiveQty, priceCart, priceCheckoutTotals } from "@/lib/pricing";
 import { startCheckout } from "@/lib/payments/functions";
@@ -17,10 +18,11 @@ export const Route = createFileRoute("/checkout")({
 });
 
 function CheckoutPage() {
+  const { products } = useCatalog();
   const ready = useShopReady();
   const lines = useShop((s) => s.cart);
   const draft = useShop((s) => s.draft);
-  const priced = priceCart(lines, draft.code);
+  const priced = priceCart(lines, draft.code, products);
 
   const [contact, setContact] = useState<OrderContact>({
     name: "",
@@ -371,7 +373,7 @@ function CheckoutPage() {
         <h2 className="font-display text-2xl">Summary</h2>
         <ul className="mt-4 grid gap-3 text-sm">
           {lines.map((line) => {
-            const product = getProduct(line.slug);
+            const product = getProduct(line.slug, products);
             if (!product) return null;
             const count = effectiveQty(line);
             const size = SIZES.find((item) => item.id === line.sizeId);

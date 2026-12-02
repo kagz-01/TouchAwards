@@ -164,6 +164,8 @@ export const OCCASIONS: {
   },
 ];
 
+export type OccasionCategory = (typeof OCCASIONS)[number];
+
 export const TYPES: { id: TypeId; label: string }[] = [
   { id: "crystal", label: "Crystal & glass" },
   { id: "plaque", label: "Plaques & shields" },
@@ -1366,6 +1368,8 @@ export const PACKS: {
   },
 ];
 
+export type AwardPack = (typeof PACKS)[number];
+
 export const ARTICLES: {
   slug: string;
   title: string;
@@ -1460,12 +1464,12 @@ export const ARTICLES: {
   },
 ];
 
-export function getProduct(slug: string) {
-  return PRODUCTS.find((p) => p.slug === slug || p.legacySlug === slug);
+export function getProduct(slug: string, products: Product[] = PRODUCTS) {
+  return products.find((p) => p.slug === slug || p.legacySlug === slug);
 }
 
-export function occasionById(id: string) {
-  return OCCASIONS.find((o) => o.id === id);
+export function occasionById(id: string, occasions = OCCASIONS) {
+  return occasions.find((o) => o.id === id);
 }
 
 export function subLabel(id: string) {
@@ -1552,10 +1556,10 @@ function matchesToken(product: Product, token: string) {
   return syn[token] ?? false;
 }
 
-export function filterProducts(query: ShopQuery) {
+export function filterProducts(query: ShopQuery, products: Product[] = PRODUCTS) {
   const band = QTY_BANDS.find((b) => b.id === query.qty);
   const qty = band?.qty ?? 1;
-  return PRODUCTS.filter((product) => {
+  return products.filter((product) => {
     if (query.occasion && !product.occasions.includes(query.occasion as OccasionId)) return false;
     if (query.sub && !product.subs.includes(query.sub)) return false;
     if (query.type && product.type !== query.type) return false;
@@ -1585,8 +1589,8 @@ export function sortProducts(list: Product[], sort?: string) {
   return copy;
 }
 
-export function relatedProducts(product: Product) {
-  const scored = PRODUCTS.filter((other) => other.slug !== product.slug).map((other) => {
+export function relatedProducts(product: Product, products: Product[] = PRODUCTS) {
+  const scored = products.filter((other) => other.slug !== product.slug).map((other) => {
     let score = 0;
     if (product.family && other.family === product.family) score += 5;
     if (other.type === product.type) score += 2;

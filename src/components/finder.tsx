@@ -2,7 +2,8 @@ import { useNavigate } from "@tanstack/react-router";
 import * as Select from "@radix-ui/react-select";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
-import { BUDGETS, OCCASIONS, QTY_BANDS, filterProducts } from "@/lib/catalog";
+import { BUDGETS, QTY_BANDS, filterProducts } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 import { Button } from "@/components/ui";
 
 type FinderOption = {
@@ -76,34 +77,38 @@ function FinderSelect({
 }
 
 export function Finder() {
+  const { products, occasions } = useCatalog();
   const navigate = useNavigate();
-  const [occasion, setOccasion] = useState<string>(OCCASIONS[0].id);
+  const [occasion, setOccasion] = useState<string>(occasions[0]?.id ?? "");
   const [qty, setQty] = useState<string>(QTY_BANDS[0].id);
   const [budget, setBudget] = useState<string>("any");
   const selectedBudget = budget === "any" ? undefined : budget;
   const query = { occasion, qty, budget: selectedBudget };
-  const matchCount = filterProducts(query).length;
+  const matchCount = filterProducts(query, products).length;
 
-  const occasionOptions = OCCASIONS.map((item) => ({
+  const occasionOptions = occasions.map((item) => ({
     value: item.id,
     label: item.short,
-    count: filterProducts({ ...query, occasion: item.id }).length,
+    count: filterProducts({ ...query, occasion: item.id }, products).length,
   }));
   const quantityOptions = QTY_BANDS.map((item) => ({
     value: item.id,
     label: item.label,
-    count: filterProducts({ ...query, qty: item.id }).length,
+    count: filterProducts({ ...query, qty: item.id }, products).length,
   }));
   const budgetOptions = [
     { value: "any", label: "Any budget" },
     ...BUDGETS.map((item) => ({ value: item.id, label: item.label })),
   ].map((item) => ({
     ...item,
-    count: filterProducts({
-      occasion,
-      qty,
-      budget: item.value === "any" ? undefined : item.value,
-    }).length,
+    count: filterProducts(
+      {
+        occasion,
+        qty,
+        budget: item.value === "any" ? undefined : item.value,
+      },
+      products,
+    ).length,
   }));
 
   return (

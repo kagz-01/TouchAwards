@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BackLink } from "@/components/ui";
-import { getProduct, materialLabel, typeLabel, unitPrice } from "@/lib/catalog";
+import { getProduct, materialLabel, typeLabel, unitPrice, type Product } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 import { useShop, useShopReady } from "@/lib/store";
 import { kes } from "@/lib/utils";
 
@@ -14,23 +15,26 @@ export const Route = createFileRoute("/compare")({
   }),
 });
 
-const ROWS: { label: string; value: (slug: string) => string }[] = [
-  { label: "From", value: (slug) => kes(unitPrice(getProduct(slug)!, 1)) },
-  { label: "At 10", value: (slug) => kes(unitPrice(getProduct(slug)!, 10)) },
-  { label: "At 25", value: (slug) => kes(unitPrice(getProduct(slug)!, 25)) },
-  { label: "Material", value: (slug) => materialLabel(getProduct(slug)!.material) },
-  { label: "Type", value: (slug) => typeLabel(getProduct(slug)!.type) },
-  { label: "After proof", value: (slug) => `${getProduct(slug)!.lead} working days` },
-  { label: "Stocked blank", value: (slug) => (getProduct(slug)!.ready ? "Yes" : "Made to order") },
-  { label: "Kenyan in spirit", value: (slug) => (getProduct(slug)!.kenyan ? "Yes" : "No") },
-  { label: "Ideal for", value: (slug) => getProduct(slug)!.ideal },
-];
+function comparisonRows(product: Product) {
+  return [
+    { label: "From", value: kes(unitPrice(product, 1)) },
+    { label: "At 10", value: kes(unitPrice(product, 10)) },
+    { label: "At 25", value: kes(unitPrice(product, 25)) },
+    { label: "Material", value: materialLabel(product.material) },
+    { label: "Type", value: typeLabel(product.type) },
+    { label: "After proof", value: `${product.lead} working days` },
+    { label: "Stocked blank", value: product.ready ? "Yes" : "Made to order" },
+    { label: "Kenyan in spirit", value: product.kenyan ? "Yes" : "No" },
+    { label: "Ideal for", value: product.ideal },
+  ];
+}
 
 function ComparePage() {
+  const { products: catalogProducts } = useCatalog();
   const ready = useShopReady();
   const slugs = useShop((s) => s.compare);
   const toggle = useShop((s) => s.toggleCompare);
-  const products = slugs.map((slug) => getProduct(slug)).filter((item) => item != null);
+  const products = slugs.map((slug) => getProduct(slug, catalogProducts)).filter((item) => item != null);
 
   if (!ready) return <p className="px-4 py-16 text-sm text-stone">Opening the comparison…</p>;
 
@@ -51,10 +55,10 @@ function ComparePage() {
               <div className="border-t border-line p-4">
                 <h2 className="font-display text-2xl">{product.name}</h2>
                 <dl className="mt-3 grid gap-2 text-sm">
-                  {ROWS.map((row) => (
+                  {comparisonRows(product).map((row) => (
                     <div key={row.label}>
                       <dt className="text-xs tracking-widest text-stone uppercase">{row.label}</dt>
-                      <dd>{row.value(product.slug)}</dd>
+                      <dd>{row.value}</dd>
                     </div>
                   ))}
                 </dl>

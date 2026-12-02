@@ -6,13 +6,13 @@ import { canonicalUrl } from "@/lib/seo";
 import {
   BUDGETS,
   MATERIALS,
-  OCCASIONS,
   QTY_BANDS,
   TYPES,
   filterProducts,
   sortProducts,
   type ShopQuery,
 } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 
 const KEYS = [
   "q",
@@ -53,9 +53,10 @@ export const Route = createFileRoute("/shop/")({
 
 function ShopPage() {
   const search = Route.useSearch();
+  const { products, occasions } = useCatalog();
   const navigate = useNavigate({ from: "/shop/" });
-  const list = sortProducts(filterProducts(search), search.sort);
-  const occasion = OCCASIONS.find((item) => item.id === search.occasion);
+  const list = sortProducts(filterProducts(search, products), search.sort);
+  const occasion = occasions.find((item) => item.id === search.occasion);
   const [query, setQuery] = useState(search.q ?? "");
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterMode, setFilterMode] = useState<"all" | "occasion" | "type" | "material" | "budget">(
@@ -150,7 +151,7 @@ function ShopPage() {
     } as Partial<ShopQuery>);
   }
 
-  const draftList = sortProducts(filterProducts(draft), draft.sort);
+  const draftList = sortProducts(filterProducts(draft, products), draft.sort);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -271,7 +272,7 @@ function ShopPage() {
                 {filterMode === "occasion"
                   ? [
                       { id: "", label: "Any occasion" },
-                      ...OCCASIONS.map((item) => ({ id: item.id, label: item.title })),
+                      ...occasions.map((item) => ({ id: item.id, label: item.title })),
                     ].map((item) => (
                       <QuickOption
                         key={item.id || "any"}
@@ -428,10 +429,10 @@ function ShopPage() {
                 {filterMode === "occasion"
                   ? [
                       { id: "", label: "Any occasion", count: undefined },
-                      ...OCCASIONS.map((item) => ({
+                      ...occasions.map((item) => ({
                         id: item.id,
                         label: item.title,
-                        count: filterProducts({ ...search, occasion: item.id }).length,
+                        count: filterProducts({ ...search, occasion: item.id }, products).length,
                       })),
                     ].map((item) => (
                       <button
@@ -517,14 +518,14 @@ function ShopPage() {
                     label="Occasion"
                     value={draft.occasion ?? ""}
                     onChange={(occasion) => setDraft((prev) => ({ ...prev, occasion, sub: "" }))}
-                    options={OCCASIONS.map((item) => ({ id: item.id, label: item.short }))}
+                    options={occasions.map((item) => ({ id: item.id, label: item.short }))}
                   />
                   {draft.occasion ? (
                     <FilterSelect
                       label="Within that occasion"
                       value={draft.sub ?? ""}
                       onChange={(sub) => setDraft((prev) => ({ ...prev, sub }))}
-                      options={OCCASIONS.find((item) => item.id === draft.occasion)?.subs ?? []}
+                      options={occasions.find((item) => item.id === draft.occasion)?.subs ?? []}
                     />
                   ) : null}
                   <FilterSelect

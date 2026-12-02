@@ -7,6 +7,7 @@ import { AwardPreview } from "@/components/preview";
 import { BackLink, Button, Eyebrow } from "@/components/ui";
 import { waLink } from "@/lib/brand";
 import { getProduct } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 import { getCustomerOrder, saveProofDecision } from "@/lib/payments/functions";
 import { useShop, useShopReady, type CartLine, type Order } from "@/lib/store";
 import { formatDay, kes } from "@/lib/utils";
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/proof/$orderId")({
 });
 
 function ProofPage() {
+  const { products } = useCatalog();
   const { orderId } = Route.useParams();
   const { reference } = Route.useSearch();
   const ready = useShopReady();
@@ -172,7 +174,7 @@ function ProofPage() {
 
       <ul className="mt-8 grid gap-8">
         {order.lines.map((line) => {
-          const product = getProduct(line.slug);
+          const product = getProduct(line.slug, products);
           if (!product) return null;
           return (
             <li

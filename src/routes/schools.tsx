@@ -3,7 +3,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { QuoteForm } from "@/components/quote-form";
 import { Button, Eyebrow, Field, TextInput } from "@/components/ui";
-import { PACKS, getProduct, lineTotal } from "@/lib/catalog";
+import { getProduct, lineTotal } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 import { blankEngraving, useShop, useShopReady } from "@/lib/store";
 import { canonicalUrl } from "@/lib/seo";
 import { kes } from "@/lib/utils";
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/schools")({
 });
 
 function SchoolsPage() {
+  const { products, packs } = useCatalog();
   const ready = useShopReady();
   const addLine = useShop((s) => s.addLine);
   const reminder = useShop((s) => s.reminder);
@@ -63,9 +65,9 @@ function SchoolsPage() {
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <h2 className="font-display text-3xl">Packs with the quantities already chosen</h2>
         <div className="mt-6 grid gap-4 md:grid-cols-2">
-          {PACKS.map((pack) => {
+          {packs.map((pack) => {
             const total = pack.items.reduce((sum, item) => {
-              const piece = getProduct(item.slug);
+              const piece = getProduct(item.slug, products);
               return piece ? sum + lineTotal(piece, item.qty, "classic", []) : sum;
             }, 0);
             return (
@@ -75,7 +77,7 @@ function SchoolsPage() {
                 <ul className="mt-3 text-sm">
                   {pack.items.map((item) => (
                     <li key={item.note}>
-                      {item.qty} × {getProduct(item.slug)?.name} · {item.note}
+                      {item.qty} × {getProduct(item.slug, products)?.name} · {item.note}
                     </li>
                   ))}
                 </ul>
@@ -86,7 +88,7 @@ function SchoolsPage() {
                   variant="brass"
                   onClick={() => {
                     for (const item of pack.items) {
-                      const piece = getProduct(item.slug);
+                      const piece = getProduct(item.slug, products);
                       if (!piece) continue;
                       addLine({
                         slug: item.slug,

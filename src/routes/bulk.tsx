@@ -6,7 +6,8 @@ import { AwardPreview } from "@/components/preview";
 import { QuoteForm } from "@/components/quote-form";
 import { Button, Eyebrow, Field, TextArea, TextInput } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
-import { PACKS, PRODUCTS, getProduct, lineTotal, unitPrice, type FontId } from "@/lib/catalog";
+import { getProduct, lineTotal, unitPrice, type FontId } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 import { blankEngraving, useShop } from "@/lib/store";
 import { canonicalUrl } from "@/lib/seo";
 import { kes } from "@/lib/utils";
@@ -37,14 +38,28 @@ function parseNames(text: string) {
 }
 
 function BulkPage() {
+  const { products, packs } = useCatalog();
   const addLine = useShop((s) => s.addLine);
   const [slug, setSlug] = useState("star-plaque");
-  const product = getProduct(slug) ?? PRODUCTS[0];
+  const product = getProduct(slug, products) ?? products[0];
   const [namesText, setNamesText] = useState("");
   const [line2, setLine2] = useState("Employee of the Month");
   const [line3, setLine3] = useState(String(new Date().getFullYear()));
   const [font, setFont] = useState<FontId>("classic");
   const names = useMemo(() => parseNames(namesText), [namesText]);
+  if (!product) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16">
+        <h1 className="font-display text-3xl">Bulk awards are being updated.</h1>
+        <p className="mt-3 text-sm text-ink-soft">
+          No awards are available to price right now. Please check the shop again shortly.
+        </p>
+        <Link to="/shop" className="mt-4 inline-block underline">
+          Browse available awards
+        </Link>
+      </div>
+    );
+  }
   const longNames = names.filter((name) => name.length > MAX_NAME_LENGTH);
   const tooManyNames = names.length > MAX_BULK_NAMES;
   const engraving = {
@@ -159,7 +174,7 @@ function BulkPage() {
                 onChange={(e) => setSlug(e.target.value)}
                 className="min-h-12 w-full rounded-lg border border-line bg-cream px-3 text-base text-ink outline-none focus:border-brass"
               >
-                {PRODUCTS.map((item) => (
+                {products.map((item) => (
                   <option key={item.slug} value={item.slug}>
                     {item.name} — from {kes(item.prices[0])}
                   </option>
@@ -398,9 +413,9 @@ function BulkPage() {
           </div>
         </div>
         <div className="mt-6 grid gap-4 md:grid-cols-2">
-          {PACKS.map((pack) => {
+          {packs.map((pack) => {
             const total = pack.items.reduce((sum, item) => {
-              const piece = getProduct(item.slug);
+              const piece = getProduct(item.slug, products);
               return piece ? sum + lineTotal(piece, item.qty, "classic", []) : sum;
             }, 0);
             const pieceCount = pack.items.reduce((sum, item) => sum + item.qty, 0);
@@ -424,7 +439,7 @@ function BulkPage() {
                   <ul className="grid gap-2 pb-3 text-sm text-ink-soft">
                     {pack.items.map((item) => (
                       <li key={item.slug + item.note}>
-                        {item.qty} × {getProduct(item.slug)?.name} · {item.note}
+                        {item.qty} × {getProduct(item.slug, products)?.name} · {item.note}
                       </li>
                     ))}
                   </ul>
@@ -435,7 +450,7 @@ function BulkPage() {
                   className="mt-2 w-full rounded-lg"
                   onClick={() => {
                     for (const item of pack.items) {
-                      const piece = getProduct(item.slug);
+                      const piece = getProduct(item.slug, products);
                       if (!piece) continue;
                       addLine({
                         slug: item.slug,

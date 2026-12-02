@@ -3,11 +3,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Finder } from "@/components/finder";
 import { ProductCard } from "@/components/product-card";
 import { Eyebrow } from "@/components/ui";
-import { ARTICLES, OCCASIONS, PRODUCTS } from "@/lib/catalog";
+import { ARTICLES, PRODUCTS } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
+import { useSiteContent } from "@/lib/content/context";
 import { BRAND, waLink, WHATSAPP_ENQUIRY_TEMPLATE } from "@/lib/brand";
 import { canonicalUrl } from "@/lib/seo";
 
-const HERO_PRODUCTS = PRODUCTS;
+const FALLBACK_HERO_PRODUCTS = PRODUCTS.slice(0, 1);
 const HERO_ROTATION_MS = 5000;
 const HERO_TRANSITION_MS = 1100;
 
@@ -26,7 +28,9 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-function HeroCarousel() {
+function HeroCarousel({ products }: { products: typeof PRODUCTS }) {
+  const featuredProducts = products.length ? products : FALLBACK_HERO_PRODUCTS;
+  const hasProducts = products.length > 0;
   const [slide, setSlide] = useState<{ current: number; previous: number | null }>({
     current: 0,
     previous: null,
@@ -36,9 +40,9 @@ function HeroCarousel() {
   const upcomingImageRef = useRef<HTMLImageElement>(null);
   const visualRef = useRef<HTMLElement>(null);
   const { current: currentIndex, previous: previousIndex } = slide;
-  const activeProduct = HERO_PRODUCTS[currentIndex];
-  const previousProduct = previousIndex === null ? null : HERO_PRODUCTS[previousIndex];
-  const upcomingProduct = HERO_PRODUCTS[(currentIndex + 1) % HERO_PRODUCTS.length];
+  const activeProduct = featuredProducts[currentIndex % featuredProducts.length];
+  const previousProduct = previousIndex === null ? null : featuredProducts[previousIndex];
+  const upcomingProduct = featuredProducts[(currentIndex + 1) % featuredProducts.length];
   const markUpcomingImageReady = useCallback(
     (image: HTMLImageElement) => {
       void image
@@ -100,20 +104,20 @@ function HeroCarousel() {
   }, [markUpcomingImageReady]);
 
   useEffect(() => {
-    if (reducedMotion || HERO_PRODUCTS.length < 2 || readyProductSlug !== upcomingProduct.slug) {
+    if (reducedMotion || featuredProducts.length < 2 || readyProductSlug !== upcomingProduct.slug) {
       return;
     }
 
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
       setSlide((current) => ({
-        current: (current.current + 1) % HERO_PRODUCTS.length,
+        current: (current.current + 1) % featuredProducts.length,
         previous: current.current,
       }));
     }, HERO_ROTATION_MS);
 
     return () => window.clearInterval(timer);
-  }, [reducedMotion, readyProductSlug, upcomingProduct.slug]);
+  }, [featuredProducts.length, reducedMotion, readyProductSlug, upcomingProduct.slug]);
 
   useEffect(() => {
     if (previousIndex === null) return;
@@ -188,19 +192,28 @@ function HeroCarousel() {
         <div className="flex items-center justify-between gap-2 sm:items-end sm:gap-3">
           <div className="min-w-0">
             <p className="hidden text-xs tracking-[0.18em] text-cream/80 uppercase sm:block">
-              Featured from our catalogue
+              {hasProducts ? "Featured from our catalogue" : "Our awards catalog is being updated"}
             </p>
             <p className="line-clamp-1 font-display text-sm leading-tight sm:mt-1 sm:line-clamp-2 sm:text-xl">
               {activeProduct.name}
             </p>
           </div>
-          <Link
-            to="/shop/$slug"
-            params={{ slug: activeProduct.slug }}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 border border-white/35 px-2 text-xs transition-colors hover:bg-cream hover:text-ink sm:gap-2 sm:px-3 sm:text-sm"
-          >
-            View award <span aria-hidden="true">→</span>
-          </Link>
+          {hasProducts ? (
+            <Link
+              to="/shop/$slug"
+              params={{ slug: activeProduct.slug }}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 border border-white/35 px-2 text-xs transition-colors hover:bg-cream hover:text-ink sm:gap-2 sm:px-3 sm:text-sm"
+            >
+              View award <span aria-hidden="true">→</span>
+            </Link>
+          ) : (
+            <Link
+              to="/shop"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 border border-white/35 px-2 text-xs transition-colors hover:bg-cream hover:text-ink sm:gap-2 sm:px-3 sm:text-sm"
+            >
+              Browse shop <span aria-hidden="true">→</span>
+            </Link>
+          )}
         </div>
       </figcaption>
     </figure>
@@ -208,8 +221,10 @@ function HeroCarousel() {
 }
 
 function Home() {
-  const sellers = PRODUCTS.filter((p) => p.best).slice(0, 4);
-  const kenyan = PRODUCTS.filter((p) => p.kenyan).slice(0, 3);
+  const { products, occasions } = useCatalog();
+  const { homeHero } = useSiteContent();
+  const sellers = products.filter((p) => p.best).slice(0, 4);
+  const kenyan = products.filter((p) => p.kenyan).slice(0, 3);
 
   return (
     <div>
@@ -219,16 +234,15 @@ function Home() {
       >
         <div className="relative z-20 order-1 flex flex-col px-4 pt-8 pb-6 sm:px-8 sm:pt-12 sm:pb-8 lg:flex-1 lg:justify-center lg:w-[60%] lg:px-12 lg:py-16 xl:px-16">
           <div className="hero-enter w-full max-w-xl">
-            <Eyebrow>Trophies &amp; custom awards · Nairobi</Eyebrow>
+            <Eyebrow>{homeHero.eyebrow}</Eyebrow>
             <h1
               id="home-hero-title"
               className="mt-5 max-w-[13ch] font-display text-4xl leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.5rem]"
             >
-              Make recognition feel personal.
+              {homeHero.title}
             </h1>
             <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-soft sm:text-lg">
-              Choose a trophy, plaque or custom award for your team, school or occasion. Add names,
-              approve the proof and confirm timing before your event.
+              {homeHero.description}
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -248,7 +262,7 @@ function Home() {
           </div>
         </div>
 
-        <HeroCarousel />
+        <HeroCarousel products={products} />
 
         <ul className="relative z-20 order-3 mt-auto grid grid-cols-1 gap-3 border-t border-line px-4 py-5 text-sm text-ink-soft sm:grid-cols-3 sm:px-8 lg:px-12 xl:px-16">
           {[
@@ -285,7 +299,7 @@ function Home() {
           suit it.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:grid-cols-2 sm:gap-3 lg:grid-cols-6">
-          {OCCASIONS.map((occasion, index) => (
+          {occasions.map((occasion, index) => (
             <Link
               key={occasion.id}
               to="/occasion/$slug"

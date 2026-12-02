@@ -7,7 +7,8 @@ import { AwardPreview } from "@/components/preview";
 import { BackLink, Button, Field, TextInput } from "@/components/ui";
 import { getBrandingMethod } from "@/lib/branding";
 import { BRAND, waLink } from "@/lib/brand";
-import { ADDONS, SIZES, getProduct, lineTotal, type PlaceId } from "@/lib/catalog";
+import { ADDONS, SIZES, getProduct, lineTotal, type PlaceId, type Product } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 import { priceCart } from "@/lib/pricing";
 import { CODES, useShop, useShopReady, type CartLine } from "@/lib/store";
 import { formatDay, kes, readyDate } from "@/lib/utils";
@@ -22,11 +23,11 @@ export const Route = createFileRoute("/cart")({
   }),
 });
 
-function cartText(lines: CartLine[], code: string) {
-  const priced = priceCart(lines, code);
+function cartText(lines: CartLine[], code: string, products: Product[]) {
+  const priced = priceCart(lines, code, products);
   const body = lines
     .map((line) => {
-      const product = getProduct(line.slug);
+      const product = getProduct(line.slug, products);
       const names = line.names.filter(Boolean);
       const brandingMethod = product
         ? getBrandingMethod(product, line.engraving.brandingMethod)
@@ -57,6 +58,7 @@ function letteringLabel(font: CartLine["engraving"]["font"]) {
 }
 
 function CartPage() {
+  const { products } = useCatalog();
   const ready = useShopReady();
   const lines = useShop((s) => s.cart);
   const draft = useShop((s) => s.draft);
@@ -65,8 +67,8 @@ function CartPage() {
   const restoreLine = useShop((s) => s.restoreLine);
   const setDraft = useShop((s) => s.setDraft);
   const navigate = useNavigate();
-  const priced = priceCart(lines, draft.code);
-  const summary = cartText(lines, draft.code);
+  const priced = priceCart(lines, draft.code, products);
+  const summary = cartText(lines, draft.code, products);
   const emailHref = `mailto:${BRAND.email}?subject=${encodeURIComponent(
     "TouchAwards custom award request",
   )}&body=${encodeURIComponent(summary)}`;
@@ -128,6 +130,7 @@ function CartPage() {
                 <CartRow
                   key={line.id}
                   line={line}
+                  products={products}
                   onChange={updateLine}
                   onRemove={(id) => {
                     removeLine(id);
@@ -256,7 +259,7 @@ function CartPage() {
               </button>
               <a
                 className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line text-xs"
-                href={waLink(cartText(lines, draft.code))}
+                href={waLink(cartText(lines, draft.code, products))}
               >
                 <MessageCircle className="size-3.5" />
                 WhatsApp
@@ -296,14 +299,16 @@ function CartPage() {
 
 function CartRow({
   line,
+  products,
   onChange,
   onRemove,
 }: {
   line: CartLine;
+  products: Product[];
   onChange: (id: string, patch: Partial<CartLine>) => void;
   onRemove: (id: string) => void;
 }) {
-  const product = getProduct(line.slug);
+  const product = getProduct(line.slug, products);
   const [open, setOpen] = useState(false);
   const [namesText, setNamesText] = useState(line.names.join("\n"));
   if (!product) return null;

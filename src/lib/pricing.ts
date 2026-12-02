@@ -1,15 +1,15 @@
-import { getProduct, lineTotal, type AddonId } from "@/lib/catalog";
+import { getProduct, lineTotal, PRODUCTS, type AddonId, type Product } from "@/lib/catalog";
 import { CODES, type CartLine } from "@/lib/store";
 
 export function effectiveQty(line: CartLine) {
   return Math.max(line.qty, line.names.filter(Boolean).length, 1);
 }
 
-export function priceCart(lines: CartLine[], code: string) {
+export function priceCart(lines: CartLine[], code: string, products: Product[] = PRODUCTS) {
   let sub = 0;
   let slowest = 0;
   for (const line of lines) {
-    const product = getProduct(line.slug);
+    const product = getProduct(line.slug, products);
     if (!product) continue;
     const qty = effectiveQty(line);
     sub += lineTotal(product, qty, line.sizeId, line.addons as AddonId[]);

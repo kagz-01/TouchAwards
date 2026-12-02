@@ -11,19 +11,23 @@ import {
   ADDONS,
   QTY_BREAKS,
   SIZES,
-  getProduct,
   materialLabel,
   relatedProducts,
   unitPrice,
   type AddonId,
   type PlaceId,
 } from "@/lib/catalog";
+import { getPublicCatalog } from "@/lib/catalog/functions";
+import { useCatalog } from "@/lib/catalog/context";
 import { blankEngraving, useShop } from "@/lib/store";
 import { canonicalUrl, serializeJsonLd } from "@/lib/seo";
 import { formatDay, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/shop/$slug")({
-  loader: ({ params }) => getProduct(params.slug) ?? null,
+  loader: async ({ params }) => {
+    const catalog = await getPublicCatalog();
+    return catalog.products.find((product) => product.slug === params.slug || product.legacySlug === params.slug) ?? null;
+  },
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
@@ -44,6 +48,7 @@ export const Route = createFileRoute("/shop/$slug")({
 
 function ProductPage() {
   const product = Route.useLoaderData();
+  const { products } = useCatalog();
   const addLine = useShop((s) => s.addLine);
   const draft = useShop((s) => s.draft);
   const setDraft = useShop((s) => s.setDraft);
@@ -503,7 +508,7 @@ function ProductPage() {
       <div className="mt-12">
         <h2 className="font-display text-2xl">In the same family</h2>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-8 md:grid-cols-3 lg:grid-cols-4">
-          {relatedProducts(product).map((item) => (
+          {relatedProducts(product, products).map((item) => (
             <ProductCard key={item.slug} product={item} />
           ))}
         </div>

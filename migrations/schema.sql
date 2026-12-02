@@ -51,6 +51,20 @@ CREATE INDEX IF NOT EXISTS catalog_reference_items_public_order_idx
   ON catalog_reference_items (kind, sort_order, id)
   WHERE is_published;
 
+CREATE TABLE IF NOT EXISTS catalog_admin_events (
+  id BIGSERIAL PRIMARY KEY,
+  product_slug TEXT NOT NULL,
+  event_type TEXT NOT NULL CHECK (event_type IN ('created', 'updated', 'published', 'archived')),
+  actor_email TEXT NOT NULL,
+  details JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(details) = 'object'),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS catalog_admin_events_product_idx
+  ON catalog_admin_events (product_slug, created_at DESC);
+
+ALTER TABLE catalog_admin_events ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE catalog_products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE catalog_assets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE catalog_product_images ENABLE ROW LEVEL SECURITY;
@@ -304,3 +318,93 @@ ALTER TABLE store_delivery_riders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE store_delivery_slots ENABLE ROW LEVEL SECURITY;
 ALTER TABLE store_delivery_assignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE store_delivery_events ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS store_customer_reviews (
+  id TEXT PRIMARY KEY,
+  product_slug TEXT NOT NULL CHECK (char_length(product_slug) BETWEEN 1 AND 120),
+  display_name TEXT NOT NULL CHECK (char_length(display_name) BETWEEN 1 AND 80),
+  reviewer_phone TEXT NOT NULL CHECK (char_length(reviewer_phone) BETWEEN 7 AND 32),
+  reviewer_phone_digits TEXT NOT NULL CHECK (reviewer_phone_digits ~ '^[0-9]{7,20}$'),
+  reviewer_email TEXT NOT NULL DEFAULT '' CHECK (char_length(reviewer_email) <= 254),
+  rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  title TEXT NOT NULL DEFAULT '' CHECK (char_length(title) <= 120),
+  body TEXT NOT NULL CHECK (char_length(body) BETWEEN 20 AND 2000),
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'approved', 'rejected')),
+  is_verified_purchase BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS store_customer_reviews_public_idx
+  ON store_customer_reviews (product_slug, created_at DESC)
+  WHERE status = 'approved';
+CREATE INDEX IF NOT EXISTS store_customer_reviews_admin_idx
+  ON store_customer_reviews (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS store_customer_reviews_rate_limit_idx
+  ON store_customer_reviews (reviewer_phone_digits, created_at DESC);
+CREATE INDEX IF NOT EXISTS store_customer_reviews_email_idx
+  ON store_customer_reviews (lower(reviewer_email), created_at DESC);
+
+CREATE TABLE IF NOT EXISTS store_customer_review_moderation_events (
+  id BIGSERIAL PRIMARY KEY,
+  review_id TEXT NOT NULL REFERENCES store_customer_reviews(id) ON DELETE RESTRICT,
+  admin_email TEXT NOT NULL CHECK (char_length(admin_email) BETWEEN 1 AND 254),
+  from_status TEXT NOT NULL CHECK (from_status IN ('pending', 'approved', 'rejected')),
+  to_status TEXT NOT NULL CHECK (to_status IN ('pending', 'approved', 'rejected')),
+  note TEXT NOT NULL DEFAULT '' CHECK (char_length(note) <= 500),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (from_status <> to_status)
+);
+
+CREATE INDEX IF NOT EXISTS store_customer_review_moderation_events_review_idx
+  ON store_customer_review_moderation_events (review_id, created_at DESC);
+
+CREATE OR REPLACE FUNCTION prevent_customer_review_moderation_event_mutation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'Customer review moderation events are append-only';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS store_customer_review_moderation_events_append_only
+  ON store_customer_review_moderation_events;
+CREATE TRIGGER store_customer_review_moderation_events_append_only
+  BEFORE UPDATE OR DELETE ON store_customer_review_moderation_events
+  FOR EACH ROW EXECUTE FUNCTION prevent_customer_review_moderation_event_mutation();
+
+DROP TRIGGER IF EXISTS store_customer_review_moderation_events_no_truncate
+  ON store_customer_review_moderation_events;
+CREATE TRIGGER store_customer_review_moderation_events_no_truncate
+  BEFORE TRUNCATE ON store_customer_review_moderation_events
+  FOR EACH STATEMENT EXECUTE FUNCTION prevent_customer_review_moderation_event_mutation();
+
+ALTER TABLE store_customer_reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE store_customer_review_moderation_events ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS store_site_content (
+  content_key TEXT PRIMARY KEY CHECK (content_key = 'storefront'),
+  draft_data JSONB NOT NULL CHECK (jsonb_typeof(draft_data) = 'object'),
+  published_data JSONB NOT NULL CHECK (jsonb_typeof(published_data) = 'object'),
+  updated_by TEXT NOT NULL CHECK (char_length(updated_by) BETWEEN 1 AND 254),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published_by TEXT NOT NULL CHECK (char_length(published_by) BETWEEN 1 AND 254),
+  published_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS store_site_content_revisions (
+  id BIGSERIAL PRIMARY KEY,
+  content_key TEXT NOT NULL REFERENCES store_site_content(content_key) ON DELETE RESTRICT,
+  revision_type TEXT NOT NULL CHECK (revision_type IN ('draft_saved', 'published')),
+  content_data JSONB NOT NULL CHECK (jsonb_typeof(content_data) = 'object'),
+  actor_email TEXT NOT NULL CHECK (char_length(actor_email) BETWEEN 1 AND 254),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS store_site_content_revisions_recent_idx
+  ON store_site_content_revisions (content_key, created_at DESC);
+
+ALTER TABLE store_site_content ENABLE ROW LEVEL SECURITY;
+ALTER TABLE store_site_content_revisions ENABLE ROW LEVEL SECURITY;

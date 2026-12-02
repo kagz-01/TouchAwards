@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { Eyebrow } from "@/components/ui";
-import { MATERIALS, OCCASIONS, PRODUCTS, TYPES, filterProducts } from "@/lib/catalog";
+import { filterProducts } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 import { canonicalUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/categories")({
@@ -20,33 +21,22 @@ export const Route = createFileRoute("/categories")({
 });
 
 function CategoriesPage() {
+  const { products, occasions, types, materials } = useCatalog();
   const typeImages: Record<string, string> = {
-    crystal:
-      PRODUCTS.find((product) => product.type === "crystal")?.image ?? "/products/AWD-143.webp",
-    plaque:
-      PRODUCTS.find((product) => product.type === "plaque")?.image ?? "/products/AWD-231.webp",
-    trophy:
-      PRODUCTS.find((product) => product.type === "trophy")?.image ?? "/products/AWD-067-01.webp",
-    desk: PRODUCTS.find((product) => product.type === "desk")?.image ?? "/products/AWD-208.webp",
+    crystal: products.find((product) => product.type === "crystal")?.image ?? "/products/AWD-143.webp",
+    plaque: products.find((product) => product.type === "plaque")?.image ?? "/products/AWD-231.webp",
+    trophy: products.find((product) => product.type === "trophy")?.image ?? "/products/AWD-067-01.webp",
+    desk: products.find((product) => product.type === "desk")?.image ?? "/products/AWD-208.webp",
   };
 
   const materialImages: Record<string, string> = {
-    crystal:
-      PRODUCTS.find((product) => product.material === "crystal")?.image ?? "/products/AWD-143.webp",
-    glass:
-      PRODUCTS.find((product) => product.material === "glass")?.image ?? "/products/AWD-104.webp",
-    acrylic:
-      PRODUCTS.find((product) => product.material === "acrylic")?.image ??
-      "/products/AWD-187-02.webp",
-    wood:
-      PRODUCTS.find((product) => product.material === "wood")?.image ?? "/products/AWD-231.webp",
-    metal:
-      PRODUCTS.find((product) => product.material === "metal")?.image ?? "/products/AWD-064.webp",
-    marble:
-      PRODUCTS.find((product) => product.material === "marble")?.image ?? "/products/AWD-279.webp",
-    mixed:
-      PRODUCTS.find((product) => product.material === "mixed")?.image ??
-      "/products/AWD-067-01.webp",
+    crystal: products.find((product) => product.material === "crystal")?.image ?? "/products/AWD-143.webp",
+    glass: products.find((product) => product.material === "glass")?.image ?? "/products/AWD-104.webp",
+    acrylic: products.find((product) => product.material === "acrylic")?.image ?? "/products/AWD-187-02.webp",
+    wood: products.find((product) => product.material === "wood")?.image ?? "/products/AWD-231.webp",
+    metal: products.find((product) => product.material === "metal")?.image ?? "/products/AWD-064.webp",
+    marble: products.find((product) => product.material === "marble")?.image ?? "/products/AWD-279.webp",
+    mixed: products.find((product) => product.material === "mixed")?.image ?? "/products/AWD-067-01.webp",
   };
 
   return (
@@ -93,11 +83,11 @@ function CategoriesPage() {
           </Link>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-4 lg:grid-cols-3">
-          {OCCASIONS.map((occasion) => (
+          {occasions.map((occasion) => (
             <Link
               key={occasion.id}
-              to="/shop"
-              search={{ occasion: occasion.id }}
+              to="/occasion/$slug"
+              params={{ slug: occasion.id }}
               className="image-card relative min-h-56 overflow-hidden rounded-2xl border border-line/70 bg-ink shadow-[var(--shadow-border)] sm:min-h-[20rem]"
             >
               <img
@@ -123,7 +113,7 @@ function CategoriesPage() {
                   </span>
                 </div>
                 <span className="mt-2 block text-xs text-brass-deep sm:mt-3">
-                  {filterProducts({ occasion: occasion.id }).length} pieces
+                  {filterProducts({ occasion: occasion.id }, products).length} pieces
                 </span>
               </div>
             </Link>
@@ -136,7 +126,7 @@ function CategoriesPage() {
           <Eyebrow>Choose the shape</Eyebrow>
           <h2 className="mt-2 font-display text-2xl sm:text-4xl">Shop by award type</h2>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-4">
-            {TYPES.map((type) => (
+            {types.map((type) => (
               <Link
                 key={type.id}
                 to="/shop"
@@ -160,7 +150,7 @@ function CategoriesPage() {
                     {type.label}
                   </h3>
                   <p className="mt-1 text-xs text-ink-soft sm:mt-2">
-                    {filterProducts({ type: type.id }).length} pieces
+                    {filterProducts({ type: type.id }, products).length} pieces
                   </p>
                   <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium sm:mt-4 sm:gap-2 sm:text-sm">
                     Browse <ArrowRight className="size-3.5 sm:size-4" />
@@ -176,7 +166,7 @@ function CategoriesPage() {
         <Eyebrow>Choose the finish</Eyebrow>
         <h2 className="mt-2 font-display text-2xl sm:text-4xl">Shop by material</h2>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-          {MATERIALS.filter((material) => filterProducts({ material: material.id }).length > 0).map(
+          {materials.filter((material) => filterProducts({ material: material.id }, products).length > 0).map(
             (material) => (
               <Link
                 key={material.id}
@@ -199,7 +189,7 @@ function CategoriesPage() {
                       {material.label}
                     </span>
                     <span className="mt-1 block text-xs text-ink-soft">
-                      {filterProducts({ material: material.id }).length} pieces
+                      {filterProducts({ material: material.id }, products).length} pieces
                     </span>
                   </div>
                   <ArrowRight className="size-4 shrink-0 text-brass-deep" />

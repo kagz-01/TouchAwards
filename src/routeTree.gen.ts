@@ -21,12 +21,19 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CustomRouteImport } from './routes/custom'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as SchoolsRouteImport } from './routes/schools'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminAnalyticsRouteImport } from './routes/admin/analytics'
+import { Route as AdminCatalogRouteImport } from './routes/admin/catalog'
+import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
+import { Route as AdminContentRouteImport } from './routes/admin/content'
 import { Route as AdminCustomersRouteImport } from './routes/admin/customers'
 import { Route as AdminDeliveryRouteImport } from './routes/admin/delivery'
 import { Route as AdminPaymentsRouteImport } from './routes/admin/payments'
+import { Route as AdminProgramsRouteImport } from './routes/admin/programs'
 import { Route as AdminQuotesRouteImport } from './routes/admin/quotes'
+import { Route as AdminReviewsRouteImport } from './routes/admin/reviews'
 import { Route as InspirationIndexRouteImport } from './routes/inspiration/index'
 import { Route as InspirationSlugRouteImport } from './routes/inspiration/$slug'
 import { Route as LegalPageRouteImport } from './routes/legal/$page'
@@ -98,6 +105,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReviewsRoute = ReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SchoolsRoute = SchoolsRouteImport.update({
   id: '/schools',
   path: '/schools',
@@ -106,6 +118,26 @@ const SchoolsRoute = SchoolsRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminCatalogRoute = AdminCatalogRouteImport.update({
+  id: '/catalog',
+  path: '/catalog',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminContentRoute = AdminContentRouteImport.update({
+  id: '/content',
+  path: '/content',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminCustomersRoute = AdminCustomersRouteImport.update({
@@ -123,9 +155,19 @@ const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
   path: '/payments',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminProgramsRoute = AdminProgramsRouteImport.update({
+  id: '/programs',
+  path: '/programs',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminQuotesRoute = AdminQuotesRouteImport.update({
   id: '/quotes',
   path: '/quotes',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminReviewsRoute = AdminReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const InspirationIndexRoute = InspirationIndexRouteImport.update({
@@ -192,11 +234,18 @@ export interface FileRoutesByFullPath {
   '/custom': typeof CustomRoute
   '/help': typeof HelpRoute
   '/login': typeof LoginRoute
+  '/reviews': typeof ReviewsRoute
   '/schools': typeof SchoolsRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/catalog': typeof AdminCatalogRoute
+  '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/content': typeof AdminContentRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/delivery': typeof AdminDeliveryRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/programs': typeof AdminProgramsRoute
   '/admin/quotes': typeof AdminQuotesRoute
+  '/admin/reviews': typeof AdminReviewsRoute
   '/inspiration/$slug': typeof InspirationSlugRoute
   '/legal/$page': typeof LegalPageRoute
   '/occasion/$slug': typeof OccasionSlugRoute
@@ -221,11 +270,18 @@ export interface FileRoutesByTo {
   '/custom': typeof CustomRoute
   '/help': typeof HelpRoute
   '/login': typeof LoginRoute
+  '/reviews': typeof ReviewsRoute
   '/schools': typeof SchoolsRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/catalog': typeof AdminCatalogRoute
+  '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/content': typeof AdminContentRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/delivery': typeof AdminDeliveryRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/programs': typeof AdminProgramsRoute
   '/admin/quotes': typeof AdminQuotesRoute
+  '/admin/reviews': typeof AdminReviewsRoute
   '/inspiration/$slug': typeof InspirationSlugRoute
   '/legal/$page': typeof LegalPageRoute
   '/occasion/$slug': typeof OccasionSlugRoute
@@ -252,11 +308,18 @@ export interface FileRoutesById {
   '/custom': typeof CustomRoute
   '/help': typeof HelpRoute
   '/login': typeof LoginRoute
+  '/reviews': typeof ReviewsRoute
   '/schools': typeof SchoolsRoute
+  '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/catalog': typeof AdminCatalogRoute
+  '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/content': typeof AdminContentRoute
   '/admin/customers': typeof AdminCustomersRoute
   '/admin/delivery': typeof AdminDeliveryRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/programs': typeof AdminProgramsRoute
   '/admin/quotes': typeof AdminQuotesRoute
+  '/admin/reviews': typeof AdminReviewsRoute
   '/inspiration/$slug': typeof InspirationSlugRoute
   '/legal/$page': typeof LegalPageRoute
   '/occasion/$slug': typeof OccasionSlugRoute
@@ -284,11 +347,18 @@ export interface FileRouteTypes {
     | '/custom'
     | '/help'
     | '/login'
+    | '/reviews'
     | '/schools'
+    | '/admin/analytics'
+    | '/admin/catalog'
+    | '/admin/categories'
+    | '/admin/content'
     | '/admin/customers'
     | '/admin/delivery'
     | '/admin/payments'
+    | '/admin/programs'
     | '/admin/quotes'
+    | '/admin/reviews'
     | '/inspiration/$slug'
     | '/legal/$page'
     | '/occasion/$slug'
@@ -313,11 +383,18 @@ export interface FileRouteTypes {
     | '/custom'
     | '/help'
     | '/login'
+    | '/reviews'
     | '/schools'
+    | '/admin/analytics'
+    | '/admin/catalog'
+    | '/admin/categories'
+    | '/admin/content'
     | '/admin/customers'
     | '/admin/delivery'
     | '/admin/payments'
+    | '/admin/programs'
     | '/admin/quotes'
+    | '/admin/reviews'
     | '/inspiration/$slug'
     | '/legal/$page'
     | '/occasion/$slug'
@@ -343,11 +420,18 @@ export interface FileRouteTypes {
     | '/custom'
     | '/help'
     | '/login'
+    | '/reviews'
     | '/schools'
+    | '/admin/analytics'
+    | '/admin/catalog'
+    | '/admin/categories'
+    | '/admin/content'
     | '/admin/customers'
     | '/admin/delivery'
     | '/admin/payments'
+    | '/admin/programs'
     | '/admin/quotes'
+    | '/admin/reviews'
     | '/inspiration/$slug'
     | '/legal/$page'
     | '/occasion/$slug'
@@ -374,6 +458,7 @@ export interface RootRouteChildren {
   CustomRoute: typeof CustomRoute
   HelpRoute: typeof HelpRoute
   LoginRoute: typeof LoginRoute
+  ReviewsRoute: typeof ReviewsRoute
   SchoolsRoute: typeof SchoolsRoute
   InspirationSlugRoute: typeof InspirationSlugRoute
   LegalPageRoute: typeof LegalPageRoute
@@ -473,6 +558,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reviews': {
+      id: '/reviews'
+      path: '/reviews'
+      fullPath: '/reviews'
+      preLoaderRoute: typeof ReviewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/schools': {
       id: '/schools'
       path: '/schools'
@@ -485,6 +577,34 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/analytics': {
+      id: '/admin/analytics'
+      path: '/analytics'
+      fullPath: '/admin/analytics'
+      preLoaderRoute: typeof AdminAnalyticsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/catalog': {
+      id: '/admin/catalog'
+      path: '/catalog'
+      fullPath: '/admin/catalog'
+      preLoaderRoute: typeof AdminCatalogRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/categories': {
+      id: '/admin/categories'
+      path: '/categories'
+      fullPath: '/admin/categories'
+      preLoaderRoute: typeof AdminCategoriesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/content': {
+      id: '/admin/content'
+      path: '/content'
+      fullPath: '/admin/content'
+      preLoaderRoute: typeof AdminContentRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/customers': {
@@ -508,11 +628,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPaymentsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/programs': {
+      id: '/admin/programs'
+      path: '/programs'
+      fullPath: '/admin/programs'
+      preLoaderRoute: typeof AdminProgramsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/quotes': {
       id: '/admin/quotes'
       path: '/quotes'
       fullPath: '/admin/quotes'
       preLoaderRoute: typeof AdminQuotesRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/reviews': {
+      id: '/admin/reviews'
+      path: '/reviews'
+      fullPath: '/admin/reviews'
+      preLoaderRoute: typeof AdminReviewsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/inspiration/': {
@@ -589,18 +723,30 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteRouteChildren {
+  AdminAnalyticsRoute: typeof AdminAnalyticsRoute
+  AdminCatalogRoute: typeof AdminCatalogRoute
+  AdminCategoriesRoute: typeof AdminCategoriesRoute
+  AdminContentRoute: typeof AdminContentRoute
   AdminCustomersRoute: typeof AdminCustomersRoute
   AdminDeliveryRoute: typeof AdminDeliveryRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminProgramsRoute: typeof AdminProgramsRoute
   AdminQuotesRoute: typeof AdminQuotesRoute
+  AdminReviewsRoute: typeof AdminReviewsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminAnalyticsRoute: AdminAnalyticsRoute,
+  AdminCatalogRoute: AdminCatalogRoute,
+  AdminCategoriesRoute: AdminCategoriesRoute,
+  AdminContentRoute: AdminContentRoute,
   AdminCustomersRoute: AdminCustomersRoute,
   AdminDeliveryRoute: AdminDeliveryRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminProgramsRoute: AdminProgramsRoute,
   AdminQuotesRoute: AdminQuotesRoute,
+  AdminReviewsRoute: AdminReviewsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
@@ -621,6 +767,7 @@ const rootRouteChildren: RootRouteChildren = {
   CustomRoute: CustomRoute,
   HelpRoute: HelpRoute,
   LoginRoute: LoginRoute,
+  ReviewsRoute: ReviewsRoute,
   SchoolsRoute: SchoolsRoute,
   InspirationSlugRoute: InspirationSlugRoute,
   LegalPageRoute: LegalPageRoute,

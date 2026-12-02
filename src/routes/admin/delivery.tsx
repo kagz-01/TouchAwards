@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { toast } from "sonner";
 import { Button, Eyebrow, Field, TextInput } from "@/components/ui";
 import { getProduct } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 import {
   assignAdminDeliveryOrder,
   listAdminDeliveryWorkspace,
@@ -93,6 +94,7 @@ export const Route = createFileRoute("/admin/delivery")({
 });
 
 function AdminDeliveryPage() {
+  const { products } = useCatalog();
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [riders, setRiders] = useState<DeliveryRider[]>([]);
   const [slots, setSlots] = useState<DeliverySlot[]>([]);
@@ -652,7 +654,7 @@ function AdminDeliveryPage() {
                       <p className="mt-2 text-sm text-ink-soft">
                         {itemCount} {itemCount === 1 ? "award" : "awards"} ·{" "}
                         {order.lines
-                          .map((line) => getProduct(line.slug)?.name ?? line.slug)
+                          .map((line) => getProduct(line.slug, products)?.name ?? line.slug)
                           .join(", ")}
                       </p>
                     </div>

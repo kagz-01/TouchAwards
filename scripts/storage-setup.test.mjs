@@ -30,7 +30,7 @@ test("the shared schema creates catalog tables and Supabase buckets idempotently
     const tables = await db.query(
       "SELECT count(*)::int AS total FROM information_schema.tables WHERE table_schema = 'public' AND table_name LIKE 'catalog_%'",
     );
-    assert.equal(tables.rows[0].total, 4);
+    assert.equal(tables.rows[0].total, 5);
   } finally {
     await db.close();
   }

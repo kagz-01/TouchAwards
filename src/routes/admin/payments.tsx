@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button, Eyebrow } from "@/components/ui";
 import { getProduct } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 import {
   listAdminPayments,
   resendAdminPaymentNotice,
@@ -51,6 +52,7 @@ export const Route = createFileRoute("/admin/payments")({
 });
 
 function AdminPaymentsPage() {
+  const { products } = useCatalog();
   const [payments, setPayments] = useState<AdminPayment[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -245,7 +247,7 @@ function AdminPaymentsPage() {
                   <p className="mt-2 text-sm text-ink-soft">
                     {itemCount} {itemCount === 1 ? "award" : "awards"} ·{" "}
                     {payment.lines
-                      .map((line) => getProduct(line.slug)?.name ?? line.slug)
+                      .map((line) => getProduct(line.slug, products)?.name ?? line.slug)
                       .join(", ")}
                   </p>
                   {payment.delivery_slot_name ? (
@@ -378,7 +380,7 @@ function AdminPaymentsPage() {
                       {payment.lines.map((line) => (
                         <li key={line.id}>
                           <p>
-                            {line.qty} × {getProduct(line.slug)?.name ?? line.slug}
+                            {line.qty} × {getProduct(line.slug, products)?.name ?? line.slug}
                           </p>
                           {line.names.length ? <p>Recipients: {line.names.join(", ")}</p> : null}
                           {line.engraving.lines.filter(Boolean).length ? (

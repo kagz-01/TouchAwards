@@ -1,0 +1,366 @@
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button, Eyebrow } from "@/components/ui";
+import { useCatalog } from "@/lib/catalog/context";
+import {
+  listAdminCatalog,
+  listAdminCatalogPacks,
+  saveAdminCatalogPack,
+} from "@/lib/catalog/functions";
+import type { AdminCatalogProduct } from "@/lib/catalog/service.server";
+import type { AwardPack } from "@/lib/catalog";
+import { cn } from "@/lib/utils";
+
+type AdminPack = AwardPack & {
+  sortOrder: number;
+  isPublished: boolean;
+};
+
+type PackDraft = {
+  targetId?: string;
+  id: string;
+  title: string;
+  blurb: string;
+  items: AwardPack["items"];
+  sortOrder: string;
+  isPublished: boolean;
+};
+
+function draftFrom(pack: AdminPack): PackDraft {
+  return {
+    targetId: pack.id,
+    id: pack.id,
+    title: pack.title,
+    blurb: pack.blurb,
+    items: pack.items.map((item) => ({ ...item })),
+    sortOrder: String(pack.sortOrder),
+    isPublished: pack.isPublished,
+  };
+}
+
+const fieldClass =
+  "min-h-11 w-full rounded-md border border-line bg-paper px-3 text-sm text-ink outline-none focus:border-brass focus:ring-2 focus:ring-brass/20";
+
+export const Route = createFileRoute("/admin/programs")({
+  component: AdminProgramsPage,
+  head: () => ({
+    meta: [
+      { title: "Award packs · TouchAwards Desk" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
+  }),
+});
+
+function AdminProgramsPage() {
+  const router = useRouter();
+  const { products: publicProducts } = useCatalog();
+  const [products, setProducts] = useState<AdminCatalogProduct[]>([]);
+  const [packs, setPacks] = useState<AdminPack[]>([]);
+  const [draft, setDraft] = useState<PackDraft | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [productRows, packRows] = await Promise.all([
+        listAdminCatalog(),
+        listAdminCatalogPacks(),
+      ]);
+      setProducts(productRows);
+      setPacks(packRows);
+      setDraft((current) => {
+        if (!current) return packRows[0] ? draftFrom(packRows[0]) : null;
+        const selected = packRows.find((pack) => pack.id === current.targetId);
+        return selected ? draftFrom(selected) : current;
+      });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Award packs could not be loaded.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  function startNew() {
+    setDraft({
+      id: "",
+      title: "",
+      blurb: "",
+      items: products[0] ? [{ slug: products[0].slug, qty: 1, note: "" }] : [],
+      sortOrder: String(packs.length),
+      isPublished: false,
+    });
+  }
+
+  function updateDraft(patch: Partial<PackDraft>) {
+    setDraft((current) => (current ? { ...current, ...patch } : current));
+  }
+
+  async function save() {
+    if (!draft) return;
+    setSaving(true);
+    try {
+      await saveAdminCatalogPack({
+        data: {
+          ...(draft.targetId ? { targetId: draft.targetId } : {}),
+          id: draft.id,
+          title: draft.title,
+          blurb: draft.blurb,
+          items: draft.items,
+          sortOrder: Number(draft.sortOrder),
+          isPublished: draft.isPublished,
+        },
+      });
+      toast.success(draft.targetId ? "Award pack updated." : "Award pack created.");
+      await router.invalidate();
+      await refresh();
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "The award pack could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Eyebrow>Programs · reusable award sets</Eyebrow>
+          <h1 className="mt-2 font-display text-4xl">Award packs</h1>
+          <p className="mt-2 max-w-2xl text-sm text-ink-soft">
+            Curate repeatable school, sports and corporate award programmes. Published packs appear
+            on the Bulk and Schools storefront pages.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="ghost" onClick={() => void refresh()} disabled={loading}>
+            Refresh
+          </Button>
+          <Link
+            to="/admin"
+            className="inline-flex min-h-11 items-center rounded-md border border-line px-4 text-sm font-medium hover:border-brass"
+          >
+            Command Hub
+          </Link>
+        </div>
+      </div>
+
+      {loading ? <p className="mt-6 text-sm text-stone">Loading award packs…</p> : null}
+      {error ? (
+        <p role="alert" className="mt-6 border border-line bg-cream p-4 text-sm">
+          {error}
+          {error.toLowerCase().includes("authorized") || error.toLowerCase().includes("not allowed") ? (
+            <Link to="/login" className="ml-1 underline">
+              Sign in with an admin account
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+
+      {!loading && !error ? (
+        <div className="mt-7 grid min-w-0 gap-6 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.4fr)]">
+          <section aria-label="Award pack list">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-2xl">{packs.length} packs</h2>
+              <Button onClick={startNew} disabled={products.length === 0}>
+                New pack
+              </Button>
+            </div>
+            {packs.length ? (
+              <ul className="mt-4 grid gap-2">
+                {packs.map((pack) => (
+                  <li key={pack.id}>
+                    <button
+                      type="button"
+                      aria-pressed={draft?.targetId === pack.id}
+                      onClick={() => setDraft(draftFrom(pack))}
+                      className={cn(
+                        "w-full rounded-lg border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
+                        draft?.targetId === pack.id
+                          ? "border-ink bg-paper-deep"
+                          : "border-line bg-cream hover:border-brass",
+                      )}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="font-medium">{pack.title}</span>
+                        <span className="text-xs text-stone">
+                          {pack.isPublished ? "Live" : "Hidden"}
+                        </span>
+                      </span>
+                      <span className="mt-1 block text-xs text-ink-soft">
+                        {pack.items.length} award lines · {pack.id}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 border border-line bg-cream p-4 text-sm text-ink-soft">
+                No award packs yet.
+              </p>
+            )}
+            {publicProducts.length === 0 ? (
+              <p className="mt-4 text-xs text-stone">Publish at least one product before adding a pack.</p>
+            ) : null}
+          </section>
+
+          {draft ? (
+            <section aria-label={draft.targetId ? "Edit award pack" : "Create award pack"}>
+              <h2 className="font-display text-2xl">
+                {draft.targetId ? "Edit award pack" : "Create award pack"}
+              </h2>
+              <div className="mt-4 grid gap-4 rounded-lg border border-line bg-cream p-4 sm:grid-cols-2 sm:p-5">
+                <label className="grid gap-1.5 text-sm">
+                  Pack name
+                  <input
+                    className={fieldClass}
+                    value={draft.title}
+                    maxLength={120}
+                    onChange={(event) => updateDraft({ title: event.target.value })}
+                  />
+                </label>
+                <label className="grid gap-1.5 text-sm">
+                  Pack ID
+                  <input
+                    className={fieldClass}
+                    value={draft.id}
+                    disabled={Boolean(draft.targetId)}
+                    maxLength={80}
+                    onChange={(event) => updateDraft({ id: event.target.value })}
+                  />
+                </label>
+                <label className="grid gap-1.5 text-sm sm:col-span-2">
+                  Description
+                  <textarea
+                    className={`${fieldClass} min-h-20 py-2`}
+                    value={draft.blurb}
+                    maxLength={300}
+                    onChange={(event) => updateDraft({ blurb: event.target.value })}
+                  />
+                </label>
+                <div className="grid gap-3 sm:col-span-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-sm font-medium">Awards in this pack</h3>
+                    <Button
+                      variant="ghost"
+                      disabled={products.length === 0}
+                      onClick={() =>
+                        updateDraft({
+                          items: [
+                            ...draft.items,
+                            { slug: products[0].slug, qty: 1, note: "" },
+                          ],
+                        })
+                      }
+                    >
+                      Add award
+                    </Button>
+                  </div>
+                  {draft.items.map((item, index) => (
+                    <div
+                      key={`${item.slug}-${index}`}
+                      className="grid gap-2 rounded-md border border-line bg-paper p-3 sm:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)_auto]"
+                    >
+                      <label className="grid gap-1 text-xs">
+                        Award
+                        <select
+                          className={fieldClass}
+                          value={item.slug}
+                          onChange={(event) => {
+                            const items = draft.items.map((row, rowIndex) =>
+                              rowIndex === index ? { ...row, slug: event.target.value } : row,
+                            );
+                            updateDraft({ items });
+                          }}
+                        >
+                          {products.map((product) => (
+                            <option key={product.slug} value={product.slug}>
+                              {product.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="grid gap-1 text-xs">
+                        Quantity
+                        <input
+                          type="number"
+                          min={1}
+                          max={500}
+                          className={fieldClass}
+                          value={item.qty}
+                          onChange={(event) => {
+                            const items = draft.items.map((row, rowIndex) =>
+                              rowIndex === index
+                                ? { ...row, qty: Number(event.target.value) }
+                                : row,
+                            );
+                            updateDraft({ items });
+                          }}
+                        />
+                      </label>
+                      <label className="grid gap-1 text-xs">
+                        Engraving note
+                        <input
+                          className={fieldClass}
+                          value={item.note}
+                          maxLength={80}
+                          onChange={(event) => {
+                            const items = draft.items.map((row, rowIndex) =>
+                              rowIndex === index ? { ...row, note: event.target.value } : row,
+                            );
+                            updateDraft({ items });
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        aria-label={`Remove award line ${index + 1}`}
+                        disabled={draft.items.length <= 1}
+                        onClick={() =>
+                          updateDraft({ items: draft.items.filter((_, rowIndex) => rowIndex !== index) })
+                        }
+                        className="min-h-11 self-end rounded-md border border-line px-3 text-xs hover:border-brass disabled:opacity-40"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <label className="grid gap-1.5 text-sm">
+                  Listing order
+                  <input
+                    type="number"
+                    min={0}
+                    className={fieldClass}
+                    value={draft.sortOrder}
+                    onChange={(event) => updateDraft({ sortOrder: event.target.value })}
+                  />
+                </label>
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={draft.isPublished}
+                    onChange={(event) => updateDraft({ isPublished: event.target.checked })}
+                  />
+                  Published in the storefront
+                </label>
+                <div className="sm:col-span-2">
+                  <Button onClick={() => void save()} disabled={saving}>
+                    {saving ? "Saving…" : draft.targetId ? "Save pack" : "Create pack"}
+                  </Button>
+                </div>
+              </div>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

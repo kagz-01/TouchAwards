@@ -8,6 +8,7 @@ import { QuoteForm } from "@/components/quote-form";
 import { Button, Eyebrow } from "@/components/ui";
 import { getBrandingMethod, getBrandingProfile, getDefaultBrandingMethod } from "@/lib/branding";
 import { getProduct, lineTotal, unitPrice } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 import { blankEngraving, useShop } from "@/lib/store";
 import { canonicalUrl } from "@/lib/seo";
 import { kes } from "@/lib/utils";
@@ -39,9 +40,10 @@ export const Route = createFileRoute("/custom")({
 });
 
 function CustomPage() {
-  const bases = BASES.map((slug) => getProduct(slug)).filter((p) => p != null);
+  const { products } = useCatalog();
+  const bases = BASES.map((slug) => getProduct(slug, products)).filter((p) => p != null);
   const [slug, setSlug] = useState(bases[0]?.slug ?? "");
-  const product = getProduct(slug) ?? bases[0];
+  const product = getProduct(slug, products) ?? bases[0];
   const [engraving, setEngraving] = useState(blankEngraving);
   const [qty, setQty] = useState(1);
   const addLine = useShop((s) => s.addLine);

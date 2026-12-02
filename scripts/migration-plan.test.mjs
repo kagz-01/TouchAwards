@@ -56,7 +56,7 @@ test("non-.sql entries are dropped (readdir also yields the auth/ directory)", (
   assert.deepEqual(pendingMigrations(["auth", "README.md"], []), []);
 });
 
-test("payment, quote, and delivery migrations are included while auth stays outside the globbed directory", () => {
+test("operational migrations are included in name order while auth stays outside the globbed directory", () => {
   const migrationsDir = join(projectRoot(), "migrations");
   assert.deepEqual(pendingMigrations(readdirSync(migrationsDir), []), [
     { name: "0002_payments.sql", path: "0002_payments.sql" },
@@ -64,6 +64,9 @@ test("payment, quote, and delivery migrations are included while auth stays outs
     { name: "0004_quote_offers.sql", path: "0004_quote_offers.sql" },
     { name: "0005_delivery_operations.sql", path: "0005_delivery_operations.sql" },
     { name: "0006_checkout_delivery_slots.sql", path: "0006_checkout_delivery_slots.sql" },
+    { name: "0007_customer_reviews.sql", path: "0007_customer_reviews.sql" },
+    { name: "0008_catalog_admin_audit.sql", path: "0008_catalog_admin_audit.sql" },
+    { name: "0009_storefront_content.sql", path: "0009_storefront_content.sql" },
     { name: "schema.sql", path: "schema.sql" },
   ]);
   assert.ok(readdirSync(join(migrationsDir, "auth")).includes("0001_auth.sql"));
