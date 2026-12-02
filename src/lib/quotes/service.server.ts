@@ -6,6 +6,7 @@ import { env } from "@/lib/env.server";
 import { isAdminEmail } from "@/lib/payments/core";
 import {
   nextQuoteStatuses,
+  quoteOfferSchema,
   quoteRequestSchema,
   quoteStatusSchema,
   type QuoteRequestInput,
@@ -20,6 +21,14 @@ type QuoteRequestRow = QuoteRequestInput & {
     eventType: string;
     actor: string;
     details: { from?: string; to?: string; admin_email?: string };
+    createdAt: string;
+  }[];
+  offers: {
+    id: string;
+    totalKes: number;
+    notes: string;
+    validUntil: string | null;
+    createdBy: string;
     createdAt: string;
   }[];
 };
@@ -119,7 +128,15 @@ export async function getAdminQuoteRequests(adminEmail: string) {
            'details', e.details, 'createdAt', e.created_at
          ) ORDER BY e.created_at)
          FROM store_quote_events e WHERE e.quote_id = q.id
-       ), '[]'::json) AS events
+       ), '[]'::json) AS events,
+       COALESCE((
+         SELECT json_agg(json_build_object(
+           'id', o.id, 'totalKes', o.total_kes, 'notes', o.notes,
+           'validUntil', o.valid_until, 'createdBy', o.created_by,
+           'createdAt', o.created_at
+         ) ORDER BY o.created_at, o.id)
+         FROM store_quote_offers o WHERE o.quote_id = q.id
+       ), '[]'::json) AS offers
      FROM store_quote_requests q
      ORDER BY CASE q.status
        WHEN 'new' THEN 0
@@ -144,6 +161,18 @@ export async function updateAdminQuoteStatus(raw: unknown, adminEmail: string) {
   if (!nextQuoteStatuses[quote.status]?.includes(input.status)) {
     throw new QuoteRequestError("That quote status change is not allowed.", 409);
   }
+  if (input.status === "quoted") {
+    const [offer] = await sql.query<{ id: string }>(
+      "SELECT id FROM store_quote_offers WHERE quote_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1",
+      [input.quoteId],
+    );
+    if (!offer) {
+      throw new QuoteRequestError(
+        "Prepare a priced offer before marking this request quoted.",
+        409,
+      );
+    }
+  }
   const updated = await sql.query<{ quote_id: string }>(
     `WITH updated_quote AS (
        UPDATE store_quote_requests
@@ -153,13 +182,66 @@ export async function updateAdminQuoteStatus(raw: unknown, adminEmail: string) {
      )
      INSERT INTO store_quote_events (quote_id, event_type, actor, details)
      SELECT id, 'status_changed', 'admin',
-       jsonb_build_object('from', $3, 'to', $2, 'admin_email', $4)
+       jsonb_build_object('from', $3::text, 'to', $2::text, 'admin_email', $4::text)
      FROM updated_quote
      RETURNING quote_id`,
     [input.quoteId, input.status, quote.status, adminEmail.toLowerCase()],
   );
   if (!updated[0]) {
-    throw new QuoteRequestError("This quote was updated by someone else. Refresh and try again.", 409);
+    throw new QuoteRequestError(
+      "This quote was updated by someone else. Refresh and try again.",
+      409,
+    );
   }
   return { status: input.status };
+}
+
+export async function saveAdminQuoteOffer(raw: unknown, adminEmail: string) {
+  assertAdminEmail(adminEmail);
+  const input = quoteOfferSchema.parse(raw);
+  const sql = await getSql();
+  const [quote] = await sql.query<{ status: keyof typeof nextQuoteStatuses }>(
+    "SELECT status FROM store_quote_requests WHERE id = $1",
+    [input.quoteId],
+  );
+  if (!quote) throw new QuoteRequestError("Quote request not found.", 404);
+  if (quote.status === "won" || quote.status === "closed") {
+    throw new QuoteRequestError("Closed quote requests cannot receive a new offer.", 409);
+  }
+
+  const offerId = `QO-${randomUUID()}`;
+  const inserted = await sql.query<{ id: string }>(
+    `WITH new_offer AS (
+       INSERT INTO store_quote_offers (
+         id, quote_id, total_kes, notes, valid_until, created_by
+       )
+       VALUES ($1, $2, $3, $4, NULLIF($5, '')::date, $6)
+       RETURNING id, quote_id, total_kes, valid_until
+     ),
+     new_event AS (
+       INSERT INTO store_quote_events (quote_id, event_type, actor, details)
+       SELECT quote_id, 'quote_offer_prepared', 'admin',
+         jsonb_build_object(
+           'offer_id', id, 'total_kes', total_kes, 'valid_until', valid_until,
+           'admin_email', $6
+         )
+       FROM new_offer
+       RETURNING quote_id
+     )
+     SELECT new_offer.id
+     FROM new_offer
+     JOIN new_event USING (quote_id)`,
+    [
+      offerId,
+      input.quoteId,
+      input.totalKes,
+      input.notes,
+      input.validUntil,
+      adminEmail.toLowerCase(),
+    ],
+  );
+  if (!inserted[0]) {
+    throw new QuoteRequestError("The quote offer could not be saved. Please try again.", 500);
+  }
+  return { offerId: inserted[0].id };
 }

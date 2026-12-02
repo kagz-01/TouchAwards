@@ -2,9 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button, Eyebrow } from "@/components/ui";
-import { listAdminQuoteRequests, setAdminQuoteStatus } from "@/lib/payments/admin-functions";
+import {
+  listAdminQuoteRequests,
+  saveAdminQuoteOffer,
+  setAdminQuoteStatus,
+} from "@/lib/payments/admin-functions";
 import { nextQuoteStatuses, type QuoteStatus } from "@/lib/quotes/input";
-import { cn } from "@/lib/utils";
+import { cn, kes } from "@/lib/utils";
 
 type QuoteRequest = Awaited<ReturnType<typeof listAdminQuoteRequests>>[number];
 type QuoteFilter = "all" | QuoteRequest["status"];
@@ -45,6 +49,28 @@ function matchesSearch(quote: QuoteRequest, query: string) {
     .includes(normalizedQuery);
 }
 
+function quoteMessage(quote: QuoteRequest, offer: QuoteRequest["offers"][number]) {
+  return [
+    `Hello ${quote.name},`,
+    "",
+    `Here is the TouchAwards quote for request ${quote.id}.`,
+    `Total: ${kes(offer.totalKes)}`,
+    offer.validUntil ? `Valid until: ${offer.validUntil}` : "",
+    offer.notes ? `Details: ${offer.notes}` : "",
+    "",
+    "Reply to this message if you would like us to proceed.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+function quoteWhatsAppHref(phone: string, message: string) {
+  let number = phone.replace(/\D/g, "");
+  if (number.startsWith("00")) number = number.slice(2);
+  else if (number.startsWith("0")) number = `254${number.slice(1)}`;
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+}
+
 export const Route = createFileRoute("/admin/quotes")({
   component: AdminQuotesPage,
   head: () => ({
@@ -62,6 +88,9 @@ function AdminQuotesPage() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<QuoteFilter>("all");
   const [query, setQuery] = useState("");
+  const [offerDrafts, setOfferDrafts] = useState<
+    Record<string, { totalKes: string; notes: string; validUntil: string }>
+  >({});
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -82,8 +111,7 @@ function AdminQuotesPage() {
   const visibleQuotes = useMemo(
     () =>
       quotes.filter(
-        (quote) =>
-          (filter === "all" || quote.status === filter) && matchesSearch(quote, query),
+        (quote) => (filter === "all" || quote.status === filter) && matchesSearch(quote, query),
       ),
     [quotes, filter, query],
   );
@@ -101,6 +129,37 @@ function AdminQuotesPage() {
     }
   }
 
+  async function saveOffer(quote: QuoteRequest) {
+    const savedOffer = quote.offers[quote.offers.length - 1];
+    const draft = offerDrafts[quote.id] ?? {
+      totalKes: savedOffer ? String(savedOffer.totalKes) : "",
+      notes: savedOffer?.notes ?? "",
+      validUntil: savedOffer?.validUntil ?? "",
+    };
+    setBusyQuote(quote.id);
+    try {
+      await saveAdminQuoteOffer({
+        data: {
+          quoteId: quote.id,
+          totalKes: Number(draft.totalKes),
+          notes: draft.notes,
+          validUntil: draft.validUntil,
+        },
+      });
+      setOfferDrafts((current) => {
+        const next = { ...current };
+        delete next[quote.id];
+        return next;
+      });
+      toast.success("Priced offer saved. Review and send it to the customer.");
+      await refresh();
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "The quote offer could not be saved.");
+    } finally {
+      setBusyQuote("");
+    }
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -109,7 +168,8 @@ function AdminQuotesPage() {
           <h1 className="mt-2 font-display text-4xl">Quote requests</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink-soft">
             Requests submitted through the website are saved here for follow-up. Moving a request
-            through the queue records an admin event.
+            through the queue records an admin event. Prepare a priced offer here, then review and
+            send it through WhatsApp or email.
           </p>
         </div>
         <Button variant="ghost" onClick={() => void refresh()} disabled={loading}>
@@ -139,7 +199,10 @@ function AdminQuotesPage() {
 
       {!loading && !error ? (
         <>
-          <section aria-label="Quote queue summary" className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <section
+            aria-label="Quote queue summary"
+            className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-5"
+          >
             {quoteFilters
               .filter((option) => option.id !== "all")
               .map((option) => (
@@ -164,7 +227,11 @@ function AdminQuotesPage() {
               placeholder="Search name, phone, email, organisation, or request details"
               className="min-h-12 w-full border border-line bg-cream px-4 text-base text-ink placeholder:text-stone focus:border-brass focus:outline-none"
             />
-            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filter quote status">
+            <div
+              className="mt-3 flex flex-wrap gap-2"
+              role="group"
+              aria-label="Filter quote status"
+            >
               {quoteFilters.map((option) => {
                 const count = quotes.filter(
                   (quote) => option.id === "all" || quote.status === option.id,
@@ -210,6 +277,13 @@ function AdminQuotesPage() {
             <ul className="mt-5 grid gap-3">
               {visibleQuotes.map((quote) => {
                 const transitions = nextQuoteStatuses[quote.status] ?? [];
+                const latestOffer = quote.offers[quote.offers.length - 1];
+                const offerDraft = offerDrafts[quote.id] ?? {
+                  totalKes: latestOffer ? String(latestOffer.totalKes) : "",
+                  notes: latestOffer?.notes ?? "",
+                  validUntil: latestOffer?.validUntil ?? "",
+                };
+                const offerText = latestOffer ? quoteMessage(quote, latestOffer) : "";
                 return (
                   <li key={quote.id} className="border border-line bg-cream p-4 sm:p-5">
                     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] lg:items-center">
@@ -258,8 +332,14 @@ function AdminQuotesPage() {
                                 Next step…
                               </option>
                               {transitions.map((status) => (
-                                <option key={status} value={status}>
-                                  {statusLabels[status]}
+                                <option
+                                  key={status}
+                                  value={status}
+                                  disabled={status === "quoted" && !latestOffer}
+                                >
+                                  {status === "quoted" && !latestOffer
+                                    ? "Prepare an offer first"
+                                    : statusLabels[status]}
                                 </option>
                               ))}
                             </select>
@@ -292,11 +372,15 @@ function AdminQuotesPage() {
                             </div>
                             <div>
                               <dt className="text-xs text-stone">Interest</dt>
-                              <dd className="whitespace-pre-wrap">{quote.interest || "Not provided"}</dd>
+                              <dd className="whitespace-pre-wrap">
+                                {quote.interest || "Not provided"}
+                              </dd>
                             </div>
                             <div>
                               <dt className="text-xs text-stone">Message</dt>
-                              <dd className="whitespace-pre-wrap">{quote.message || "Not provided"}</dd>
+                              <dd className="whitespace-pre-wrap">
+                                {quote.message || "Not provided"}
+                              </dd>
                             </div>
                             {quote.context ? (
                               <div>
@@ -306,13 +390,133 @@ function AdminQuotesPage() {
                             ) : null}
                           </dl>
                         </section>
+                        <section aria-label="Prepare customer quote">
+                          <h3 className="text-sm font-medium">Priced offer</h3>
+                          {quote.status === "won" || quote.status === "closed" ? (
+                            <p className="mt-2 text-sm text-ink-soft">
+                              This request is closed. Existing offer history remains available.
+                            </p>
+                          ) : (
+                            <>
+                              <form
+                                className="mt-3 grid gap-3"
+                                onSubmit={(event) => {
+                                  event.preventDefault();
+                                  void saveOffer(quote);
+                                }}
+                              >
+                                <label className="grid gap-1 text-sm">
+                                  <span>Total quote (KES)</span>
+                                  <input
+                                    type="number"
+                                    min="1"
+                                    max="100000000"
+                                    step="1"
+                                    required
+                                    value={offerDraft.totalKes}
+                                    onChange={(event) =>
+                                      setOfferDrafts((current) => ({
+                                        ...current,
+                                        [quote.id]: { ...offerDraft, totalKes: event.target.value },
+                                      }))
+                                    }
+                                    className="min-h-11 border border-line bg-paper px-3"
+                                  />
+                                </label>
+                                <label className="grid gap-1 text-sm">
+                                  <span>Valid until (optional)</span>
+                                  <input
+                                    type="date"
+                                    value={offerDraft.validUntil}
+                                    onChange={(event) =>
+                                      setOfferDrafts((current) => ({
+                                        ...current,
+                                        [quote.id]: {
+                                          ...offerDraft,
+                                          validUntil: event.target.value,
+                                        },
+                                      }))
+                                    }
+                                    className="min-h-11 border border-line bg-paper px-3"
+                                  />
+                                </label>
+                                <label className="grid gap-1 text-sm">
+                                  <span>What the price includes</span>
+                                  <textarea
+                                    maxLength={2000}
+                                    rows={3}
+                                    value={offerDraft.notes}
+                                    onChange={(event) =>
+                                      setOfferDrafts((current) => ({
+                                        ...current,
+                                        [quote.id]: { ...offerDraft, notes: event.target.value },
+                                      }))
+                                    }
+                                    className="border border-line bg-paper p-3"
+                                  />
+                                </label>
+                                <Button
+                                  type="submit"
+                                  variant="ghost"
+                                  disabled={busyQuote === quote.id}
+                                  className="w-fit"
+                                >
+                                  {busyQuote === quote.id ? "Saving offer…" : "Save priced offer"}
+                                </Button>
+                              </form>
+                              <p className="mt-2 text-xs text-stone">
+                                Saving creates an auditable offer version; it does not send a
+                                message or change the request status.
+                              </p>
+                            </>
+                          )}
+                          {latestOffer ? (
+                            <div className="mt-4 border-t border-line pt-3">
+                              <p className="font-medium">{kes(latestOffer.totalKes)}</p>
+                              {latestOffer.validUntil ? (
+                                <p className="mt-1 text-xs text-ink-soft">
+                                  Valid until {latestOffer.validUntil}
+                                </p>
+                              ) : null}
+                              {latestOffer.notes ? (
+                                <p className="mt-2 whitespace-pre-wrap text-sm text-ink-soft">
+                                  {latestOffer.notes}
+                                </p>
+                              ) : null}
+                              <p className="mt-2 text-xs text-stone">
+                                Offer history: {quote.offers.length}{" "}
+                                {quote.offers.length === 1 ? "version" : "versions"}
+                              </p>
+                              <div className="mt-3 flex flex-wrap gap-2">
+                                <a
+                                  href={quoteWhatsAppHref(quote.phone, offerText)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex min-h-11 items-center rounded-md bg-ink px-3 text-sm text-cream"
+                                >
+                                  WhatsApp draft
+                                </a>
+                                {quote.email ? (
+                                  <a
+                                    href={`mailto:${encodeURIComponent(quote.email)}?subject=${encodeURIComponent(
+                                      `TouchAwards quote ${quote.id}`,
+                                    )}&body=${encodeURIComponent(offerText)}`}
+                                    className="inline-flex min-h-11 items-center rounded-md border border-line px-3 text-sm"
+                                  >
+                                    Email draft
+                                  </a>
+                                ) : null}
+                              </div>
+                            </div>
+                          ) : null}
+                        </section>
                         <section aria-label="Quote request activity">
                           <h3 className="text-sm font-medium">Activity</h3>
                           <ol className="mt-2 grid gap-2 text-xs text-stone">
                             {quote.events.map((event, index) => (
                               <li key={`${event.eventType}-${event.createdAt}-${index}`}>
-                                {new Date(event.createdAt).toLocaleString("en-KE")} · {event.actor} ·{" "}
-                                {event.eventType}
+                                {new Date(event.createdAt).toLocaleString("en-KE")} · {event.actor}{" "}
+                                · {event.eventType}
                                 {event.details ? ` · ${JSON.stringify(event.details)}` : ""}
                               </li>
                             ))}

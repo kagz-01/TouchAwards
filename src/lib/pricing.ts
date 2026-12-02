@@ -22,3 +22,13 @@ export function priceCart(lines: CartLine[], code: string) {
   const dueNow = deposit ? Math.round(total / 2) : total;
   return { sub, discount, total, dueNow, deposit, rate, slowest };
 }
+
+export function priceCheckoutTotals(
+  goods: Pick<ReturnType<typeof priceCart>, "total" | "dueNow">,
+  deliveryFeeKes: number,
+) {
+  return {
+    total: goods.total + deliveryFeeKes,
+    dueNow: goods.dueNow + deliveryFeeKes,
+  };
+}

@@ -1,7 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { quoteStatusSchema } from "@/lib/quotes/input";
-import { adminOrderLookupSchema, adminStatusSchema } from "./input";
+import {
+  deliveryAssignmentSchema,
+  deliveryRiderSchema,
+  deliverySlotSchema,
+} from "@/lib/delivery/input";
+import { quoteOfferSchema, quoteStatusSchema } from "@/lib/quotes/input";
+import { adminOrderListSchema, adminOrderLookupSchema, adminStatusSchema } from "./input";
 
 async function getAdminEmail(bearerToken?: string) {
   const { getSessionUser } = await import("@/lib/auth/verify.server");
@@ -15,10 +20,11 @@ async function getAdminEmail(bearerToken?: string) {
 
 export const listAdminPayments = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+  .validator(adminOrderListSchema)
+  .handler(async ({ data, context }) => {
     const email = await getAdminEmail(context.bearerToken);
     const { getAdminPayments } = await import("./service.server");
-    return getAdminPayments(email);
+    return getAdminPayments(email, data);
   });
 
 export const getAdminOrderOverview = createServerFn({ method: "GET" })
@@ -37,12 +43,39 @@ export const listAdminCustomers = createServerFn({ method: "GET" })
     return getAdminCustomers(email);
   });
 
-export const listAdminDeliveryOrders = createServerFn({ method: "GET" })
+export const listAdminDeliveryWorkspace = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const email = await getAdminEmail(context.bearerToken);
-    const { getAdminDeliveryOrders } = await import("./service.server");
-    return getAdminDeliveryOrders(email);
+    const { getAdminDeliveryWorkspace } = await import("@/lib/delivery/service.server");
+    return getAdminDeliveryWorkspace(email);
+  });
+
+export const saveAdminDeliveryRider = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(deliveryRiderSchema)
+  .handler(async ({ data, context }) => {
+    const email = await getAdminEmail(context.bearerToken);
+    const { saveAdminDeliveryRider: saveRider } = await import("@/lib/delivery/service.server");
+    return saveRider(data, email);
+  });
+
+export const saveAdminDeliverySlot = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(deliverySlotSchema)
+  .handler(async ({ data, context }) => {
+    const email = await getAdminEmail(context.bearerToken);
+    const { saveAdminDeliverySlot: saveSlot } = await import("@/lib/delivery/service.server");
+    return saveSlot(data, email);
+  });
+
+export const assignAdminDeliveryOrder = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(deliveryAssignmentSchema)
+  .handler(async ({ data, context }) => {
+    const email = await getAdminEmail(context.bearerToken);
+    const { assignAdminDeliveryOrder: assignOrder } = await import("@/lib/delivery/service.server");
+    return assignOrder(data, email);
   });
 
 export const listAdminQuoteRequests = createServerFn({ method: "GET" })
@@ -60,6 +93,15 @@ export const setAdminQuoteStatus = createServerFn({ method: "POST" })
     const email = await getAdminEmail(context.bearerToken);
     const { updateAdminQuoteStatus } = await import("@/lib/quotes/service.server");
     return updateAdminQuoteStatus(data, email);
+  });
+
+export const saveAdminQuoteOffer = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(quoteOfferSchema)
+  .handler(async ({ data, context }) => {
+    const email = await getAdminEmail(context.bearerToken);
+    const { saveAdminQuoteOffer: saveOffer } = await import("@/lib/quotes/service.server");
+    return saveOffer(data, email);
   });
 
 export const setAdminOrderStatus = createServerFn({ method: "POST" })

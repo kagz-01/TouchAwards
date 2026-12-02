@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AdminQueuePayment } from "./admin-view.ts";
 import { getOrderMetrics, matchesFilter, matchesSearch } from "./admin-view.ts";
+import { adminOrderListSchema } from "./input.ts";
 
-function payment(
-  overrides: Partial<AdminQueuePayment> = {},
-): AdminQueuePayment {
+function payment(overrides: Partial<AdminQueuePayment> = {}): AdminQueuePayment {
   return {
     id: "TA-ORDER-42",
     payment_reference: "paystack-ref-42",
@@ -37,6 +36,33 @@ function payment(
 }
 
 describe("admin order workbench filters", () => {
+  it("bounds and defaults server-side order search and pagination", () => {
+    assert.deepEqual(adminOrderListSchema.parse({}), {
+      offset: 0,
+      limit: 50,
+      filter: "all",
+      query: "",
+    });
+    assert.deepEqual(
+      adminOrderListSchema.parse({
+        offset: 100,
+        limit: 100,
+        filter: "payment_attention",
+        query: "  TA-123  ",
+      }),
+      {
+        offset: 100,
+        limit: 100,
+        filter: "payment_attention",
+        query: "TA-123",
+      },
+    );
+    assert.equal(
+      adminOrderListSchema.safeParse({ offset: 0, limit: 101, filter: "all", query: "" }).success,
+      false,
+    );
+  });
+
   it("keeps payment follow-up separate from paid proof decisions", () => {
     assert.equal(matchesFilter(payment({ payment_status: "pending" }), "payment_attention"), true);
     assert.equal(matchesFilter(payment({ payment_status: "failed" }), "payment_attention"), true);

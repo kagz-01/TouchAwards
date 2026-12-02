@@ -11,7 +11,7 @@ export type AdminQueuePayment = {
   fulfillment_status: OrderStatus | "awaiting_payment";
 };
 
-export type QueueFilter = "all" | "payment_attention" | "failed" | OrderStatus;
+export type QueueFilter = "all" | "payment_attention" | "failed" | Exclude<OrderStatus, "received">;
 
 export const queueFilters: { id: QueueFilter; label: string }[] = [
   { id: "all", label: "All orders" },

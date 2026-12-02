@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { nextQuoteStatuses, quoteRequestSchema } from "./input.ts";
+import { nextQuoteStatuses, quoteOfferSchema, quoteRequestSchema } from "./input.ts";
 
 describe("quote request validation and workflow", () => {
   it("trims and accepts valid quote details with optional fields omitted", () => {
@@ -47,5 +47,31 @@ describe("quote request validation and workflow", () => {
     assert.deepEqual(nextQuoteStatuses.quoted, ["contacted", "won", "closed"]);
     assert.deepEqual(nextQuoteStatuses.won, []);
     assert.deepEqual(nextQuoteStatuses.closed, []);
+  });
+
+  it("accepts a bounded, valid quote offer and rejects invalid totals or dates", () => {
+    const offer = quoteOfferSchema.parse({
+      quoteId: "QT-123e4567-e89b-12d3-a456-426614174000",
+      totalKes: 25000,
+      notes: "Delivery included",
+      validUntil: "2026-12-31",
+    });
+    assert.equal(offer.totalKes, 25000);
+
+    assert.equal(
+      quoteOfferSchema.safeParse({
+        quoteId: offer.quoteId,
+        totalKes: 0,
+      }).success,
+      false,
+    );
+    assert.equal(
+      quoteOfferSchema.safeParse({
+        quoteId: offer.quoteId,
+        totalKes: 25000,
+        validUntil: "2026-02-31",
+      }).success,
+      false,
+    );
   });
 });

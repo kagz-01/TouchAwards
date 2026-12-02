@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BackLink, Button, Eyebrow, Field, TextArea, TextInput } from "@/components/ui";
 import { ADDONS, SIZES, getProduct, lineTotal } from "@/lib/catalog";
-import { effectiveQty, priceCart } from "@/lib/pricing";
+import { getCheckoutDeliverySlots } from "@/lib/delivery/functions";
+import { effectiveQty, priceCart, priceCheckoutTotals } from "@/lib/pricing";
 import { startCheckout } from "@/lib/payments/functions";
 import { useShop, useShopReady, type OrderContact } from "@/lib/store";
 import { formatDay, kes, readyDate } from "@/lib/utils";
@@ -20,8 +21,6 @@ function CheckoutPage() {
   const lines = useShop((s) => s.cart);
   const draft = useShop((s) => s.draft);
   const priced = priceCart(lines, draft.code);
-  const eta = readyDate(priced.slowest || 2, draft.place);
-  const miss = Boolean(draft.eventDate) && new Date(`${draft.eventDate}T12:00:00`) < eta;
 
   const [contact, setContact] = useState<OrderContact>({
     name: "",
@@ -34,14 +33,70 @@ function CheckoutPage() {
     eventDate: draft.eventDate,
     note: "",
   });
+  const [deliverySlots, setDeliverySlots] = useState<
+    Awaited<ReturnType<typeof getCheckoutDeliverySlots>>
+  >([]);
+  const [deliverySlotId, setDeliverySlotId] = useState("");
+  const [deliverySlotsLoading, setDeliverySlotsLoading] = useState(true);
+  const [deliverySlotsError, setDeliverySlotsError] = useState("");
+  const [deliverySlotsRevision, setDeliverySlotsRevision] = useState(0);
   const [spell, setSpell] = useState(false);
   const [ack, setAck] = useState(false);
   const [noDate, setNoDate] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    if (contact.place === "pickup") {
+      setDeliverySlots([]);
+      setDeliverySlotId("");
+      setDeliverySlotsLoading(false);
+      setDeliverySlotsError("");
+      return () => {
+        active = false;
+      };
+    }
+
+    setDeliverySlotsLoading(true);
+    setDeliverySlotsError("");
+    void getCheckoutDeliverySlots({ data: { place: contact.place } })
+      .then((slots) => {
+        if (!active) return;
+        setDeliverySlots(slots);
+        setDeliverySlotId((current) =>
+          slots.some((slot) => slot.id === current) ? current : (slots[0]?.id ?? ""),
+        );
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setDeliverySlots([]);
+        setDeliverySlotId("");
+        setDeliverySlotsError(
+          error instanceof Error ? error.message : "Delivery windows could not be loaded.",
+        );
+      })
+      .finally(() => {
+        if (active) setDeliverySlotsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [contact.place, deliverySlotsRevision]);
+
   function set<K extends keyof OrderContact>(key: K, value: OrderContact[K]) {
     setContact((current) => ({ ...current, [key]: value }));
   }
+
+  const selectedDeliverySlot = deliverySlots.find((slot) => slot.id === deliverySlotId);
+  const deliveryFeeKes =
+    contact.place === "pickup" ? 0 : (selectedDeliverySlot?.extra_fee_kes ?? 0);
+  const { total: checkoutTotal, dueNow: checkoutDueNow } = priceCheckoutTotals(
+    priced,
+    deliveryFeeKes,
+  );
+  const eta = readyDate(priced.slowest || 2, contact.place);
+  const miss = Boolean(contact.eventDate) && new Date(`${contact.eventDate}T12:00:00`) < eta;
 
   if (!ready) {
     return <p className="mx-auto max-w-3xl px-4 py-16 text-sm text-stone">Opening checkout…</p>;
@@ -82,6 +137,10 @@ function CheckoutPage() {
       toast.error("Add the event date, or say it is not fixed.");
       return;
     }
+    if (contact.place !== "pickup" && !selectedDeliverySlot) {
+      toast.error("Choose an available delivery window before continuing.");
+      return;
+    }
     if (!spell) {
       toast.error("Confirm you have re-read every name.");
       return;
@@ -97,6 +156,7 @@ function CheckoutPage() {
           lines,
           contact: { ...contact, email: contact.email.trim() },
           code: draft.code,
+          deliverySlotId: selectedDeliverySlot?.id,
           acknowledgedTiming: ack,
         },
       });
@@ -190,7 +250,13 @@ function CheckoutPage() {
           <Field label="Delivery">
             <select
               value={contact.place}
-              onChange={(e) => set("place", e.target.value as OrderContact["place"])}
+              onChange={(event) => {
+                const place = event.target.value as OrderContact["place"];
+                set("place", place);
+                setDeliverySlots([]);
+                setDeliverySlotId("");
+                setDeliverySlotsLoading(place !== "pickup");
+              }}
               className="min-h-11 w-full border border-line bg-cream px-3 text-base"
             >
               <option value="nairobi">Nairobi</option>
@@ -202,6 +268,50 @@ function CheckoutPage() {
             <TextInput value={contact.town} onChange={(e) => set("town", e.target.value)} />
           </Field>
         </div>
+        {contact.place !== "pickup" ? (
+          <div className="mt-4">
+            <Field
+              label="Preferred delivery window"
+              hint="A time-of-day preference for when your piece is ready, not a reserved date. The fee is added to your order and Paystack total."
+            >
+              <select
+                value={deliverySlotId}
+                onChange={(event) => setDeliverySlotId(event.target.value)}
+                disabled={deliverySlotsLoading || deliverySlots.length === 0}
+                required
+                className="min-h-11 w-full border border-line bg-cream px-3 text-base disabled:opacity-60"
+              >
+                <option value="">
+                  {deliverySlotsLoading ? "Loading available windows…" : "Choose a window"}
+                </option>
+                {deliverySlots.map((slot) => (
+                  <option key={slot.id} value={slot.id}>
+                    {slot.name} · {String(slot.start_hour).padStart(2, "0")}:00–
+                    {String(slot.end_hour).padStart(2, "0")}:00 · {kes(slot.extra_fee_kes)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {deliverySlotsError ? (
+              <p role="alert" className="mt-2 text-sm text-brass-deep">
+                {deliverySlotsError}{" "}
+                <button
+                  type="button"
+                  className="underline underline-offset-2"
+                  onClick={() => setDeliverySlotsRevision((revision) => revision + 1)}
+                >
+                  Try again
+                </button>
+              </p>
+            ) : null}
+            {!deliverySlotsLoading && !deliverySlotsError && deliverySlots.length === 0 ? (
+              <p role="status" className="mt-2 text-sm text-brass-deep">
+                No delivery windows are available for this destination yet. Please contact the desk
+                or choose collection.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <div className="mt-4">
           <Field label="Note for the desk">
             <TextArea value={contact.note} onChange={(e) => set("note", e.target.value)} />
@@ -246,10 +356,14 @@ function CheckoutPage() {
         <Button
           type="button"
           className="mt-6 w-full sm:w-auto"
-          disabled={busy}
+          disabled={
+            busy ||
+            (contact.place !== "pickup" &&
+              (deliverySlotsLoading || !selectedDeliverySlot || Boolean(deliverySlotsError)))
+          }
           onClick={() => void submit()}
         >
-          {busy ? "Opening secure checkout…" : `Continue to payment · ${kes(priced.dueNow)}`}
+          {busy ? "Opening secure checkout…" : `Continue to payment · ${kes(checkoutDueNow)}`}
         </Button>
       </div>
 
@@ -312,7 +426,8 @@ function CheckoutPage() {
           {miss ? " — your saved event date is sooner." : "."}
         </p>
         <p className="mt-2 text-sm text-ink-soft">
-          {deliveryLabel} ·{" "}
+          {deliveryLabel}
+          {selectedDeliverySlot ? ` · ${selectedDeliverySlot.name}` : ""} ·{" "}
           {contact.eventDate
             ? `Event ${formatDay(new Date(`${contact.eventDate}T12:00:00`))}`
             : "No fixed event date"}
@@ -328,18 +443,31 @@ function CheckoutPage() {
               <dd className="tabular-nums">−{kes(priced.discount)}</dd>
             </div>
           ) : null}
+          {contact.place !== "pickup" ? (
+            <div className="flex justify-between">
+              <dt>Delivery window</dt>
+              <dd className="text-right">
+                {selectedDeliverySlot
+                  ? `${selectedDeliverySlot.name} · ${kes(deliveryFeeKes)}`
+                  : deliverySlotsLoading
+                    ? "Loading…"
+                    : "Choose a window"}
+              </dd>
+            </div>
+          ) : null}
           <div className="flex justify-between text-base font-medium">
             <dt>Total</dt>
-            <dd className="tabular-nums">{kes(priced.total)}</dd>
+            <dd className="tabular-nums">{kes(checkoutTotal)}</dd>
           </div>
           <div className="flex justify-between">
             <dt>{priced.deposit ? "Deposit due before engraving" : "Due"}</dt>
-            <dd className="tabular-nums">{kes(priced.dueNow)}</dd>
+            <dd className="tabular-nums">{kes(checkoutDueNow)}</dd>
           </div>
         </dl>
         {priced.deposit ? (
           <p className="mt-3 text-xs text-stone">
-            Orders from KSh 50,000: half now, the rest before dispatch.
+            Orders from KSh 50,000: half of the awards plus the full delivery fee now; the rest
+            before dispatch.
           </p>
         ) : null}
       </aside>

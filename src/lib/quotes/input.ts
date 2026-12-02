@@ -21,10 +21,18 @@ export const quoteRequestSchema = z.object({
     .string()
     .trim()
     .max(254)
-    .refine((value) => !value || z.string().email().safeParse(value).success, "Enter a valid email.")
+    .refine(
+      (value) => !value || z.string().email().safeParse(value).success,
+      "Enter a valid email.",
+    )
     .default(""),
   quantity: z.string().trim().max(40).default(""),
-  eventDate: z.string().trim().max(10).refine(isCalendarDate, "Enter a valid event date.").default(""),
+  eventDate: z
+    .string()
+    .trim()
+    .max(10)
+    .refine(isCalendarDate, "Enter a valid event date.")
+    .default(""),
   budget: z.string().trim().max(160).default(""),
   interest: z.string().trim().max(2000).default(""),
   message: z.string().trim().max(3000).default(""),
@@ -36,8 +44,21 @@ export const quoteStatusSchema = z.object({
   status: z.enum(["contacted", "quoted", "won", "closed"]),
 });
 
+export const quoteOfferSchema = z.object({
+  quoteId: z.string().regex(/^QT-[0-9a-f-]{36}$/i),
+  totalKes: z.number().int().min(1).max(100_000_000),
+  notes: z.string().trim().max(2000).default(""),
+  validUntil: z
+    .string()
+    .trim()
+    .max(10)
+    .refine(isCalendarDate, "Enter a valid expiry date.")
+    .default(""),
+});
+
 export type QuoteRequestInput = z.infer<typeof quoteRequestSchema>;
 export type QuoteStatus = z.infer<typeof quoteStatusSchema>["status"];
+export type QuoteOfferInput = z.infer<typeof quoteOfferSchema>;
 
 export const nextQuoteStatuses: Record<string, QuoteStatus[]> = {
   new: ["contacted", "closed"],

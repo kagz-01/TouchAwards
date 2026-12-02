@@ -3,13 +3,14 @@ import { getRequest } from "@tanstack/react-start/server";
 import { getProduct } from "@/lib/catalog";
 import { dbSource, getSql } from "@/lib/db";
 import { env } from "@/lib/env.server";
-import { effectiveQty, priceCart } from "@/lib/pricing";
+import { effectiveQty, priceCart, priceCheckoutTotals } from "@/lib/pricing";
 import { readyDate } from "@/lib/utils";
 import type { CartLine, Order, OrderContact, OrderStatus } from "@/lib/store";
 import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
 import { isAdminEmail, toMinorUnits, verifyPaystackSignature } from "./core";
 import {
   adminOrderLookupSchema,
+  adminOrderListSchema,
   adminStatusSchema,
   checkoutInputSchema,
   customerOrderLookupSchema,
@@ -45,6 +46,8 @@ type AdminPaymentRow = {
   total_kes: number;
   amount_due_kes: number;
   amount_paid_kes: number;
+  delivery_fee_kes: number;
+  delivery_slot_name: string;
   currency: "KES";
   payment_status: "initializing" | "pending" | "success" | "failed";
   fulfillment_status: OrderStatus | "awaiting_payment";
@@ -218,14 +221,47 @@ export async function startPaystackCheckout(raw: unknown) {
   const { secret, callbackUrl } = assertPaymentConfiguration();
   const lines = safeLines(input);
   const code = input.code.trim().toUpperCase();
-  const { sub, discount, total, dueNow, slowest } = priceCart(lines, code);
+  const { sub, discount, total: goodsTotal, dueNow: goodsDueNow, slowest } = priceCart(lines, code);
   if (code && !discount) {
     throw new PaymentError("That discount code is not active. Remove it before continuing.");
   }
+  const contact = { ...input.contact, name: input.contact.name.trim() };
+  const sql = await getSql();
+  let deliverySlot: {
+    id: string;
+    name: string;
+    extra_fee_kes: number;
+  } | null = null;
+  if (contact.place !== "pickup") {
+    if (!input.deliverySlotId) {
+      throw new PaymentError("Choose an available delivery window.");
+    }
+    const [availableSlot] = await sql.query<{
+      id: string;
+      name: string;
+      extra_fee_kes: number;
+    }>(
+      `SELECT id, name, extra_fee_kes
+       FROM store_delivery_slots
+       WHERE id = $1 AND is_active AND places @> ARRAY[$2]::text[]`,
+      [input.deliverySlotId, contact.place],
+    );
+    if (!availableSlot) {
+      throw new PaymentError(
+        "That delivery window is no longer available for this destination. Choose another.",
+        409,
+      );
+    }
+    deliverySlot = availableSlot;
+  }
+  const deliveryFeeKes = deliverySlot?.extra_fee_kes ?? 0;
+  const { total, dueNow } = priceCheckoutTotals(
+    { total: goodsTotal, dueNow: goodsDueNow },
+    deliveryFeeKes,
+  );
   if (total <= 0 || dueNow <= 0) {
     throw new PaymentError("This order does not have a payable total.");
   }
-  const contact = { ...input.contact, name: input.contact.name.trim() };
   const eventDate = contact.eventDate ? new Date(`${contact.eventDate}T12:00:00`) : null;
   if (
     eventDate &&
@@ -242,7 +278,6 @@ export async function startPaystackCheckout(raw: unknown) {
   const id = randomUUID();
   const reference = `TA-${randomUUID()}`;
   const paymentId = randomUUID();
-  const sql = await getSql();
   const safeLineData = lines.map((line) => ({
     ...line,
     engraving: { ...line.engraving, logo: undefined },
@@ -251,17 +286,25 @@ export async function startPaystackCheckout(raw: unknown) {
     `WITH new_order AS (
        INSERT INTO store_orders (
          id, payment_reference, contact, lines, subtotal_kes, discount_kes,
-         total_kes, amount_due_kes, discount_code
-       ) VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $6, $7, $8, $9)
+         total_kes, amount_due_kes, discount_code, delivery_slot_id,
+         delivery_slot_name, delivery_fee_kes
+       ) VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING id
      ),
      new_payment AS (
        INSERT INTO store_payments (id, order_id, reference, amount_kes)
-       SELECT $10, id, $2, $8 FROM new_order
+       SELECT $13, id, $2, $8 FROM new_order
      )
      INSERT INTO store_order_events (order_id, event_type, actor, details)
      SELECT id, 'order_created', 'customer',
-       jsonb_build_object('payment_reference', $2, 'amount_due_kes', $8, 'currency', 'KES')
+       jsonb_build_object(
+         'payment_reference', $2,
+         'amount_due_kes', $8,
+         'delivery_slot_id', $10,
+         'delivery_slot_name', $11,
+         'delivery_fee_kes', $12,
+         'currency', 'KES'
+       )
      FROM new_order`,
     [
       id,
@@ -273,6 +316,9 @@ export async function startPaystackCheckout(raw: unknown) {
       total,
       dueNow,
       code,
+      deliverySlot?.id ?? null,
+      deliverySlot?.name ?? "",
+      deliveryFeeKes,
       paymentId,
     ],
   );
@@ -295,6 +341,9 @@ export async function startPaystackCheckout(raw: unknown) {
         metadata: {
           order_id: id,
           amount_due_kes: dueNow,
+          delivery_slot_name: deliverySlot?.name ?? null,
+          delivery_fee_kes: deliveryFeeKes,
+          order_total_kes: total,
           item_count: lines.reduce(
             (count, line) => count + Math.max(line.qty, line.names.length),
             0,
@@ -417,9 +466,12 @@ async function sendAdminNotifications(paymentId: string, orderId: string) {
     contact: OrderContact;
     total_kes: number;
     amount_due_kes: number;
+    delivery_slot_name: string;
+    delivery_fee_kes: number;
     payment_reference: string;
   }>(
-    `SELECT id, contact, total_kes, amount_due_kes, payment_reference
+    `SELECT id, contact, total_kes, amount_due_kes, delivery_slot_name,
+            delivery_fee_kes, payment_reference
      FROM store_orders WHERE id = $1`,
     [orderId],
   );
@@ -473,6 +525,12 @@ async function sendAdminNotifications(paymentId: string, orderId: string) {
       `Phone: ${order.contact.phone}`,
       `Order total: KSh ${order.total_kes.toLocaleString("en-KE")}`,
       `Paid now: KSh ${order.amount_due_kes.toLocaleString("en-KE")}`,
+      ...(order.delivery_slot_name
+        ? [
+            `Delivery window: ${order.delivery_slot_name}`,
+            `Delivery fee: KSh ${order.delivery_fee_kes.toLocaleString("en-KE")}`,
+          ]
+        : []),
       `Paystack reference: ${order.payment_reference}`,
       ``,
       `Review this order in the TouchAwards admin dashboard.`,
@@ -784,13 +842,42 @@ const nextStatuses: Record<OrderStatus | "awaiting_payment", OrderStatus[]> = {
   received: [],
 };
 
-export async function getAdminPayments(adminEmail: string) {
+export async function getAdminPayments(adminEmail: string, raw: unknown) {
   if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
     throw new PaymentError("You are not allowed to view payment records.", 403);
   }
+  const input = adminOrderListSchema.parse(raw);
   const sql = await getSql();
-  return sql.query<AdminPaymentRow>(
+  const filter = `(
+    $1 = 'all'
+    OR ($1 = 'payment_attention' AND o.payment_status <> 'success')
+    OR ($1 = 'failed' AND o.payment_status = 'failed')
+    OR o.fulfillment_status = $1
+  )`;
+  const search = `(
+    $2 = ''
+    OR o.id ILIKE '%' || $2 || '%'
+    OR o.payment_reference ILIKE '%' || $2 || '%'
+    OR o.contact::text ILIKE '%' || $2 || '%'
+    OR o.lines::text ILIKE '%' || $2 || '%'
+    OR p.provider_transaction_id ILIKE '%' || $2 || '%'
+  )`;
+  const [count] = await sql.query<{ total: number }>(
+    `SELECT count(*)::int AS total
+     FROM store_orders o
+     JOIN LATERAL (
+       SELECT provider_transaction_id
+       FROM store_payments
+       WHERE order_id = o.id
+       ORDER BY created_at DESC
+       LIMIT 1
+     ) p ON TRUE
+     WHERE ${filter} AND ${search}`,
+    [input.filter, input.query],
+  );
+  const records = await sql.query<AdminPaymentRow>(
     `SELECT o.id, o.contact, o.lines, o.subtotal_kes, o.discount_kes, o.total_kes,
+          o.delivery_fee_kes, o.delivery_slot_name,
             o.amount_due_kes, o.amount_paid_kes, o.currency, o.payment_status,
             o.fulfillment_status, o.proof_note, o.created_at::text AS created_at,
             o.paid_at::text AS paid_at,
@@ -811,10 +898,24 @@ export async function getAdminPayments(adminEmail: string) {
               FROM store_payment_notifications n WHERE n.payment_id = p.id
             ), '[]'::json) AS notifications
      FROM store_orders o
-     JOIN store_payments p ON p.order_id = o.id
-     ORDER BY o.created_at DESC
-     LIMIT 100`,
+     JOIN LATERAL (
+       SELECT *
+       FROM store_payments
+       WHERE order_id = o.id
+       ORDER BY created_at DESC
+       LIMIT 1
+     ) p ON TRUE
+     WHERE ${filter} AND ${search}
+     ORDER BY o.created_at DESC, o.id DESC
+     LIMIT $3::int OFFSET $4::int`,
+    [input.filter, input.query, input.limit, input.offset],
   );
+  const totalCount = count?.total ?? 0;
+  return {
+    records,
+    totalCount,
+    hasMore: input.offset + records.length < totalCount,
+  };
 }
 
 export async function getAdminOrderOverview(adminEmail: string) {
@@ -925,22 +1026,42 @@ export async function getAdminDeliveryOrders(adminEmail: string) {
     amount_paid_kes: number;
     fulfillment_status: "check" | "out" | "delivered";
     created_at: string;
+    assigned_rider_id: string | null;
+    assigned_rider: string | null;
+    assigned_rider_phone: string | null;
+    delivery_slot_id: string | null;
+    delivery_slot_name: string | null;
+    delivery_fee_kes: number;
+    assigned_slot_id: string | null;
+    assigned_slot_name: string | null;
+    delivery_notes: string;
   }>(
     `SELECT
-       id,
-       COALESCE(contact->>'name', '') AS name,
-       COALESCE(contact->>'phone', '') AS phone,
-       COALESCE(contact->>'place', '') AS place,
-       COALESCE(contact->>'town', '') AS town,
-       COALESCE(contact->>'eventDate', '') AS event_date,
-       lines, total_kes, amount_paid_kes, fulfillment_status,
-       created_at::text AS created_at
-     FROM store_orders
-     WHERE payment_status = 'success'
-       AND fulfillment_status IN ('check', 'out', 'delivered')
+       o.id,
+       COALESCE(o.contact->>'name', '') AS name,
+       COALESCE(o.contact->>'phone', '') AS phone,
+       COALESCE(o.contact->>'place', '') AS place,
+       COALESCE(o.contact->>'town', '') AS town,
+       COALESCE(o.contact->>'eventDate', '') AS event_date,
+       o.lines, o.total_kes, o.amount_paid_kes, o.delivery_fee_kes, o.fulfillment_status,
+       o.created_at::text AS created_at,
+       o.delivery_slot_id,
+       NULLIF(o.delivery_slot_name, '') AS delivery_slot_name,
+       a.rider_id AS assigned_rider_id,
+       r.name AS assigned_rider,
+       r.phone AS assigned_rider_phone,
+       a.slot_id AS assigned_slot_id,
+       s.name AS assigned_slot_name,
+       COALESCE(a.notes, '') AS delivery_notes
+     FROM store_orders o
+     LEFT JOIN store_delivery_assignments a ON a.order_id = o.id
+     LEFT JOIN store_delivery_riders r ON r.id = a.rider_id
+     LEFT JOIN store_delivery_slots s ON s.id = a.slot_id
+     WHERE o.payment_status = 'success'
+       AND o.fulfillment_status IN ('check', 'out', 'delivered')
      ORDER BY
-       CASE fulfillment_status WHEN 'check' THEN 0 WHEN 'out' THEN 1 ELSE 2 END,
-       created_at DESC
+       CASE o.fulfillment_status WHEN 'check' THEN 0 WHEN 'out' THEN 1 ELSE 2 END,
+       o.created_at DESC
      LIMIT 200`,
   );
 }
@@ -954,7 +1075,13 @@ export async function updateAdminOrderStatus(raw: unknown, adminEmail: string) {
   const [order] = await sql.query<{
     fulfillment_status: OrderStatus | "awaiting_payment";
     payment_status: string;
-  }>(`SELECT fulfillment_status, payment_status FROM store_orders WHERE id = $1`, [input.orderId]);
+    place: string;
+    delivery_slot_id: string | null;
+  }>(
+    `SELECT fulfillment_status, payment_status, contact->>'place' AS place, delivery_slot_id
+     FROM store_orders WHERE id = $1`,
+    [input.orderId],
+  );
   if (!order) throw new PaymentError("Order not found.", 404);
   if (order.payment_status !== "success") {
     throw new PaymentError("Only a successfully paid order can move through production.", 409);
@@ -962,16 +1089,40 @@ export async function updateAdminOrderStatus(raw: unknown, adminEmail: string) {
   if (!nextStatuses[order.fulfillment_status].includes(input.status)) {
     throw new PaymentError("That order-status change is not allowed.", 409);
   }
+  if (input.status === "out" && order.place !== "pickup" && order.delivery_slot_id) {
+    const [assignment] = await sql.query<{ order_id: string }>(
+      `SELECT a.order_id
+       FROM store_delivery_assignments a
+       JOIN store_delivery_riders r ON r.id = a.rider_id AND r.is_active
+       WHERE a.order_id = $1 AND a.slot_id = $2`,
+      [input.orderId, order.delivery_slot_id],
+    );
+    if (!order.delivery_slot_id || !assignment) {
+      throw new PaymentError("Assign an active rider before dispatching this order.", 409);
+    }
+  }
   const updated = await sql.query(
     `WITH updated_order AS (
        UPDATE store_orders
        SET fulfillment_status = $2, updated_at = now()
        WHERE id = $1 AND payment_status = 'success' AND fulfillment_status = $3
+         AND (
+           $2 <> 'out'
+           OR contact->>'place' = 'pickup'
+           OR store_orders.delivery_slot_id IS NULL
+           OR EXISTS (
+             SELECT 1
+             FROM store_delivery_assignments a
+             JOIN store_delivery_riders r ON r.id = a.rider_id AND r.is_active
+             WHERE a.order_id = store_orders.id
+               AND a.slot_id = store_orders.delivery_slot_id
+           )
+         )
        RETURNING id
      )
      INSERT INTO store_order_events (order_id, event_type, actor, details)
      SELECT id, 'fulfillment_status_changed', 'admin',
-       jsonb_build_object('from', $3, 'to', $2, 'admin_email', $4)
+       jsonb_build_object('from', $3, 'to', $2, 'admin_email', $4::text)
      FROM updated_order
      RETURNING order_id`,
     [input.orderId, input.status, order.fulfillment_status, adminEmail.toLowerCase()],

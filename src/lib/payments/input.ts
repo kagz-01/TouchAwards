@@ -21,25 +21,43 @@ const lineSchema = z.object({
     .refine((addons) => new Set(addons).size === addons.length, "Extras must not be repeated."),
 });
 
-export const checkoutInputSchema = z.object({
-  lines: z.array(lineSchema).min(1).max(50),
-  contact: z.object({
-    name: z.string().trim().min(1).max(120),
-    phone: z.string().trim().min(9).max(32),
-    email: z.string().trim().email().max(254),
-    company: z.string().trim().max(200),
-    kra: z.string().trim().max(30),
-    place: z.enum(["nairobi", "upcountry", "pickup"]),
-    town: z.string().trim().max(100),
-    eventDate: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .or(z.literal("")),
-    note: z.string().trim().max(2000),
-  }),
-  code: z.string().trim().max(40),
-  acknowledgedTiming: z.boolean(),
-});
+export const checkoutInputSchema = z
+  .object({
+    lines: z.array(lineSchema).min(1).max(50),
+    contact: z.object({
+      name: z.string().trim().min(1).max(120),
+      phone: z.string().trim().min(9).max(32),
+      email: z.string().trim().email().max(254),
+      company: z.string().trim().max(200),
+      kra: z.string().trim().max(30),
+      place: z.enum(["nairobi", "upcountry", "pickup"]),
+      town: z.string().trim().max(100),
+      eventDate: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .or(z.literal("")),
+      note: z.string().trim().max(2000),
+    }),
+    code: z.string().trim().max(40),
+    deliverySlotId: z.string().uuid().optional(),
+    acknowledgedTiming: z.boolean(),
+  })
+  .superRefine((input, context) => {
+    if (input.contact.place === "pickup" && input.deliverySlotId) {
+      context.addIssue({
+        code: "custom",
+        path: ["deliverySlotId"],
+        message: "Pickup orders do not use a delivery window.",
+      });
+    }
+    if (input.contact.place !== "pickup" && !input.deliverySlotId) {
+      context.addIssue({
+        code: "custom",
+        path: ["deliverySlotId"],
+        message: "Choose an available delivery window.",
+      });
+    }
+  });
 
 export const paymentReferenceSchema = z.object({
   reference: z.string().regex(/^TA-[0-9a-f-]{36}$/i),
@@ -56,6 +74,26 @@ export const proofDecisionSchema = z.object({
 export const adminStatusSchema = z.object({
   orderId: z.string().uuid(),
   status: z.enum(["proof", "change", "approved", "production", "check", "out", "delivered"]),
+});
+
+export const adminOrderListSchema = z.object({
+  offset: z.number().int().min(0).max(1_000_000).default(0),
+  limit: z.number().int().min(1).max(100).default(50),
+  filter: z
+    .enum([
+      "all",
+      "payment_attention",
+      "failed",
+      "proof",
+      "change",
+      "approved",
+      "production",
+      "check",
+      "out",
+      "delivered",
+    ])
+    .default("all"),
+  query: z.string().trim().max(120).default(""),
 });
 
 export const customerOrderLookupSchema = z.object({

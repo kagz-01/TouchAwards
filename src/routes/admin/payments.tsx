@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button, Eyebrow } from "@/components/ui";
 import { getProduct } from "@/lib/catalog";
@@ -8,17 +8,13 @@ import {
   resendAdminPaymentNotice,
   setAdminOrderStatus,
 } from "@/lib/payments/admin-functions";
-import {
-  getOrderMetrics,
-  matchesFilter,
-  matchesSearch,
-  queueFilters,
-  type QueueFilter,
-} from "@/lib/payments/admin-view";
+import { queueFilters, type QueueFilter } from "@/lib/payments/admin-view";
 import type { OrderStatus } from "@/lib/store";
 import { cn, kes } from "@/lib/utils";
 
 type AdminStatus = Exclude<OrderStatus, "received">;
+type AdminPayment = Awaited<ReturnType<typeof listAdminPayments>>["records"][number];
+const PAGE_SIZE = 100;
 
 const nextStatuses: Partial<Record<OrderStatus, AdminStatus[]>> = {
   proof: ["change", "approved"],
@@ -55,40 +51,53 @@ export const Route = createFileRoute("/admin/payments")({
 });
 
 function AdminPaymentsPage() {
-  const [payments, setPayments] = useState<Awaited<ReturnType<typeof listAdminPayments>>>([]);
+  const [payments, setPayments] = useState<AdminPayment[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [busyOrder, setBusyOrder] = useState("");
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<QueueFilter>("all");
+  const requestId = useRef(0);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      setPayments(await listAdminPayments());
-    } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : "Admin payment records could not be loaded.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  const visiblePayments = useMemo(
-    () =>
-      payments.filter(
-        (payment) =>
-          matchesFilter(payment, filter) && matchesSearch(payment, normalizedQuery),
-      ),
-    [payments, filter, normalizedQuery],
+  const loadPage = useCallback(
+    async (offset: number, append: boolean) => {
+      const currentRequestId = ++requestId.current;
+      if (append) setLoadingMore(true);
+      else {
+        setLoading(true);
+        setLoadingMore(false);
+      }
+      setError("");
+      try {
+        const result = await listAdminPayments({
+          data: { offset, limit: PAGE_SIZE, filter, query },
+        });
+        if (currentRequestId !== requestId.current) return;
+        setPayments((current) => (append ? [...current, ...result.records] : result.records));
+        setTotalCount(result.totalCount);
+        setHasMore(result.hasMore);
+      } catch (reason) {
+        if (currentRequestId !== requestId.current) return;
+        setError(
+          reason instanceof Error ? reason.message : "Admin payment records could not be loaded.",
+        );
+      } finally {
+        if (currentRequestId === requestId.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
+      }
+    },
+    [filter, query],
   );
-  const orderMetrics = useMemo(() => getOrderMetrics(payments), [payments]);
+  const refresh = useCallback(() => loadPage(0, false), [loadPage]);
 
   useEffect(() => {
-    void refresh();
+    const timer = window.setTimeout(() => void refresh(), 250);
+    return () => window.clearTimeout(timer);
   }, [refresh]);
 
   async function changeStatus(orderId: string, status: AdminStatus) {
@@ -154,79 +163,60 @@ function AdminPaymentsPage() {
           ) : null}
         </p>
       ) : null}
-      {!loading && !error && payments.length === 0 ? (
-        <p className="mt-8 border border-line p-5 text-sm text-ink-soft">No payment records yet.</p>
+      {!error ? (
+        <section aria-label="Search and filter orders" className="mt-7">
+          <label htmlFor="admin-order-search" className="sr-only">
+            Search orders by name, phone, email, award, reference, or order ID
+          </label>
+          <input
+            id="admin-order-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search name, phone, email, award, reference, or order ID"
+            className="min-h-12 w-full border border-line bg-cream px-4 text-base text-ink placeholder:text-stone focus:border-brass focus:outline-none"
+          />
+          <div
+            className="mt-3 flex flex-wrap gap-2"
+            role="group"
+            aria-label="Filter orders by status"
+          >
+            {queueFilters.map((option) => {
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={filter === option.id}
+                  onClick={() => setFilter(option.id)}
+                  className={cn(
+                    "inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
+                    filter === option.id
+                      ? "border-ink bg-ink text-cream"
+                      : "border-line bg-cream text-ink-soft hover:border-brass hover:text-ink",
+                  )}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-sm text-ink-soft" aria-live="polite">
+            Showing {payments.length} of {totalCount} matching orders. Search covers all order
+            history.
+          </p>
+        </section>
       ) : null}
 
-      {!error && payments.length > 0 ? (
-        <>
-          <section aria-label="Order attention summary" className="mt-7">
-            <p className="mb-3 text-xs text-stone">
-              Showing the latest {payments.length} order records. Counts update when you refresh.
-            </p>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {orderMetrics.map((metric) => (
-                <div key={metric.label} className="border border-line bg-cream p-4">
-                  <p className="text-xs text-ink-soft">{metric.label}</p>
-                  <p className="mt-1 font-display text-3xl tabular-nums">{metric.value}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section aria-label="Search and filter orders" className="mt-7">
-            <label htmlFor="admin-order-search" className="sr-only">
-              Search orders by name, phone, email, award, reference, or order ID
-            </label>
-            <input
-              id="admin-order-search"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search name, phone, email, award, reference, or order ID"
-              className="min-h-12 w-full border border-line bg-cream px-4 text-base text-ink placeholder:text-stone focus:border-brass focus:outline-none"
-            />
-            <div
-              className="mt-3 flex flex-wrap gap-2"
-              role="group"
-              aria-label="Filter orders by status"
-            >
-              {queueFilters.map((option) => {
-                const count = payments.filter((payment) => matchesFilter(payment, option.id)).length;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    aria-pressed={filter === option.id}
-                    onClick={() => setFilter(option.id)}
-                    className={cn(
-                      "inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
-                      filter === option.id
-                        ? "border-ink bg-ink text-cream"
-                        : "border-line bg-cream text-ink-soft hover:border-brass hover:text-ink",
-                    )}
-                  >
-                    {option.label}
-                    <span className="tabular-nums opacity-75">{count}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-3 text-sm text-ink-soft" aria-live="polite">
-              {visiblePayments.length} {visiblePayments.length === 1 ? "order" : "orders"} shown
-            </p>
-          </section>
-        </>
-      ) : null}
-
-      {!loading && !error && payments.length > 0 && visiblePayments.length === 0 ? (
+      {!loading && !error && totalCount === 0 ? (
         <p className="mt-5 border border-line bg-cream p-5 text-sm text-ink-soft">
-          No orders match this search and status. Try another filter or search term.
+          {filter === "all" && !query.trim()
+            ? "No payment records yet."
+            : "No orders match this search and status. Try another filter or search term."}
         </p>
       ) : null}
 
       <ul className="mt-5 grid gap-4">
-        {visiblePayments.map((payment) => {
+        {payments.map((payment) => {
           const transitions =
             payment.payment_status === "success" &&
             payment.fulfillment_status !== "awaiting_payment"
@@ -258,6 +248,12 @@ function AdminPaymentsPage() {
                       .map((line) => getProduct(line.slug)?.name ?? line.slug)
                       .join(", ")}
                   </p>
+                  {payment.delivery_slot_name ? (
+                    <p className="mt-1 text-xs text-ink-soft">
+                      Delivery window: {payment.delivery_slot_name} ·{" "}
+                      {kes(payment.delivery_fee_kes)}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-sm lg:border-l lg:border-line lg:pl-5">
                   <div>
@@ -318,7 +314,10 @@ function AdminPaymentsPage() {
                       <a className="w-fit underline" href={`tel:${payment.contact.phone}`}>
                         {payment.contact.phone}
                       </a>
-                      <a className="w-fit break-all underline" href={`mailto:${payment.contact.email}`}>
+                      <a
+                        className="w-fit break-all underline"
+                        href={`mailto:${payment.contact.email}`}
+                      >
                         {payment.contact.email}
                       </a>
                       {payment.contact.company ? <p>{payment.contact.company}</p> : null}
@@ -328,7 +327,9 @@ function AdminPaymentsPage() {
                       </p>
                       <p>Event date: {payment.contact.eventDate || "Not set"}</p>
                       {payment.contact.note ? (
-                        <p className="mt-2 whitespace-pre-wrap">Customer note: {payment.contact.note}</p>
+                        <p className="mt-2 whitespace-pre-wrap">
+                          Customer note: {payment.contact.note}
+                        </p>
                       ) : null}
                     </div>
                   </section>
@@ -340,6 +341,16 @@ function AdminPaymentsPage() {
                         <dt>Order total</dt>
                         <dd>{kes(payment.total_kes)}</dd>
                       </div>
+                      <div className="flex justify-between gap-3">
+                        <dt>Delivery fee</dt>
+                        <dd>{kes(payment.delivery_fee_kes)}</dd>
+                      </div>
+                      {payment.delivery_slot_name ? (
+                        <div className="flex justify-between gap-3">
+                          <dt>Delivery window</dt>
+                          <dd>{payment.delivery_slot_name}</dd>
+                        </div>
+                      ) : null}
                       <div className="flex justify-between gap-3">
                         <dt>Due now</dt>
                         <dd>{kes(payment.amount_due_kes)}</dd>
@@ -354,7 +365,9 @@ function AdminPaymentsPage() {
                       </div>
                       <div className="flex justify-between gap-3">
                         <dt>Paystack</dt>
-                        <dd>{payment.channel ?? payment.provider_status ?? "Awaiting confirmation"}</dd>
+                        <dd>
+                          {payment.channel ?? payment.provider_status ?? "Awaiting confirmation"}
+                        </dd>
                       </div>
                     </dl>
                   </section>
@@ -369,9 +382,7 @@ function AdminPaymentsPage() {
                           </p>
                           {line.names.length ? <p>Recipients: {line.names.join(", ")}</p> : null}
                           {line.engraving.lines.filter(Boolean).length ? (
-                            <p>
-                              Engraving: {line.engraving.lines.filter(Boolean).join(" / ")}
-                            </p>
+                            <p>Engraving: {line.engraving.lines.filter(Boolean).join(" / ")}</p>
                           ) : null}
                         </li>
                       ))}
@@ -421,6 +432,18 @@ function AdminPaymentsPage() {
           );
         })}
       </ul>
+
+      {hasMore && !error ? (
+        <div className="mt-5 flex justify-center">
+          <Button
+            variant="ghost"
+            disabled={loading || loadingMore}
+            onClick={() => void loadPage(payments.length, true)}
+          >
+            {loadingMore ? "Loading orders…" : "Load more orders"}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }
