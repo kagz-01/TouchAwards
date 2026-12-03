@@ -7,8 +7,15 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const DEFAULT_APP_NAME = "TouchAwards";
+export const ADMIN_APP_NAME = "TouchAwards Desk";
+export const ADMIN_MANIFEST_PATH = "/manifest-admin.webmanifest";
 export const OG_SERVICE_URL_DEFAULT = "https://og.grok.me";
 export const OG_SITE_REL_PATH = "src/lib/og/site.json";
+
+export function isAdminPath(pathname) {
+  const path = String(pathname ?? "").split("?", 1)[0] ?? "";
+  return path === "/admin" || path.startsWith("/admin/");
+}
 
 const SHARE_META_KEYS = new Set([
   "og:title",
@@ -152,9 +159,76 @@ export function stripInstallParams(url) {
 }
 
 export function renderInstallPageHtml(template, { host, url } = {}) {
+  const appName = isAdminPath(url) ? ADMIN_APP_NAME : appNameFromHost(host);
   return String(template)
-    .replaceAll("{{APP_NAME}}", escapeHtml(appNameFromHost(host)))
+    .replaceAll("{{APP_NAME}}", escapeHtml(appName))
     .replaceAll("{{APP_URL}}", escapeHtml(stripInstallParams(url)));
+}
+
+export function renderAdminWebManifest() {
+  return JSON.stringify(
+    {
+      name: ADMIN_APP_NAME,
+      short_name: ADMIN_APP_NAME,
+      description:
+        "Order operations, Paystack verification, engraving proof review, and catalog control for TouchAwards.",
+      id: "/admin/",
+      start_url: "/admin",
+      scope: "/admin",
+      display: "standalone",
+      background_color: "#1b0d0f",
+      theme_color: "#1b0d0f",
+      categories: ["business", "productivity"],
+      icons: [
+        {
+          src: "/icons/desk-icon-192.png",
+          sizes: "192x192",
+          type: "image/png",
+          purpose: "any",
+        },
+        {
+          src: "/icons/desk-icon-512.png",
+          sizes: "512x512",
+          type: "image/png",
+          purpose: "any",
+        },
+        {
+          src: "/icons/desk-icon-maskable-512.png",
+          sizes: "512x512",
+          type: "image/png",
+          purpose: "maskable",
+        },
+      ],
+      shortcuts: [
+        {
+          name: "Orders & Payments",
+          short_name: "Orders",
+          url: "/admin/payments",
+          icons: [{ src: "/icons/desk-icon-192.png", sizes: "192x192" }],
+        },
+        {
+          name: "Quote Requests",
+          short_name: "Quotes",
+          url: "/admin/quotes",
+          icons: [{ src: "/icons/desk-icon-192.png", sizes: "192x192" }],
+        },
+        {
+          name: "Delivery Queue",
+          short_name: "Delivery",
+          url: "/admin/delivery",
+          icons: [{ src: "/icons/desk-icon-192.png", sizes: "192x192" }],
+        },
+        {
+          name: "Award Catalog",
+          short_name: "Catalog",
+          url: "/admin/catalog",
+          icons: [{ src: "/icons/desk-icon-192.png", sizes: "192x192" }],
+        },
+      ],
+    },
+    null,
+    2,
+  );
 }
 
 export function renderWebManifest(hostHeader) {
@@ -195,21 +269,25 @@ export function renderWebManifest(hostHeader) {
   );
 }
 
-export function grokPwaHeadTags(appName = DEFAULT_APP_NAME) {
+export function grokPwaHeadTags(appName = DEFAULT_APP_NAME, { admin = false } = {}) {
+  const title = admin ? ADMIN_APP_NAME : appName;
+  const manifestHref = admin ? ADMIN_MANIFEST_PATH : "/__grok/manifest.webmanifest";
+  const appleIconHref = admin ? "/icons/desk-apple-touch-icon.png" : "/icons/apple-touch-icon.png";
+  const themeColor = admin ? "#1b0d0f" : "#712125";
   return [
     // Standalone display comes from the manifest ("display": "standalone");
     // the legacy *-web-app-capable metas it replaces are deliberately absent.
-    ["manifest", '<link rel="manifest" href="/__grok/manifest.webmanifest">'],
-    ["apple-touch-icon", '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">'],
+    ["manifest", `<link rel="manifest" href="${manifestHref}">`],
+    ["apple-touch-icon", `<link rel="apple-touch-icon" href="${appleIconHref}">`],
     [
       "apple-mobile-web-app-title",
-      `<meta name="apple-mobile-web-app-title" content="${escapeHtml(appName)}">`,
+      `<meta name="apple-mobile-web-app-title" content="${escapeHtml(title)}">`,
     ],
     [
       "apple-mobile-web-app-status-bar-style",
       '<meta name="apple-mobile-web-app-status-bar-style" content="black">',
     ],
-    ["theme-color", '<meta name="theme-color" content="#712125">'],
+    ["theme-color", `<meta name="theme-color" content="${themeColor}">`],
   ];
 }
 
@@ -443,6 +521,7 @@ export function normalizeHeadContext(ctx = {}) {
     creator: ctx.creator ?? readXCreator(),
     creatorId: ctx.creatorId ?? readXCreatorId(),
     host: ctx.host ?? "",
+    path: ctx.path ?? "",
     cwd,
     site,
   };
@@ -450,22 +529,24 @@ export function normalizeHeadContext(ctx = {}) {
 
 export function injectGrokPwaHead(html, ctx = {}) {
   if (typeof html !== "string") return html;
-  const { site, projectId, creator, creatorId, host, cwd } = normalizeHeadContext(ctx);
+  const { site, projectId, creator, creatorId, host, path, cwd } = normalizeHeadContext(ctx);
+  const admin = isAdminPath(path);
   const documentTitle = titleFromDocument(html);
-  const appName = resolveOgTitle(
-    site,
-    ctx.appName ?? DEFAULT_APP_NAME,
-    host,
-    documentTitle,
-  );
+  const appName = admin
+    ? ADMIN_APP_NAME
+    : resolveOgTitle(site, ctx.appName ?? DEFAULT_APP_NAME, host, documentTitle);
   let next = stripShareMetaTags(html);
   if (!readGrokExtensionsEnabled()) next = stripGrokExtensionsScript(next);
 
-  const missing = grokPwaHeadTags(appName)
+  const expectedManifest = admin ? ADMIN_MANIFEST_PATH : "/__grok/manifest.webmanifest";
+  const expectedAppleIcon = admin ? "/icons/desk-apple-touch-icon.png" : "/icons/apple-touch-icon.png";
+  const missing = grokPwaHeadTags(appName, { admin })
     .filter(([key]) => {
-      if (key === "manifest") return !next.includes('href="/__grok/manifest.webmanifest"');
+      if (key === "manifest") {
+        return !next.includes(`href="${expectedManifest}"`) && !next.includes('rel="manifest"');
+      }
       if (key === "apple-touch-icon") {
-        return !next.includes('href="/icons/apple-touch-icon.png"');
+        return !next.includes(`href="${expectedAppleIcon}"`) && !next.includes('rel="apple-touch-icon"');
       }
       return !next.includes(`name="${key}"`);
     })
@@ -525,6 +606,7 @@ export function createHeadInjector(ctx = {}) {
       creator: normalized.creator,
       creatorId: normalized.creatorId,
       host: normalized.host,
+      path: normalized.path,
       cwd: normalized.cwd,
       site: normalized.site,
     });

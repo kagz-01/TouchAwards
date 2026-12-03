@@ -13,6 +13,7 @@ import {
   injectGrokPwaHead,
   isDocumentPath,
   isInstallQuery,
+  renderAdminWebManifest,
   renderInstallPageHtml,
   renderWebManifest,
   snapshotOgIdentity,
@@ -54,6 +55,16 @@ function serveGrokPwa(middlewares) {
 
     if (pathOnly === "/__grok/manifest.webmanifest" || pathOnly === "/__grok/manifest.json") {
       const body = Buffer.from(renderWebManifest(requestHost(req)), "utf8");
+      res.statusCode = 200;
+      res.setHeader("content-type", "application/manifest+json; charset=utf-8");
+      res.setHeader("cache-control", "no-cache");
+      res.setHeader("content-length", String(body.byteLength));
+      res.end(body);
+      return;
+    }
+
+    if (pathOnly === "/manifest-admin.webmanifest" || pathOnly === "/manifest-admin.json") {
+      const body = Buffer.from(renderAdminWebManifest(), "utf8");
       res.statusCode = 200;
       res.setHeader("content-type", "application/manifest+json; charset=utf-8");
       res.setHeader("cache-control", "no-cache");
@@ -104,6 +115,7 @@ function wrapHtmlResponses(middlewares, cwd) {
     const host = requestHost(req);
     const injector = createHeadInjector({
       host,
+      path: pathOnly,
       cwd,
     });
     let mode = null; // null = undecided, "inject" | "passthrough"

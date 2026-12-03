@@ -21,6 +21,7 @@ import {
   createHeadInjector,
   isDocumentPath,
   isInstallQuery,
+  renderAdminWebManifest,
   renderInstallPageHtml,
   renderWebManifest,
 } from "../../scripts/grok-pwa-shared.mjs";
@@ -36,9 +37,10 @@ function requestHost(event: GrokPwaEvent): string {
   );
 }
 
-function injectHeadStreaming(response: Response, host: string): Response {
+function injectHeadStreaming(response: Response, host: string, path: string): Response {
   const injector = createHeadInjector({
     host,
+    path,
     site: grokOgIdentity.site,
   });
   const transformed = response.body!.pipeThrough(
@@ -79,6 +81,15 @@ export default async function grokPwaMiddleware(
     });
   }
 
+  if (path === "/manifest-admin.webmanifest" || path === "/manifest-admin.json") {
+    return new Response(renderAdminWebManifest(), {
+      headers: {
+        "content-type": "application/manifest+json; charset=utf-8",
+        "cache-control": "no-cache",
+      },
+    });
+  }
+
   if (
     isInstallQuery(urlWithQuery) &&
     isDocumentPath(path) &&
@@ -105,7 +116,7 @@ export default async function grokPwaMiddleware(
     String(result.headers.get("content-type") ?? "").includes("text/html") &&
     !result.headers.get("content-encoding")
   ) {
-    return injectHeadStreaming(result, requestHost(event));
+    return injectHeadStreaming(result, requestHost(event), path);
   }
   return result;
 }

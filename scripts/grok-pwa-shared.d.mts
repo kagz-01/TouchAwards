@@ -1,6 +1,9 @@
 export declare const DEFAULT_APP_NAME: string;
+export declare const ADMIN_APP_NAME: string;
+export declare const ADMIN_MANIFEST_PATH: string;
 export declare const OG_SERVICE_URL_DEFAULT: string;
 export declare const OG_SITE_REL_PATH: string;
+export declare function isAdminPath(pathname: string | null | undefined): boolean;
 export declare function escapeHtml(value: unknown): string;
 export declare function appNameFromHost(hostHeader: string | null | undefined): string;
 export declare function publicAppHost(hostHeader: string | null | undefined): string;
@@ -14,7 +17,11 @@ export declare function renderInstallPageHtml(
   context?: { host?: string | null; url?: string | null },
 ): string;
 export declare function renderWebManifest(hostHeader: string | null | undefined): string;
-export declare function grokPwaHeadTags(appName?: string): Array<[string, string]>;
+export declare function renderAdminWebManifest(): string;
+export declare function grokPwaHeadTags(
+  appName?: string,
+  options?: { admin?: boolean },
+): Array<[string, string]>;
 export declare const GROK_EXTENSIONS_SCRIPT_SRC: string;
 export declare function readGrokProjectId(): string;
 export declare function readGrokExtensionsEnabled(): boolean;
@@ -39,6 +46,7 @@ export type GrokHeadContext = {
   creator?: string;
   creatorId?: string;
   host?: string | null;
+  path?: string;
   cwd?: string;
   site?: OgSite;
 };
