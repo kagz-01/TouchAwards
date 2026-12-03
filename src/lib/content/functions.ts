@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { authMiddleware } from "@/lib/auth/middleware";
+import { adminMiddleware } from "@/lib/auth/middleware";
 import { saveSiteContentSchema } from "./input";
 
 export const getPublicSiteContent = createServerFn({ method: "GET" }).handler(async () => {
@@ -7,28 +7,17 @@ export const getPublicSiteContent = createServerFn({ method: "GET" }).handler(as
   return getPublishedSiteContent();
 });
 
-async function getAdminEmail(bearerToken?: string) {
-  const { getSessionUser } = await import("@/lib/auth/verify.server");
-  const user = await getSessionUser(bearerToken);
-  if (!user?.email) {
-    throw new Error("Sign in with an authorized admin account to continue.");
-  }
-  return user.email;
-}
-
 export const getAdminSiteContent = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .handler(async ({ context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { getAdminSiteContent: loadContent } = await import("./service.server");
-    return loadContent(email);
+    return loadContent(context.adminActor);
   });
 
 export const saveAdminSiteContent = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .validator(saveSiteContentSchema)
   .handler(async ({ data, context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { saveAdminSiteContent: saveContent } = await import("./service.server");
-    return saveContent(data, email);
+    return saveContent(data, context.adminActor);
   });

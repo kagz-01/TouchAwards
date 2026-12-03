@@ -61,6 +61,15 @@ export function SiteShell({ children }: { children: ReactNode }) {
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", next === "dark" ? "#712125" : "#fbf7ef");
+    document
+      .querySelector<HTMLLinkElement>('link[rel="manifest"]')
+      ?.setAttribute("href", "/__grok/manifest.webmanifest");
+    document
+      .querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')
+      ?.setAttribute("href", "/icons/apple-touch-icon.png");
+    document
+      .querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]')
+      ?.setAttribute("content", "TouchAwards");
   }, []);
 
   useEffect(() => {

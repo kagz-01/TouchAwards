@@ -1,6 +1,5 @@
+import { authorizeAdminActor, type AdminActor } from "@/lib/auth/admin-desk.server";
 import { dbSource, getSql } from "@/lib/db";
-import { env } from "@/lib/env.server";
-import { isAdminEmail } from "@/lib/payments/core";
 import { DEFAULT_SITE_CONTENT } from "./defaults";
 import { saveSiteContentSchema, storefrontContentSchema } from "./input";
 
@@ -14,10 +13,12 @@ export class SiteContentError extends Error {
   }
 }
 
-function assertAdminEmail(email: string) {
-  if (!isAdminEmail(email, env("ADMIN_EMAILS") ?? "")) {
+function assertAdminEmail(adminActor: AdminActor): string {
+  const actor = authorizeAdminActor(adminActor);
+  if (!actor) {
     throw new SiteContentError("You are not allowed to manage storefront content.", 403);
   }
+  return actor;
 }
 
 export async function getPublishedSiteContent() {
@@ -38,7 +39,7 @@ export async function getPublishedSiteContent() {
   }
 }
 
-export async function getAdminSiteContent(adminEmail: string) {
+export async function getAdminSiteContent(adminEmail: AdminActor) {
   assertAdminEmail(adminEmail);
   const sql = await getSql();
   const [row] = await sql.query<{
@@ -81,11 +82,10 @@ export async function getAdminSiteContent(adminEmail: string) {
   };
 }
 
-export async function saveAdminSiteContent(raw: unknown, adminEmail: string) {
-  assertAdminEmail(adminEmail);
+export async function saveAdminSiteContent(raw: unknown, adminEmail: AdminActor) {
+  const email = assertAdminEmail(adminEmail);
   const input = saveSiteContentSchema.parse(raw);
   const sql = await getSql();
-  const email = adminEmail.trim().toLowerCase();
   const revisionType = input.publish ? "published" : "draft_saved";
   const saved = await sql.query<{ content_key: string }>(
     `WITH saved AS (

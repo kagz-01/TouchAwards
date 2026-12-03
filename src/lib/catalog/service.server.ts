@@ -1,6 +1,5 @@
+import { authorizeAdminActor, type AdminActor } from "@/lib/auth/admin-desk.server";
 import { dbSource, getSql } from "@/lib/db";
-import { env } from "@/lib/env.server";
-import { isAdminEmail } from "@/lib/payments/core";
 import {
   MATERIALS,
   OCCASIONS,
@@ -48,10 +47,12 @@ export class CatalogAdminError extends Error {
   }
 }
 
-function assertAdminEmail(adminEmail: string) {
-  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
+function assertAdminEmail(adminActor: AdminActor): string {
+  const actor = authorizeAdminActor(adminActor);
+  if (!actor) {
     throw new CatalogAdminError("You are not allowed to manage the catalog.", 403);
   }
+  return actor;
 }
 
 function asProduct(data: unknown): Product {
@@ -175,7 +176,7 @@ async function ensureBundledCatalog() {
   );
 }
 
-export async function getAdminCatalog(adminEmail: string) {
+export async function getAdminCatalog(adminEmail: AdminActor) {
   assertAdminEmail(adminEmail);
   await ensureBundledCatalog();
   const sql = await getSql();
@@ -191,7 +192,7 @@ export async function getAdminCatalog(adminEmail: string) {
   }));
 }
 
-export async function getAdminCatalogPacks(adminEmail: string) {
+export async function getAdminCatalogPacks(adminEmail: AdminActor) {
   assertAdminEmail(adminEmail);
   await ensureBundledCatalog();
   const sql = await getSql();
@@ -213,7 +214,7 @@ export async function getAdminCatalogPacks(adminEmail: string) {
   }));
 }
 
-export async function getAdminCatalogOccasions(adminEmail: string) {
+export async function getAdminCatalogOccasions(adminEmail: AdminActor) {
   assertAdminEmail(adminEmail);
   await ensureBundledCatalog();
   const sql = await getSql();
@@ -234,8 +235,8 @@ export async function getAdminCatalogOccasions(adminEmail: string) {
   })) satisfies AdminCatalogOccasion[];
 }
 
-export async function saveAdminCatalogOccasion(raw: unknown, adminEmail: string) {
-  assertAdminEmail(adminEmail);
+export async function saveAdminCatalogOccasion(raw: unknown, adminEmail: AdminActor) {
+  const actorLabel = assertAdminEmail(adminEmail);
   const input: AdminCatalogOccasionInput = adminCatalogOccasionSchema.parse(raw);
   const sql = await getSql();
   const existing = (
@@ -286,7 +287,7 @@ export async function saveAdminCatalogOccasion(raw: unknown, adminEmail: string)
       input.sortOrder,
       input.isPublished,
       eventType,
-      adminEmail.toLowerCase(),
+      actorLabel,
       input.title,
     ],
   );
@@ -296,8 +297,8 @@ export async function saveAdminCatalogOccasion(raw: unknown, adminEmail: string)
   return { id: saved[0].id };
 }
 
-export async function saveAdminCatalogPack(raw: unknown, adminEmail: string) {
-  assertAdminEmail(adminEmail);
+export async function saveAdminCatalogPack(raw: unknown, adminEmail: AdminActor) {
+  const actorLabel = assertAdminEmail(adminEmail);
   const input: AdminCatalogPackInput = adminCatalogPackSchema.parse(raw);
   const sql = await getSql();
   const existing = input.targetId
@@ -359,7 +360,7 @@ export async function saveAdminCatalogPack(raw: unknown, adminEmail: string) {
       input.sortOrder,
       input.isPublished,
       eventType,
-      adminEmail.toLowerCase(),
+      actorLabel,
       input.title,
     ],
   );
@@ -371,9 +372,9 @@ export async function saveAdminCatalogPack(raw: unknown, adminEmail: string) {
 
 export async function saveAdminCatalogProduct(
   raw: unknown,
-  adminEmail: string,
+  adminEmail: AdminActor,
 ) {
-  assertAdminEmail(adminEmail);
+  const actorLabel = assertAdminEmail(adminEmail);
   const input: AdminCatalogProductInput = adminCatalogProductSchema.parse(raw);
   const sql = await getSql();
   const existing = input.targetSlug
@@ -459,7 +460,7 @@ export async function saveAdminCatalogProduct(
       input.sortOrder,
       input.isPublished,
       eventType,
-      adminEmail.toLowerCase(),
+      actorLabel,
       data.name,
     ],
   );
@@ -471,7 +472,7 @@ export async function saveAdminCatalogProduct(
 
 export async function getAdminCatalogEvents(
   productSlug: string,
-  adminEmail: string,
+  adminEmail: AdminActor,
 ) {
   assertAdminEmail(adminEmail);
   const sql = await getSql();

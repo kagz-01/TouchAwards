@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { getRequest } from "@tanstack/react-start/server";
+import { authorizeAdminActor, type AdminActor } from "@/lib/auth/admin-desk.server";
 import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
 import { getPublicCatalogData } from "@/lib/catalog/service.server";
 import { getSql } from "@/lib/db";
-import { env } from "@/lib/env.server";
-import { isAdminEmail } from "@/lib/payments/core";
 import {
   adminCustomerReviewListSchema,
   customerReviewListSchema,
@@ -39,10 +38,12 @@ export class CustomerReviewError extends Error {
   }
 }
 
-function assertAdminEmail(adminEmail: string) {
-  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
+function assertAdminEmail(adminActor: AdminActor): string {
+  const actor = authorizeAdminActor(adminActor);
+  if (!actor) {
     throw new CustomerReviewError("You are not allowed to manage customer reviews.", 403);
   }
+  return actor;
 }
 
 function assertReviewSubmissionRequest() {
@@ -164,7 +165,7 @@ export async function listApprovedCustomerReviews(raw: unknown = {}) {
   return rows.map(toReview);
 }
 
-export async function listAdminCustomerReviews(raw: unknown, adminEmail: string) {
+export async function listAdminCustomerReviews(raw: unknown, adminEmail: AdminActor) {
   assertAdminEmail(adminEmail);
   const input = adminCustomerReviewListSchema.parse(raw);
   const sql = await getSql();
@@ -181,8 +182,8 @@ export async function listAdminCustomerReviews(raw: unknown, adminEmail: string)
   return rows.map((row) => ({ ...toReview(row), status: row.status }));
 }
 
-export async function moderateAdminCustomerReview(raw: unknown, adminEmail: string) {
-  assertAdminEmail(adminEmail);
+export async function moderateAdminCustomerReview(raw: unknown, adminEmail: AdminActor) {
+  const actorLabel = assertAdminEmail(adminEmail);
   const input = moderateCustomerReviewSchema.parse(raw);
   const sql = await getSql();
   const updated = await sql.query<{ review_id: string }>(
@@ -206,7 +207,7 @@ export async function moderateAdminCustomerReview(raw: unknown, adminEmail: stri
      SELECT id, $3, from_status, to_status, $4
      FROM updated_review
      RETURNING review_id`,
-    [input.reviewId, input.status, adminEmail.trim().toLowerCase(), input.note],
+    [input.reviewId, input.status, actorLabel, input.note],
   );
   if (!updated[0]) {
     const [existing] = await sql.query<{ status: CustomerReviewStatus }>(

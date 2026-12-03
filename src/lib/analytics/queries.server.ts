@@ -1,6 +1,5 @@
-import { env } from "@/lib/env.server";
+import { authorizeAdminActor, type AdminActor } from "@/lib/auth/admin-desk.server";
 import { getSql } from "@/lib/db";
-import { isAdminEmail } from "@/lib/payments/core";
 import { analyticsRangeSchema, ANALYTICS_TIME_ZONE } from "./input";
 
 type PaymentStatus = "initializing" | "pending" | "failed";
@@ -22,13 +21,13 @@ type OrderBucket = {
   dispatch_assigned: number;
 };
 
-function assertAdminEmail(email: string) {
-  if (!isAdminEmail(email, env("ADMIN_EMAILS") ?? "")) {
+function assertAdminEmail(adminActor: AdminActor) {
+  if (!authorizeAdminActor(adminActor)) {
     throw new Error("You are not allowed to view admin analytics.");
   }
 }
 
-export async function getAdminAnalytics(rawRange: unknown, adminEmail: string) {
+export async function getAdminAnalytics(rawRange: unknown, adminEmail: AdminActor) {
   assertAdminEmail(adminEmail);
   const range = analyticsRangeSchema.parse(rawRange);
   const sql = await getSql();

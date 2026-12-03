@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { authMiddleware } from "@/lib/auth/middleware";
+import { adminMiddleware } from "@/lib/auth/middleware";
 import {
   deliveryAssignmentSchema,
   deliveryRiderSchema,
@@ -8,125 +8,102 @@ import {
 import { quoteOfferSchema, quoteStatusSchema } from "@/lib/quotes/input";
 import { adminOrderListSchema, adminOrderLookupSchema, adminStatusSchema } from "./input";
 
-async function getAdminEmail(bearerToken?: string) {
-  const { getSessionUser } = await import("@/lib/auth/verify.server");
-  const user = await getSessionUser(bearerToken);
-  if (!user?.email) {
-    const { PaymentError } = await import("./service.server");
-    throw new PaymentError("Sign in with an authorized admin account to continue.", 403);
-  }
-  return user.email;
-}
-
 export const listAdminPayments = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .validator(adminOrderListSchema)
   .handler(async ({ data, context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { getAdminPayments } = await import("./service.server");
-    return getAdminPayments(email, data);
+    return getAdminPayments(context.adminActor, data);
   });
 
 export const getAdminOrderOverview = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .handler(async ({ context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { getAdminOrderOverview: loadOverview } = await import("./service.server");
-    return loadOverview(email);
+    return loadOverview(context.adminActor);
   });
 
 export const listAdminCustomers = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .handler(async ({ context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { getAdminCustomers } = await import("./service.server");
-    return getAdminCustomers(email);
+    return getAdminCustomers(context.adminActor);
   });
 
 export const listAdminDeliveryWorkspace = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .handler(async ({ context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { getAdminDeliveryWorkspace } = await import("@/lib/delivery/service.server");
-    return getAdminDeliveryWorkspace(email);
+    return getAdminDeliveryWorkspace(context.adminActor);
   });
 
 export const saveAdminDeliveryRider = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .validator(deliveryRiderSchema)
   .handler(async ({ data, context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { saveAdminDeliveryRider: saveRider } = await import("@/lib/delivery/service.server");
-    return saveRider(data, email);
+    return saveRider(data, context.adminActor);
   });
 
 export const saveAdminDeliverySlot = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .validator(deliverySlotSchema)
   .handler(async ({ data, context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { saveAdminDeliverySlot: saveSlot } = await import("@/lib/delivery/service.server");
-    return saveSlot(data, email);
+    return saveSlot(data, context.adminActor);
   });
 
 export const assignAdminDeliveryOrder = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .validator(deliveryAssignmentSchema)
   .handler(async ({ data, context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { assignAdminDeliveryOrder: assignOrder } = await import("@/lib/delivery/service.server");
-    return assignOrder(data, email);
+    return assignOrder(data, context.adminActor);
   });
 
 export const listAdminQuoteRequests = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .handler(async ({ context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { getAdminQuoteRequests } = await import("@/lib/quotes/service.server");
-    return getAdminQuoteRequests(email);
+    return getAdminQuoteRequests(context.adminActor);
   });
 
 export const setAdminQuoteStatus = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .validator(quoteStatusSchema)
   .handler(async ({ data, context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { updateAdminQuoteStatus } = await import("@/lib/quotes/service.server");
-    return updateAdminQuoteStatus(data, email);
+    return updateAdminQuoteStatus(data, context.adminActor);
   });
 
 export const saveAdminQuoteOffer = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .validator(quoteOfferSchema)
   .handler(async ({ data, context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { saveAdminQuoteOffer: saveOffer } = await import("@/lib/quotes/service.server");
-    return saveOffer(data, email);
+    return saveOffer(data, context.adminActor);
   });
 
 export const setAdminOrderStatus = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .validator(adminStatusSchema)
   .handler(async ({ data, context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { updateAdminOrderStatus } = await import("./service.server");
-    return updateAdminOrderStatus(data, email);
+    return updateAdminOrderStatus(data, context.adminActor);
   });
 
 export const resendAdminPaymentNotice = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .validator(adminOrderLookupSchema)
   .handler(async ({ data, context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { retryAdminPaymentNotifications } = await import("./service.server");
-    return retryAdminPaymentNotifications(data, email);
+    return retryAdminPaymentNotifications(data, context.adminActor);
   });
 
 export const verifyAdminOrderPayment = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .validator(adminOrderLookupSchema)
   .handler(async ({ data, context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { verifyAdminPaystackPayment } = await import("./service.server");
-    return verifyAdminPaystackPayment(data, email);
+    return verifyAdminPaystackPayment(data, context.adminActor);
   });

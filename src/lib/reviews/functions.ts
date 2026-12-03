@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { authMiddleware } from "@/lib/auth/middleware";
+import { adminMiddleware } from "@/lib/auth/middleware";
 import {
   adminCustomerReviewListSchema,
   customerReviewListSchema,
@@ -21,30 +21,18 @@ export const getApprovedCustomerReviews = createServerFn({ method: "GET" })
     return listApprovedCustomerReviews(data);
   });
 
-async function getAdminEmail(bearerToken?: string) {
-  const { getSessionUser } = await import("@/lib/auth/verify.server");
-  const user = await getSessionUser(bearerToken);
-  if (!user?.email) {
-    const { CustomerReviewError } = await import("./service.server");
-    throw new CustomerReviewError("Sign in with an authorized admin account to continue.", 403);
-  }
-  return user.email;
-}
-
 export const listAdminCustomerReviews = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .validator(adminCustomerReviewListSchema)
   .handler(async ({ data, context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { listAdminCustomerReviews: listReviews } = await import("./service.server");
-    return listReviews(data, email);
+    return listReviews(data, context.adminActor);
   });
 
 export const moderateAdminCustomerReview = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
+  .middleware([adminMiddleware])
   .validator(moderateCustomerReviewSchema)
   .handler(async ({ data, context }) => {
-    const email = await getAdminEmail(context.bearerToken);
     const { moderateAdminCustomerReview: moderateReview } = await import("./service.server");
-    return moderateReview(data, email);
+    return moderateReview(data, context.adminActor);
   });

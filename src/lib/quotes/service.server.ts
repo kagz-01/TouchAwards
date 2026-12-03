@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { getRequest } from "@tanstack/react-start/server";
+import { authorizeAdminActor, type AdminActor } from "@/lib/auth/admin-desk.server";
 import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
 import { getSql } from "@/lib/db";
-import { env } from "@/lib/env.server";
-import { isAdminEmail } from "@/lib/payments/core";
 import {
   nextQuoteStatuses,
   quoteOfferSchema,
@@ -43,10 +42,12 @@ export class QuoteRequestError extends Error {
   }
 }
 
-function assertAdminEmail(adminEmail: string) {
-  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
+function assertAdminEmail(adminActor: AdminActor): string {
+  const actor = authorizeAdminActor(adminActor);
+  if (!actor) {
     throw new QuoteRequestError("You are not allowed to manage quote requests.", 403);
   }
+  return actor;
 }
 
 function assertQuoteSubmissionRequest() {
@@ -114,7 +115,7 @@ export async function createQuoteRequest(raw: unknown) {
   return { id: inserted[0].id };
 }
 
-export async function getAdminQuoteRequests(adminEmail: string) {
+export async function getAdminQuoteRequests(adminEmail: AdminActor) {
   assertAdminEmail(adminEmail);
   const sql = await getSql();
   return sql.query<QuoteRequestRow>(
@@ -149,8 +150,8 @@ export async function getAdminQuoteRequests(adminEmail: string) {
   );
 }
 
-export async function updateAdminQuoteStatus(raw: unknown, adminEmail: string) {
-  assertAdminEmail(adminEmail);
+export async function updateAdminQuoteStatus(raw: unknown, adminEmail: AdminActor) {
+  const actorLabel = assertAdminEmail(adminEmail);
   const input = quoteStatusSchema.parse(raw);
   const sql = await getSql();
   const [quote] = await sql.query<{ status: keyof typeof nextQuoteStatuses }>(
@@ -185,7 +186,7 @@ export async function updateAdminQuoteStatus(raw: unknown, adminEmail: string) {
        jsonb_build_object('from', $3::text, 'to', $2::text, 'admin_email', $4::text)
      FROM updated_quote
      RETURNING quote_id`,
-    [input.quoteId, input.status, quote.status, adminEmail.toLowerCase()],
+    [input.quoteId, input.status, quote.status, actorLabel],
   );
   if (!updated[0]) {
     throw new QuoteRequestError(
@@ -196,8 +197,8 @@ export async function updateAdminQuoteStatus(raw: unknown, adminEmail: string) {
   return { status: input.status };
 }
 
-export async function saveAdminQuoteOffer(raw: unknown, adminEmail: string) {
-  assertAdminEmail(adminEmail);
+export async function saveAdminQuoteOffer(raw: unknown, adminEmail: AdminActor) {
+  const actorLabel = assertAdminEmail(adminEmail);
   const input = quoteOfferSchema.parse(raw);
   const sql = await getSql();
   const [quote] = await sql.query<{ status: keyof typeof nextQuoteStatuses }>(
@@ -237,7 +238,7 @@ export async function saveAdminQuoteOffer(raw: unknown, adminEmail: string) {
       input.totalKes,
       input.notes,
       input.validUntil,
-      adminEmail.toLowerCase(),
+      actorLabel,
     ],
   );
   if (!inserted[0]) {

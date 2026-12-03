@@ -12,6 +12,7 @@ import {
   isDocumentPath,
   isInstallQuery,
   publicAppHost,
+  renderAdminWebManifest,
   renderWebManifest,
   resolveOgCardAsset,
   snapshotOgIdentity,
@@ -565,6 +566,30 @@ test("nitro middleware and generated app icons exist", () => {
   readFileSync(join(TEMPLATE_ROOT, "public/icons/icon-192.png"));
   readFileSync(join(TEMPLATE_ROOT, "public/icons/icon-512.png"));
   readFileSync(join(TEMPLATE_ROOT, "public/icons/icon-maskable-512.png"));
+  readFileSync(join(TEMPLATE_ROOT, "public/icons/desk-apple-touch-icon.png"));
+  readFileSync(join(TEMPLATE_ROOT, "public/icons/desk-icon-192.png"));
+  readFileSync(join(TEMPLATE_ROOT, "public/icons/desk-icon-512.png"));
+  readFileSync(join(TEMPLATE_ROOT, "public/icons/desk-icon-maskable-512.png"));
+  readFileSync(join(TEMPLATE_ROOT, "public/sw-admin.js"));
+});
+
+test("isolates TouchAwards Desk PWA manifest and head tags to /admin", () => {
+  const adminManifest = JSON.parse(renderAdminWebManifest());
+  assert.equal(adminManifest.name, "TouchAwards Desk");
+  assert.equal(adminManifest.short_name, "TouchAwards Desk");
+  assert.equal(adminManifest.id, "/admin/");
+  assert.equal(adminManifest.start_url, "/admin");
+  assert.equal(adminManifest.scope, "/admin");
+  assert.equal(adminManifest.icons[0].src, "/icons/desk-icon-192.png");
+
+  const html = injectGrokPwaHead("<html><head><title>Admin</title></head><body></body></html>", {
+    host: "awards.touchlineltd.co.ke",
+    path: "/admin/payments",
+    site: { card: "custom", image: "/og.jpg" },
+  });
+  assert.match(html, /href="\/manifest-admin\.webmanifest"/);
+  assert.match(html, /content="TouchAwards Desk"/);
+  assert.equal(html.includes('href="/__grok/manifest.webmanifest"'), false);
 });
 
 test("vite plugin bakes og identity as a virtual module", () => {

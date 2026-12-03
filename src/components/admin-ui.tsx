@@ -62,9 +62,9 @@ export function AdminErrorBanner({ error }: { error: string }) {
       className="mt-5 rounded-2xl border border-brass bg-cream p-4 text-sm text-ink shadow-[var(--shadow-border)]"
     >
       {error}
-      {needsAuth ? " Confirm sign-in and the server-side ADMIN_EMAILS allowlist." : ""}
+      {needsAuth ? " Confirm the TouchAwards Desk password or server-side ADMIN_EMAILS allowlist." : ""}
       {needsAuth ? (
-        <Link to="/login" className="ml-1.5 font-medium underline underline-offset-4">
+        <Link to="/admin/login" className="ml-1.5 font-medium underline underline-offset-4">
           Sign in
         </Link>
       ) : null}

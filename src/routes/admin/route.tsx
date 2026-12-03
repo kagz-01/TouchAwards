@@ -6,9 +6,11 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  Download,
   FileText,
   LayoutDashboard,
   ListFilter,
+  LogOut,
   MessageSquareText,
   Moon,
   PackageOpen,
@@ -23,11 +25,17 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Toaster } from "sonner";
-import { UserButton } from "@/lib/auth/gates";
+import { toast, Toaster } from "sonner";
+import { getAdminDeskSession, lockAdminDesk } from "@/lib/auth/admin-desk-functions";
+import { authClient } from "@/lib/auth/client";
 import { useScrolled } from "@/lib/motion";
 import { getAdminOrderOverview } from "@/lib/payments/admin-functions";
 import { cn } from "@/lib/utils";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
 
 type Overview = Awaited<ReturnType<typeof getAdminOrderOverview>>;
 type OverviewBadgeKey =
@@ -130,10 +138,19 @@ function badgeValue(overview: Overview | null, key?: OverviewBadgeKey): number {
 function AdminLayout() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isLoginPage = pathname === "/admin/login" || pathname === "/admin/login/";
   const isHome = pathname === "/admin" || pathname === "/admin/";
   const pageTitle =
     ALL_NAV_ITEMS.find((item) => (item.to === "/admin" ? isHome : pathname === item.to))?.label ??
     "Command Hub";
+
+  const [sessionState, setSessionState] = useState<"checking" | "authorized" | "locked">(
+    isLoginPage ? "authorized" : "checking",
+  );
+  const [authMethod, setAuthMethod] = useState<"password" | "oauth" | null>(null);
+  const [actorLabel, setActorLabel] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
@@ -189,6 +206,67 @@ function AdminLayout() {
   }, [pathname, isActive]);
 
   useEffect(() => {
+    // Isolate TouchAwards Desk as a standalone PWA (/admin scope, separate manifest & SW).
+    const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    if (manifestLink) manifestLink.setAttribute("href", "/manifest-admin.webmanifest");
+    const appleIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+    if (appleIcon) appleIcon.setAttribute("href", "/icons/desk-apple-touch-icon.png");
+    const appleTitle = document.querySelector<HTMLMetaElement>(
+      'meta[name="apple-mobile-web-app-title"]',
+    );
+    if (appleTitle) appleTitle.setAttribute("content", "TouchAwards Desk");
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw-admin.js", { scope: "/admin" }).catch(() => undefined);
+    }
+
+    const onBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    const onAppInstalled = () => setInstallPrompt(null);
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    window.addEventListener("appinstalled", onAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", onAppInstalled);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    if (isLoginPage) {
+      setSessionState("authorized");
+      return;
+    }
+    let active = true;
+    void getAdminDeskSession()
+      .then((session) => {
+        if (!active) return;
+        if (!session.authorized) {
+          setSessionState("locked");
+          void navigate({
+            to: "/admin/login",
+            search: pathname !== "/admin" ? { from: pathname } : {},
+            replace: true,
+          });
+          return;
+        }
+        setAuthMethod(session.method);
+        setActorLabel(session.actorLabel);
+        setSessionState("authorized");
+      })
+      .catch(() => {
+        if (!active) return;
+        setSessionState("locked");
+        void navigate({ to: "/admin/login", replace: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [isLoginPage, navigate, pathname]);
+
+  useEffect(() => {
+    if (isLoginPage || sessionState !== "authorized") return;
     let active = true;
     void getAdminOrderOverview()
       .then((data) => {
@@ -198,7 +276,7 @@ function AdminLayout() {
     return () => {
       active = false;
     };
-  }, [pathname]);
+  }, [isLoginPage, pathname, sessionState]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -234,6 +312,33 @@ function AdminLayout() {
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", next === "dark" ? "#1b0d0f" : "#fbf7ef");
+  }
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await lockAdminDesk();
+      if (authMethod === "oauth") {
+        await authClient.signOut().catch(() => undefined);
+      }
+      toast.success("TouchAwards Desk locked.");
+      window.location.assign("/admin/login");
+    } catch {
+      toast.error("Could not sign out cleanly. Refreshing to lock Desk.");
+      window.location.assign("/admin/login");
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  async function handleInstallDeskApp() {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice.catch(() => ({ outcome: "dismissed" as const }));
+    if (choice.outcome === "accepted") {
+      setInstallPrompt(null);
+      toast.success("Installing TouchAwards Desk…");
+    }
   }
 
   function handleExpandSidebar() {
@@ -468,6 +573,20 @@ function AdminLayout() {
         </nav>
 
         <div className="shrink-0 space-y-1 border-t border-line/70 p-2.5">
+          {installPrompt ? (
+            <button
+              type="button"
+              onClick={() => void handleInstallDeskApp()}
+              title="Install TouchAwards Desk app"
+              className={cn(
+                "flex min-h-10 w-full items-center rounded-xl border border-brass/35 bg-paper text-xs font-semibold text-ink transition-colors hover:border-brass",
+                collapsed ? "justify-center px-0" : "justify-between px-3",
+              )}
+            >
+              {!collapsed ? <span>Install Desk App</span> : null}
+              <Download className="size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+            </button>
+          ) : null}
           <Link
             to="/"
             title="Open live storefront"
@@ -479,7 +598,38 @@ function AdminLayout() {
             {!collapsed ? <span>Open storefront</span> : null}
             <ArrowUpRight className="size-4 shrink-0 text-brass-deep" aria-hidden="true" />
           </Link>
+          <button
+            type="button"
+            disabled={signingOut}
+            onClick={() => void handleSignOut()}
+            title="Lock TouchAwards Desk"
+            className={cn(
+              "flex min-h-10 w-full items-center rounded-xl text-xs font-medium text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink disabled:opacity-50",
+              collapsed ? "justify-center px-0" : "justify-between px-3",
+            )}
+          >
+            {!collapsed ? <span>{signingOut ? "Locking…" : "Lock Desk"}</span> : null}
+            <LogOut className="size-4 shrink-0 text-stone" aria-hidden="true" />
+          </button>
         </div>
+      </div>
+    );
+  }
+
+  if (isLoginPage) {
+    return <Outlet />;
+  }
+
+  if (sessionState !== "authorized") {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#1b0d0f] px-4 text-[#fff5e4]">
+        <div
+          aria-label="Verifying TouchAwards Desk session"
+          className="size-8 animate-spin rounded-full border-2 border-[#e5bf68] border-t-transparent"
+        />
+        <p className="font-mono text-xs tracking-wider text-[#dacbbd] uppercase">
+          Opening TouchAwards Desk…
+        </p>
       </div>
     );
   }
@@ -585,9 +735,30 @@ function AdminLayout() {
                 {theme === "light" ? <Moon className="size-4" /> : <Sun className="size-4 text-brass" />}
               </button>
 
-              <div className="hidden sm:block">
-                <UserButton />
-              </div>
+              {installPrompt ? (
+                <button
+                  type="button"
+                  onClick={() => void handleInstallDeskApp()}
+                  aria-label="Install TouchAwards Desk app"
+                  title="Install TouchAwards Desk app"
+                  className="hidden h-10 items-center gap-1.5 rounded-xl border border-brass/40 bg-cream px-2.5 text-xs font-semibold text-ink transition-colors hover:border-brass sm:inline-flex"
+                >
+                  <Download className="size-3.5 text-brass-deep" aria-hidden="true" />
+                  <span className="hidden md:inline">Install Desk</span>
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={() => void handleSignOut()}
+                aria-label="Lock Desk & sign out"
+                title={actorLabel ? `Signed in (${actorLabel}) · Lock Desk` : "Lock Desk & sign out"}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-cream px-2.5 text-xs font-medium text-ink transition-colors hover:border-brass disabled:opacity-50"
+              >
+                <LogOut className="size-4" aria-hidden="true" />
+                <span className="hidden sm:inline">{signingOut ? "Locking…" : "Sign out"}</span>
+              </button>
 
               {alertsOpen ? (
                 <div

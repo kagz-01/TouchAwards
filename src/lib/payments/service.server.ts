@@ -9,8 +9,11 @@ import { readyDate } from "@/lib/utils";
 import type { CartLine, Order, OrderContact, OrderStatus } from "@/lib/store";
 import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
 import {
+  authorizeAdminActor,
+  type AdminActor,
+} from "@/lib/auth/admin-desk.server";
+import {
   buildPaystackMetadata,
-  isAdminEmail,
   toMinorUnits,
   verifyPaystackSignature,
 } from "./core";
@@ -859,10 +862,14 @@ const nextStatuses: Record<OrderStatus | "awaiting_payment", OrderStatus[]> = {
   received: [],
 };
 
-export async function getAdminPayments(adminEmail: string, raw: unknown) {
-  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
-    throw new PaymentError("You are not allowed to view payment records.", 403);
-  }
+function assertPaymentAdmin(adminActor: AdminActor, message: string): string {
+  const actor = authorizeAdminActor(adminActor);
+  if (!actor) throw new PaymentError(message, 403);
+  return actor;
+}
+
+export async function getAdminPayments(adminEmail: AdminActor, raw: unknown) {
+  assertPaymentAdmin(adminEmail, "You are not allowed to view payment records.");
   const input = adminOrderListSchema.parse(raw);
   const sql = await getSql();
   const filter = `(
@@ -935,10 +942,8 @@ export async function getAdminPayments(adminEmail: string, raw: unknown) {
   };
 }
 
-export async function getAdminOrderOverview(adminEmail: string) {
-  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
-    throw new PaymentError("You are not allowed to view payment records.", 403);
-  }
+export async function getAdminOrderOverview(adminEmail: AdminActor) {
+  assertPaymentAdmin(adminEmail, "You are not allowed to view payment records.");
   const sql = await getSql();
   const [overview] = await sql.query<{
     total_orders: number;
@@ -971,10 +976,8 @@ export async function getAdminOrderOverview(adminEmail: string) {
   return overview;
 }
 
-export async function getAdminCustomers(adminEmail: string) {
-  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
-    throw new PaymentError("You are not allowed to view customer records.", 403);
-  }
+export async function getAdminCustomers(adminEmail: AdminActor) {
+  assertPaymentAdmin(adminEmail, "You are not allowed to view customer records.");
   const sql = await getSql();
   return sql.query<{
     customer_key: string;
@@ -1026,10 +1029,8 @@ export async function getAdminCustomers(adminEmail: string) {
   );
 }
 
-export async function getAdminDeliveryOrders(adminEmail: string) {
-  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
-    throw new PaymentError("You are not allowed to view delivery records.", 403);
-  }
+export async function getAdminDeliveryOrders(adminEmail: AdminActor) {
+  assertPaymentAdmin(adminEmail, "You are not allowed to view delivery records.");
   const sql = await getSql();
   return sql.query<{
     id: string;
@@ -1083,10 +1084,8 @@ export async function getAdminDeliveryOrders(adminEmail: string) {
   );
 }
 
-export async function updateAdminOrderStatus(raw: unknown, adminEmail: string) {
-  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
-    throw new PaymentError("You are not allowed to manage payments.", 403);
-  }
+export async function updateAdminOrderStatus(raw: unknown, adminEmail: AdminActor) {
+  const actorLabel = assertPaymentAdmin(adminEmail, "You are not allowed to manage payments.");
   const input = adminStatusSchema.parse(raw);
   const sql = await getSql();
   const [order] = await sql.query<{
@@ -1142,7 +1141,7 @@ export async function updateAdminOrderStatus(raw: unknown, adminEmail: string) {
        jsonb_build_object('from', $3, 'to', $2, 'admin_email', $4::text)
      FROM updated_order
      RETURNING order_id`,
-    [input.orderId, input.status, order.fulfillment_status, adminEmail.toLowerCase()],
+    [input.orderId, input.status, order.fulfillment_status, actorLabel],
   );
   if (!updated.length) {
     throw new PaymentError("This order was updated by someone else. Refresh and try again.", 409);
@@ -1150,10 +1149,8 @@ export async function updateAdminOrderStatus(raw: unknown, adminEmail: string) {
   return { status: input.status };
 }
 
-export async function retryAdminPaymentNotifications(raw: unknown, adminEmail: string) {
-  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
-    throw new PaymentError("You are not allowed to manage payments.", 403);
-  }
+export async function retryAdminPaymentNotifications(raw: unknown, adminEmail: AdminActor) {
+  assertPaymentAdmin(adminEmail, "You are not allowed to manage payments.");
   const input = adminOrderLookupSchema.parse(raw);
   const sql = await getSql();
   const rows = await sql.query<{ id: string }>(
@@ -1172,10 +1169,8 @@ export async function retryAdminPaymentNotifications(raw: unknown, adminEmail: s
 }
 
 /** Verify an order directly with Paystack on behalf of an authorized admin. */
-export async function verifyAdminPaystackPayment(raw: unknown, adminEmail: string) {
-  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
-    throw new PaymentError("You are not allowed to manage payments.", 403);
-  }
+export async function verifyAdminPaystackPayment(raw: unknown, adminEmail: AdminActor) {
+  const actorLabel = assertPaymentAdmin(adminEmail, "You are not allowed to manage payments.");
   const input = adminOrderLookupSchema.parse(raw);
   const { secret } = assertPaymentConfiguration();
   const sql = await getSql();
@@ -1218,7 +1213,7 @@ export async function verifyAdminPaystackPayment(raw: unknown, adminEmail: strin
     [
       order.id,
       JSON.stringify({
-        admin_email: adminEmail.toLowerCase(),
+        admin_email: actorLabel,
         reference: updated.payment_reference,
         payment_status: updated.payment_status,
         provider_status: updated.provider_status,

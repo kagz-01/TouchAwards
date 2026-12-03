@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { env } from "@/lib/env.server";
-import { isAdminEmail } from "@/lib/payments/core";
+import { authorizeAdminActor, type AdminActor } from "@/lib/auth/admin-desk.server";
 import { PaymentError, getAdminDeliveryOrders } from "@/lib/payments/service.server";
 import { getSql } from "@/lib/db";
 import {
@@ -10,13 +9,15 @@ import {
   deliverySlotsQuerySchema,
 } from "./input";
 
-function assertAdminEmail(adminEmail: string) {
-  if (!isAdminEmail(adminEmail, env("ADMIN_EMAILS") ?? "")) {
+function assertAdminEmail(adminActor: AdminActor): string {
+  const actor = authorizeAdminActor(adminActor);
+  if (!actor) {
     throw new PaymentError("You are not allowed to manage delivery operations.", 403);
   }
+  return actor;
 }
 
-export async function getAdminDeliveryWorkspace(adminEmail: string) {
+export async function getAdminDeliveryWorkspace(adminEmail: AdminActor) {
   assertAdminEmail(adminEmail);
   const sql = await getSql();
   const [orders, riders, slots] = await Promise.all([
@@ -66,7 +67,7 @@ export async function getCheckoutDeliverySlots(raw: unknown) {
   );
 }
 
-export async function saveAdminDeliveryRider(raw: unknown, adminEmail: string) {
+export async function saveAdminDeliveryRider(raw: unknown, adminEmail: AdminActor) {
   assertAdminEmail(adminEmail);
   const input = deliveryRiderSchema.parse(raw);
   const id = input.id ?? randomUUID();
@@ -86,7 +87,7 @@ export async function saveAdminDeliveryRider(raw: unknown, adminEmail: string) {
   return { id };
 }
 
-export async function saveAdminDeliverySlot(raw: unknown, adminEmail: string) {
+export async function saveAdminDeliverySlot(raw: unknown, adminEmail: AdminActor) {
   assertAdminEmail(adminEmail);
   const input = deliverySlotSchema.parse(raw);
   const id = input.id ?? randomUUID();
@@ -119,8 +120,8 @@ export async function saveAdminDeliverySlot(raw: unknown, adminEmail: string) {
   return { id };
 }
 
-export async function assignAdminDeliveryOrder(raw: unknown, adminEmail: string) {
-  assertAdminEmail(adminEmail);
+export async function assignAdminDeliveryOrder(raw: unknown, adminEmail: AdminActor) {
+  const actorLabel = assertAdminEmail(adminEmail);
   const input = deliveryAssignmentSchema.parse(raw);
   const sql = await getSql();
   const [order] = await sql.query<{
@@ -188,7 +189,7 @@ export async function assignAdminDeliveryOrder(raw: unknown, adminEmail: string)
        RETURNING order_id
      )
      SELECT order_id FROM recorded_event`,
-    [input.orderId, input.riderId, order.delivery_slot_id, input.notes, adminEmail.toLowerCase()],
+    [input.orderId, input.riderId, order.delivery_slot_id, input.notes, actorLabel],
   );
   if (!assigned[0]) {
     throw new PaymentError("The order changed while assigning delivery. Refresh and retry.", 409);

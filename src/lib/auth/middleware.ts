@@ -45,3 +45,27 @@ export const authMiddleware = createMiddleware({ type: "function" })
     const userId = await requireUserId(context.bearerToken);
     return next({ context: { userId } });
   });
+
+/**
+ * Admin middleware supporting both allowlisted OAuth sessions (ADMIN_EMAILS)
+ * and verified TouchAwards Desk password cookie sessions (ADMIN_API_KEY).
+ */
+export const adminMiddleware = createMiddleware({ type: "function" })
+  .client(async ({ next }) => {
+    const { getBearerToken } = await import("./client");
+    return next({ sendContext: { bearerToken: getBearerToken() ?? undefined } });
+  })
+  .server(async ({ next, context }) => {
+    const { assertSameSiteRequest } = await import("./isolation.server");
+    const { requireAdminActor } = await import("./admin-desk.server");
+    assertSameSiteRequest();
+    const adminActor = await requireAdminActor(context.bearerToken);
+    return next({ context: { adminActor } });
+  });
+
+export const optionalBearerMiddleware = createMiddleware({ type: "function" }).client(
+  async ({ next }) => {
+    const { getBearerToken } = await import("./client");
+    return next({ sendContext: { bearerToken: getBearerToken() ?? undefined } });
+  },
+);

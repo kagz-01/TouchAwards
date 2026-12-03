@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 export const KES_MINOR_UNITS = 100;
 
@@ -22,6 +22,13 @@ export function verifyPaystackSignature(
   const expected = createHmac("sha512", secret).update(rawBody).digest();
   const actual = Buffer.from(signature, "hex");
   return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+export function verifyPasswordTimingSafe(input: string, expected: string): boolean {
+  if (!expected || !input) return false;
+  const inputDigest = createHash("sha256").update(input, "utf8").digest();
+  const expectedDigest = createHash("sha256").update(expected, "utf8").digest();
+  return timingSafeEqual(inputDigest, expectedDigest);
 }
 
 export function isAdminEmail(email: string | null | undefined, allowlist: string): boolean {
