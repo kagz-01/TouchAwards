@@ -67,6 +67,7 @@ function ProductPage() {
   const [engraving, setEngraving] = useState(blankEngraving);
   const [namesText, setNamesText] = useState("");
   const [nameIndex, setNameIndex] = useState(0);
+  const [stageLighting, setStageLighting] = useState<"parchment" | "obsidian">("obsidian");
 
   useEffect(() => {
     setPlace(draft.place);
@@ -229,12 +230,60 @@ function ProductPage() {
       </div>
       <div className="mt-4 grid min-w-0 gap-6 lg:grid-cols-2 lg:gap-10">
         <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <div className="overflow-hidden rounded-2xl border border-line/70 bg-paper-deep shadow-[var(--shadow-border)]">
+          <div
+            className={cn(
+              "relative overflow-hidden rounded-3xl border shadow-[var(--shadow-border)] transition-colors duration-300",
+              stageLighting === "obsidian"
+                ? "hero-obsidian-stage border-[#e5bf68]/30 p-3 sm:p-4"
+                : "border-line/70 bg-paper-deep p-2 sm:p-3",
+            )}
+          >
+            <div className="mb-2 flex items-center justify-between gap-2 px-1">
+              <span
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 font-mono text-[10px] tracking-wider uppercase",
+                  stageLighting === "obsidian"
+                    ? "border-[#e5bf68]/35 bg-white/[0.06] text-[#f2d58e]"
+                    : "border-line bg-cream text-stone",
+                )}
+              >
+                {selectedProduct.lines} engraving lines · {selectedProduct.cm}
+              </span>
+              <div className="inline-flex rounded-full border border-white/15 bg-[#16090b]/85 p-0.5 text-[10px] font-mono">
+                <button
+                  type="button"
+                  onClick={() => setStageLighting("obsidian")}
+                  aria-pressed={stageLighting === "obsidian"}
+                  className={cn(
+                    "rounded-full px-2.5 py-1 transition-colors",
+                    stageLighting === "obsidian"
+                      ? "bg-[#c79a32] font-semibold text-[#230c0f]"
+                      : "text-[#fff8eb]/80 hover:text-[#fff8eb]",
+                  )}
+                >
+                  Velvet stage
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStageLighting("parchment")}
+                  aria-pressed={stageLighting === "parchment"}
+                  className={cn(
+                    "rounded-full px-2.5 py-1 transition-colors",
+                    stageLighting === "parchment"
+                      ? "bg-[#fffdf8] font-semibold text-[#712125]"
+                      : "text-[#fff8eb]/80 hover:text-[#fff8eb]",
+                  )}
+                >
+                  Daylight
+                </button>
+              </div>
+            </div>
             <AwardPreview
               product={previewProduct}
               engraving={engraving}
               name={shownName}
-              className="aspect-square sm:aspect-4/5"
+              backdrop={stageLighting}
+              className="aspect-square rounded-2xl sm:aspect-4/5"
             />
           </div>
           {names.length > 1 ? (

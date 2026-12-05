@@ -118,3 +118,58 @@ export function useVerticalParallaxRef<T extends HTMLElement = HTMLElement>(
 
   return ref;
 }
+
+/**
+ * Tracks fine-pointer coordinates relative to a card and exposes `--mouse-x` /
+ * `--mouse-y` CSS percentages for brushed-brass spotlight glares on desktop.
+ */
+export function usePointerGlowRef<T extends HTMLElement = HTMLElement>() {
+  const ref = useRef<T>(null);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+    if (!finePointer.matches || prefersReducedMotion()) return;
+
+    let rafId = 0;
+    let nextX = 50;
+    let nextY = 50;
+
+    const commit = () => {
+      rafId = 0;
+      element.style.setProperty("--mouse-x", `${nextX.toFixed(1)}%`);
+      element.style.setProperty("--mouse-y", `${nextY.toFixed(1)}%`);
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      const rect = element.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      nextX = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+      nextY = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+      if (rafId === 0) rafId = window.requestAnimationFrame(commit);
+    };
+
+    const onPointerLeave = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      element.style.removeProperty("--mouse-x");
+      element.style.removeProperty("--mouse-y");
+    };
+
+    element.addEventListener("pointermove", onPointerMove, { passive: true });
+    element.addEventListener("pointerleave", onPointerLeave);
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      element.removeEventListener("pointermove", onPointerMove);
+      element.removeEventListener("pointerleave", onPointerLeave);
+      element.style.removeProperty("--mouse-x");
+      element.style.removeProperty("--mouse-y");
+    };
+  }, []);
+
+  return ref;
+}

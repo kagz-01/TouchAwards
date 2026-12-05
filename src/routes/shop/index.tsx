@@ -68,7 +68,9 @@ function ShopPage() {
   );
   const [quickFilterOpen, setQuickFilterOpen] = useState(false);
   const [draft, setDraft] = useState<ShopQuery>(search);
-  const savedEvent = draftShop.eventDate ? new Date(`${draftShop.eventDate}T12:00:00`) : null;
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const savedEvent = mounted && draftShop.eventDate ? new Date(`${draftShop.eventDate}T12:00:00`) : null;
   const onTimeInList = savedEvent
     ? list.filter((product) => readyDate(product.lead, draftShop.place) <= savedEvent).length
     : 0;
@@ -162,80 +164,107 @@ function ShopPage() {
   const draftList = sortProducts(filterProducts(draft, products), draft.sort);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <p className="text-xs font-medium tracking-widest text-brass uppercase">
-        Trophies, plaques & custom awards
-      </p>
-      <h1 className="mt-2 font-display text-3xl sm:text-5xl">
-        {occasion
-          ? occasion.title
-          : search.q
-            ? `Results for “${search.q}”`
-            : "Find the right award"}
-      </h1>
-      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft sm:text-base">
-        Browse awards for teams, schools and special occasions. Narrow the collection by occasion,
-        style, material or budget.
-      </p>
+    <div>
+      <section className="hero-obsidian-stage relative overflow-hidden border-b border-[#e5bf68]/20 px-4 py-8 sm:px-6 sm:py-12">
+        <div
+          className="hero-obsidian-grid pointer-events-none absolute inset-0 opacity-45"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 mx-auto max-w-6xl">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="font-mono text-xs font-medium tracking-[0.2em] text-[#f2d58e] uppercase">
+                Trophies, plaques &amp; custom awards · {list.length} shown
+              </p>
+              <h1 className="mt-2 font-display text-3xl text-[#fff8eb] sm:text-5xl">
+                {occasion
+                  ? occasion.title
+                  : search.q
+                    ? `Results for “${search.q}”`
+                    : "Find the right award"}
+              </h1>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#fff8eb]/80 sm:text-base">
+                Browse awards for teams, schools and special occasions. Narrow the collection by
+                occasion, silhouette, material or budget.
+              </p>
+            </div>
 
-      <form
-        className="mt-6"
-        onSubmit={(event) => {
-          event.preventDefault();
-          patch({ q: query.trim() });
-        }}
-      >
-        <label className="relative block">
-          <span className="sr-only">Search awards</span>
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-stone" />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by award, occasion, material or name"
-            className="min-h-13 w-full rounded-xl border border-line bg-cream py-3 pr-24 pl-12 text-base outline-none transition-colors focus:border-brass"
-          />
-          <button
-            type="submit"
-            className="brass-sheen absolute top-1/2 right-2 min-h-10 -translate-y-1/2 rounded-lg bg-ink px-4 text-sm font-medium text-cream"
-          >
-            Search
-          </button>
-        </label>
-      </form>
-
-      {savedEvent ? (
-        <div className="crystal-glass mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm">
-          <p className="flex items-center gap-2 text-ink">
-            <CalendarCheck2 className="size-4 shrink-0 text-brass-deep" aria-hidden="true" />
-            <span>
-              Event date <strong className="font-medium">{formatDay(savedEvent)}</strong>:{" "}
-              <span className="text-ink-soft">
-                {onTimeInList} of {list.length} shown {list.length === 1 ? "piece" : "pieces"} can make it after proof approval.
-              </span>
-            </span>
-          </p>
-          <div className="flex items-center gap-2">
-            {search.sort !== "fast" ? (
-              <button
-                type="button"
-                onClick={() => patch({ sort: "fast" })}
-                className="min-h-9 rounded-lg border border-line bg-cream px-3 text-xs font-medium text-ink hover:border-brass"
-              >
-                Sort fastest first
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setShopDraft({ eventDate: "" })}
-              className="min-h-9 px-2 text-xs text-stone underline underline-offset-4 hover:text-ink"
-            >
-              Clear date
-            </button>
+            <div className="rounded-2xl border border-white/18 bg-white/[0.06] p-3.5 text-[#fff8eb] backdrop-blur-md sm:min-w-[19rem]">
+              <label className="flex flex-col gap-1.5 text-[11px] font-mono tracking-[0.14em] text-[#f2d58e] uppercase">
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarCheck2 className="size-3.5" aria-hidden="true" />
+                  Event date check
+                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="date"
+                    value={mounted ? draftShop.eventDate : ""}
+                    onChange={(event) => setShopDraft({ eventDate: event.target.value })}
+                    className="min-h-10 flex-1 rounded-lg border border-white/25 bg-[#16090b] px-2.5 text-sm font-sans font-normal normal-case text-[#fff8eb] [color-scheme:dark]"
+                  />
+                  {savedEvent ? (
+                    <button
+                      type="button"
+                      onClick={() => setShopDraft({ eventDate: "" })}
+                      className="min-h-10 rounded-lg border border-white/20 px-2.5 text-xs font-sans normal-case text-[#fff8eb]/80 hover:border-[#e5bf68]"
+                    >
+                      Clear
+                    </button>
+                  ) : null}
+                </div>
+              </label>
+              <p className="mt-2 font-sans text-xs text-[#fff8eb]/80">
+                {savedEvent ? (
+                  <>
+                    <strong className="font-semibold text-[#f2d58e]">{onTimeInList}</strong> of{" "}
+                    {list.length} shown {list.length === 1 ? "piece" : "pieces"} arrive by{" "}
+                    {formatDay(savedEvent)} after proof.
+                  </>
+                ) : (
+                  "Set your event date to highlight awards that finish engraving on time."
+                )}
+              </p>
+              {savedEvent && search.sort !== "fast" ? (
+                <button
+                  type="button"
+                  onClick={() => patch({ sort: "fast" })}
+                  className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-[#e5bf68]/45 bg-[#c79a32] px-3 font-sans text-xs font-semibold text-[#230c0f] hover:bg-[#d8ab43]"
+                >
+                  Sort fastest first
+                </button>
+              ) : null}
+            </div>
           </div>
-        </div>
-      ) : null}
 
-      <div className="relative mt-5">
+          <form
+            className="mt-6"
+            onSubmit={(event) => {
+              event.preventDefault();
+              patch({ q: query.trim() });
+            }}
+          >
+            <label className="relative block">
+              <span className="sr-only">Search awards</span>
+              <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-[#fff8eb]/55" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search by award, occasion, material or name"
+                className="min-h-13 w-full rounded-xl border border-white/20 bg-[#140709]/85 py-3 pr-24 pl-12 text-base text-[#fff8eb] placeholder:text-[#fff8eb]/50 outline-none transition-colors focus:border-[#e5bf68]"
+              />
+              <button
+                type="submit"
+                className="brass-sheen absolute top-1/2 right-2 min-h-10 -translate-y-1/2 rounded-lg bg-[#c79a32] px-4 text-sm font-semibold text-[#230c0f] hover:bg-[#d8ab43]"
+              >
+                Search
+              </button>
+            </label>
+          </form>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="relative">
         <div className="flex items-center gap-2">
           <div
             role="group"
@@ -420,18 +449,27 @@ function ShopPage() {
           </label>
         </div>
         {list.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-cream p-8">
+          <div className="rounded-2xl border border-line bg-cream p-8 shadow-[var(--shadow-border)]">
             <h2 className="font-display text-2xl">No awards match those filters yet.</h2>
-            <p className="mt-2 text-sm text-ink-soft">
+            <p className="mt-2 max-w-xl text-sm text-ink-soft">
               Try removing a filter or widening your budget. Ordering for a group? Share your
-              quantity and event date and we can help with a quote.
+              quantity and event date and we can prepare bespoke options.
             </p>
-            <Link
-              to="/contact"
-              className="mt-4 inline-flex min-h-11 items-center text-sm text-brass-deep underline"
-            >
-              Request a quote
-            </Link>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={clear}
+                className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-sm font-medium text-cream"
+              >
+                Reset all filters
+              </button>
+              <Link
+                to="/contact"
+                className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 text-sm font-medium text-ink hover:border-brass"
+              >
+                Request a quote
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 xl:grid-cols-4">
@@ -441,10 +479,11 @@ function ShopPage() {
           </div>
         )}
       </div>
+      </div>
 
       {filterOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-end bg-ink/40 backdrop-blur-[2px] sm:items-stretch"
+          className="fixed inset-0 z-50 flex items-end justify-end bg-black/55 backdrop-blur-[2px] sm:items-stretch"
           role="dialog"
           aria-modal="true"
           aria-label="Filter awards"

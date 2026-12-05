@@ -85,38 +85,44 @@ function OccasionPage() {
       <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
         <BackLink to="/categories" label="Back to categories" />
       </div>
-      <section className="grid lg:grid-cols-2">
-        <div className="bg-paper-deep">
-          <img
-            src={occasion.image}
-            alt={`${occasion.title} award collection`}
-            className="h-52 w-full object-contain sm:h-96 lg:h-full lg:min-h-[22rem]"
-          />
-        </div>
-        <div className="flex flex-col justify-center px-4 py-10 sm:px-8 lg:px-12">
-          <Eyebrow>Shop by occasion</Eyebrow>
-          <h1 className="mt-2 font-display text-3xl sm:text-5xl">{occasion.title}</h1>
-          <p className="mt-4 max-w-md text-ink-soft">{occasion.lede}</p>
-          <div className="mt-6 max-w-md rounded-xl border border-line bg-cream p-3.5">
-            <label className="flex flex-col gap-1.5 text-xs font-medium tracking-wider text-stone uppercase sm:flex-row sm:items-center sm:justify-between">
-              <span className="inline-flex items-center gap-1.5">
-                <CalendarCheck2 className="size-3.5 text-brass-deep" aria-hidden="true" />
-                Check against your event date
-              </span>
-              <input
-                type="date"
-                value={draft.eventDate}
-                onChange={(e) => setDraft({ eventDate: e.target.value })}
-                className="min-h-10 rounded-lg border border-line bg-paper px-2.5 text-sm font-normal normal-case text-ink"
-              />
-            </label>
-            <p className="mt-2 text-xs text-ink-soft">
-              {event
-                ? onTimeCount > 0
-                  ? `${onTimeCount} of ${occasionProducts.length} pieces can be delivered on time if proof is approved today.`
-                  : "Tight deadline — choose a stocked blank or message us on WhatsApp before paying."
-                : "Set your ceremony date once; we will carry it through the studio and checkout."}
+      <section className="hero-obsidian-stage border-b border-[#e5bf68]/20">
+        <div className="mx-auto grid max-w-6xl lg:grid-cols-2">
+          <div className="flex items-center justify-center bg-black/25 p-6 sm:p-10">
+            <img
+              src={occasion.image}
+              alt={`${occasion.title} award collection`}
+              className="h-52 w-full rounded-2xl bg-[#fbf7ef] object-contain p-4 sm:h-80 lg:h-full lg:max-h-[24rem]"
+            />
+          </div>
+          <div className="flex flex-col justify-center px-4 py-10 sm:px-8 lg:px-12">
+            <p className="font-mono text-xs font-medium tracking-[0.18em] text-[#f2d58e] uppercase">
+              Shop by occasion
             </p>
+            <h1 className="mt-2 font-display text-3xl text-[#fff8eb] sm:text-5xl">
+              {occasion.title}
+            </h1>
+            <p className="mt-4 max-w-md text-[#fff8eb]/82">{occasion.lede}</p>
+            <div className="mt-6 max-w-md rounded-2xl border border-white/20 bg-white/[0.06] p-4 backdrop-blur-md">
+              <label className="flex flex-col gap-1.5 font-mono text-[11px] tracking-wider text-[#f2d58e] uppercase sm:flex-row sm:items-center sm:justify-between">
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarCheck2 className="size-3.5" aria-hidden="true" />
+                  Check against your event date
+                </span>
+                <input
+                  type="date"
+                  value={draft.eventDate}
+                  onChange={(e) => setDraft({ eventDate: e.target.value })}
+                  className="min-h-10 rounded-lg border border-white/25 bg-[#16090b] px-2.5 font-sans text-sm font-normal normal-case text-[#fff8eb] [color-scheme:dark]"
+                />
+              </label>
+              <p className="mt-2 text-xs text-[#fff8eb]/80">
+                {event
+                  ? onTimeCount > 0
+                    ? `${onTimeCount} of ${occasionProducts.length} pieces can be delivered on time if proof is approved today.`
+                    : "Tight deadline — choose a stocked blank or message us on WhatsApp before paying."
+                  : "Set your ceremony date once; we will carry it through the studio and checkout."}
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -200,8 +206,21 @@ function OccasionPage() {
             </div>
             <ul className="grid gap-3">
               {lines.map((line) => (
-                <li key={line.text} className="border border-line bg-paper px-4 py-3">
-                  <p className="text-xs tracking-widest text-brass uppercase">{line.label}</p>
+                <li
+                  key={line.text}
+                  className="spotlight-card rounded-xl border border-line bg-paper px-4 py-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-mono text-xs tracking-widest text-brass-deep uppercase">
+                      {line.label}
+                    </p>
+                    <Link
+                      to="/custom"
+                      className="text-xs font-medium text-ink underline underline-offset-4 hover:text-brass-deep"
+                    >
+                      Test on preview →
+                    </Link>
+                  </div>
                   <p className="mt-1 font-display text-lg">{line.text}</p>
                 </li>
               ))}

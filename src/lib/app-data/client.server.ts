@@ -278,7 +278,9 @@ function tokenIdentityKey(token: string): string {
             .digest("base64url");
         }
       }
-    } catch {}
+    } catch {
+      // Non-JSON token payloads fall through to full-token SHA-256 hashing.
+    }
   }
   return createHash("sha256").update(token).digest("base64url");
 }

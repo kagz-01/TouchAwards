@@ -43,6 +43,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const hasStickyMobileBar =
     path === "/cart" ||
     path === "/bulk" ||
+    path === "/custom" ||
     (path.startsWith("/shop/") && path !== "/shop/");
 
   useEffect(() => {

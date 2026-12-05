@@ -83,14 +83,16 @@ function PaymentReturnPage() {
       ) : paymentStatus === "success" ? (
         <div className="mt-2 grid gap-6">
           <CeremonialLifecycle activeStep={2} />
-          <div className="rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)] sm:p-6">
-            <h1 className="font-display text-3xl sm:text-4xl">Payment confirmed.</h1>
-            <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+          <div className="hero-obsidian-stage rounded-2xl border border-[#e5bf68]/30 p-6 text-[#fff8eb] shadow-[0_20px_48px_rgb(20_8_10/24%)] sm:p-7">
+            <h1 className="font-display text-3xl text-[#fff8eb] sm:text-4xl">Payment confirmed.</h1>
+            <p className="mt-3 text-sm leading-relaxed text-[#fff8eb]/82">
               We’ve recorded your order and payment{amountDue ? ` of ${kes(amountDue)}` : ""}. Your
               wording is not sent to production until you approve your engraving proof next.
             </p>
             {reference ? (
-              <p className="mt-3 break-all text-xs text-stone">Payment reference: {reference}</p>
+              <p className="mt-3 break-all font-mono text-xs text-[#f2d58e]/80">
+                Payment reference: {reference}
+              </p>
             ) : null}
             {paidOrderId ? (
               <div className="mt-6 flex flex-wrap gap-3">
@@ -98,7 +100,7 @@ function PaymentReturnPage() {
                   to="/proof/$orderId"
                   params={{ orderId: paidOrderId }}
                   search={{ reference }}
-                  className="inline-flex min-h-11 items-center rounded-xl bg-ink px-5 text-sm font-medium text-cream"
+                  className="brass-sheen inline-flex min-h-11 items-center rounded-xl bg-[#c79a32] px-5 text-sm font-semibold text-[#230c0f] hover:bg-[#d8ab43]"
                 >
                   Review &amp; approve proof
                 </Link>
@@ -106,7 +108,7 @@ function PaymentReturnPage() {
                   to="/orders/$orderId"
                   params={{ orderId: paidOrderId }}
                   search={{ reference }}
-                  className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 text-sm font-medium hover:border-brass"
+                  className="inline-flex min-h-11 items-center rounded-xl border border-white/25 bg-white/[0.06] px-4 text-sm font-medium text-[#fff8eb] hover:border-[#e5bf68]"
                 >
                   Track order status
                 </Link>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { FileCheck2, Package } from "lucide-react";
 import { ORDER_STAGES, useShop, useShopReady } from "@/lib/store";
 import { formatDay, kes } from "@/lib/utils";
 
@@ -18,80 +19,97 @@ function OrdersPage() {
     return <p className="px-4 py-16 text-sm text-stone">Opening orders on this device…</p>;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <h1 className="font-display text-4xl">Orders on this device</h1>
-      <p className="mt-3 text-sm text-ink-soft">
-        There is no account yet. Orders and quotes stay in this browser. Clearing the site data
-        clears them.
-      </p>
-      {orders.length === 0 ? (
-        <p className="mt-8 text-ink-soft">
-          None yet.{" "}
-          <Link to="/shop" className="underline">
-            Find an award
-          </Link>
-        </p>
-      ) : (
-        <ul className="mt-8 grid gap-3">
-          {orders.map((order) => {
-            const stage = ORDER_STAGES.find((item) => item.id === order.status);
-            const stageLabel =
-              stage?.label ?? (order.status === "change" ? "Change requested" : order.status);
-            return (
-              <li
-                key={order.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-display text-xl">{order.id}</p>
-                    <span className="rounded-full border border-brass/50 bg-paper px-2.5 py-0.5 text-xs font-medium text-brass-deep">
-                      {stageLabel}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-stone tabular-nums">
-                    {formatDay(new Date(order.createdAt))} · {kes(order.total)}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2 text-sm">
-                  <Link
-                    to="/proof/$orderId"
-                    params={{ orderId: order.id }}
-                    search={order.paymentReference ? { reference: order.paymentReference } : {}}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 font-medium text-ink transition-colors hover:border-brass"
-                  >
-                    Proof
-                  </Link>
-                  <Link
-                    to="/orders/$orderId"
-                    params={{ orderId: order.id }}
-                    search={order.paymentReference ? { reference: order.paymentReference } : {}}
-                    className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 font-medium text-cream transition-colors hover:bg-ink-soft"
-                  >
-                    Track
-                  </Link>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {quotes.length > 0 ? (
-        <div className="mt-12">
-          <h2 className="font-display text-2xl">Quote requests</h2>
-          <ul className="mt-4 grid gap-3">
-            {quotes.map((quote) => (
-              <li
-                key={quote.id}
-                className="border border-line bg-cream p-4 text-sm whitespace-pre-wrap"
-              >
-                <p className="font-medium">{quote.id}</p>
-                {quote.summary}
-              </li>
-            ))}
-          </ul>
+    <div>
+      <section className="hero-obsidian-stage border-b border-[#e5bf68]/20 px-4 py-10 sm:px-6 sm:py-12">
+        <div className="mx-auto max-w-4xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/[0.05] px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
+            <Package className="size-3.5" aria-hidden="true" />
+            <span>Orders &amp; quotes on this browser</span>
+          </div>
+          <h1 className="mt-3 font-display text-3xl text-[#fff8eb] sm:text-5xl">
+            Track awards &amp; proof status
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#fff8eb]/80">
+            There is no account password required. Paid orders and quotes stay saved on this device
+            for quick proof approval and dispatch tracking.
+          </p>
         </div>
-      ) : null}
+      </section>
+
+      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+        {orders.length === 0 ? (
+          <div className="rounded-2xl border border-line bg-cream p-8 shadow-[var(--shadow-border)]">
+            <p className="text-sm text-ink-soft">No orders saved on this browser yet.</p>
+            <Link
+              to="/shop"
+              className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-ink px-5 text-sm font-medium text-cream"
+            >
+              Find an award
+            </Link>
+          </div>
+        ) : (
+          <ul className="grid gap-3">
+            {orders.map((order) => {
+              const stage = ORDER_STAGES.find((item) => item.id === order.status);
+              const stageLabel =
+                stage?.label ?? (order.status === "change" ? "Change requested" : order.status);
+              return (
+                <li
+                  key={order.id}
+                  className="spotlight-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-display text-xl">{order.id}</p>
+                      <span className="rounded-full border border-brass/50 bg-paper px-2.5 py-0.5 font-mono text-xs font-medium text-brass-deep">
+                        {stageLabel}
+                      </span>
+                    </div>
+                    <p className="mt-1 font-mono text-xs text-stone tabular-nums">
+                      {formatDay(new Date(order.createdAt))} · {kes(order.total)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-sm">
+                    <Link
+                      to="/proof/$orderId"
+                      params={{ orderId: order.id }}
+                      search={order.paymentReference ? { reference: order.paymentReference } : {}}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-paper px-4 font-medium text-ink transition-colors hover:border-brass"
+                    >
+                      <FileCheck2 className="size-4 text-brass-deep" aria-hidden="true" />
+                      Proof
+                    </Link>
+                    <Link
+                      to="/orders/$orderId"
+                      params={{ orderId: order.id }}
+                      search={order.paymentReference ? { reference: order.paymentReference } : {}}
+                      className="brass-sheen inline-flex min-h-11 items-center rounded-xl bg-ink px-4 font-medium text-cream transition-colors hover:bg-ink-soft"
+                    >
+                      Track
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {quotes.length > 0 ? (
+          <div className="mt-12">
+            <h2 className="font-display text-2xl">Quote requests</h2>
+            <ul className="mt-4 grid gap-3">
+              {quotes.map((quote) => (
+                <li
+                  key={quote.id}
+                  className="spotlight-card rounded-2xl border border-line bg-cream p-4 text-sm whitespace-pre-wrap shadow-[var(--shadow-border)]"
+                >
+                  <p className="font-mono text-xs font-semibold text-brass-deep">{quote.id}</p>
+                  <p className="mt-1 text-ink-soft">{quote.summary}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -706,3 +706,98 @@ footer,
     line-height: 1.08;
   }
 }
+
+.hero-obsidian-stage {
+  background:
+    radial-gradient(ellipse at 14% 12%, rgb(199 154 50 / 16%), transparent 34rem),
+    radial-gradient(ellipse at 86% 24%, rgb(113 33 37 / 42%), transparent 38rem),
+    linear-gradient(155deg, #16090b 0%, #240d11 52%, #190a0c 100%);
+  color: #fff8eb;
+}
+
+.hero-obsidian-grid {
+  background-image:
+    linear-gradient(to right, rgb(229 191 104 / 6%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(229 191 104 / 6%) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.gallery-marquee-col {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+}
+
+.gallery-marquee-track-down {
+  animation: gallery-scroll-down var(--gallery-duration, 48s) linear infinite;
+  will-change: transform;
+}
+
+.gallery-marquee-track-up {
+  animation: gallery-scroll-up var(--gallery-duration, 52s) linear infinite;
+  will-change: transform;
+}
+
+.gallery-marquee-col[data-paused="true"] .gallery-marquee-track-down,
+.gallery-marquee-col[data-paused="true"] .gallery-marquee-track-up,
+.gallery-marquee-col:hover .gallery-marquee-track-down,
+.gallery-marquee-col:hover .gallery-marquee-track-up,
+.gallery-marquee-col:focus-within .gallery-marquee-track-down,
+.gallery-marquee-col:focus-within .gallery-marquee-track-up {
+  animation-play-state: paused;
+}
+
+@keyframes gallery-scroll-down {
+  from {
+    transform: translate3d(0, -50%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gallery-scroll-up {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-marquee-col {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .gallery-marquee-track-down,
+  .gallery-marquee-track-up {
+    animation: none;
+  }
+}
+
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-card::before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    360px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgb(199 154 50 / 13%),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 280ms ease;
+  content: "";
+  pointer-events: none;
+  z-index: 15;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spotlight-card:hover::before {
+    opacity: 1;
+  }
+}

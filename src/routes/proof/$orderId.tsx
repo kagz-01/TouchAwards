@@ -177,11 +177,12 @@ function ProofPage() {
               key={line.id}
               className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-[10rem_1fr]"
             >
-              <div className="overflow-hidden rounded-xl border border-line/60 bg-paper-deep">
+              <div className="overflow-hidden rounded-xl border border-[#e5bf68]/25">
                 <AwardPreview
                   product={product}
                   engraving={line.engraving}
                   name={line.names[0]}
+                  backdrop="obsidian"
                   className="aspect-square sm:aspect-[4/5]"
                 />
               </div>

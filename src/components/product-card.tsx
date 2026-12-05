@@ -2,11 +2,13 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Check, Scale, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { unitPrice, type Product } from "@/lib/catalog";
+import { usePointerGlowRef } from "@/lib/motion";
 import { blankEngraving, useShop, useShopReady } from "@/lib/store";
 import { cn, kes } from "@/lib/utils";
 
 export function ProductCard({ product }: { product: Product }) {
   const navigate = useNavigate();
+  const cardRef = usePointerGlowRef<HTMLElement>();
   const ready = useShopReady();
   const compare = useShop((s) => s.compare);
   const toggleCompare = useShop((s) => s.toggleCompare);
@@ -24,7 +26,10 @@ export function ProductCard({ product }: { product: Product }) {
   }
 
   return (
-    <article className="image-card product-card flex flex-col overflow-hidden rounded-2xl border border-line/70 bg-cream shadow-(--shadow-border)">
+    <article
+      ref={cardRef}
+      className="image-card spotlight-card product-card flex flex-col overflow-hidden rounded-2xl border border-line/70 bg-cream shadow-(--shadow-border)"
+    >
       <div className="relative aspect-square overflow-hidden bg-paper-deep">
         <Link to="/shop/$slug" params={{ slug: product.slug }} className="block h-full w-full">
           <div className="absolute inset-2.5 overflow-hidden rounded-xl border border-white/50 bg-cream/70 shadow-[0_8px_24px_rgb(62_7_25/10%)] backdrop-blur-sm sm:inset-3 sm:rounded-2xl">

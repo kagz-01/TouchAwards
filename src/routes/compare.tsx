@@ -44,8 +44,30 @@ function ComparePage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <BackLink to="/shop" label="Back to shop" className="mb-4" />
-      <h1 className="font-display text-4xl">Compare</h1>
-      <p className="mt-2 text-sm text-ink-soft">Up to three. The middle price is usually the one a committee can defend.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-4xl">Compare</h1>
+          <p className="mt-2 text-sm text-ink-soft">
+            Up to three shortlisted pieces side by side. The middle price is usually the one a
+            committee can defend.
+          </p>
+        </div>
+        {products.length > 1 ? (
+          <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-cream px-4 py-2.5 text-xs">
+            <span>
+              Fastest turnout:{" "}
+              <strong className="font-mono text-ink">{fastestLead}d after proof</strong>
+            </span>
+            <span aria-hidden="true" className="text-stone">
+              ·
+            </span>
+            <span>
+              Lowest at 25+:{" "}
+              <strong className="font-mono text-brass-deep">{kes(lowestBulk)}</strong>
+            </span>
+          </div>
+        ) : null}
+      </div>
       {products.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-line bg-cream p-6">
           <p className="text-sm text-ink-soft">
@@ -64,7 +86,7 @@ function ComparePage() {
             return (
               <article
                 key={product.slug}
-                className="image-card flex flex-col overflow-hidden rounded-2xl border border-line bg-cream shadow-[var(--shadow-border)]"
+                className="image-card spotlight-card flex flex-col overflow-hidden rounded-2xl border border-line bg-cream shadow-[var(--shadow-border)]"
               >
                 <div className="relative bg-paper-deep">
                   <img

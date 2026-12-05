@@ -475,9 +475,15 @@ function CheckoutPage() {
         </section>
       </div>
 
-      <aside className="hidden h-fit rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)] lg:sticky lg:top-24 lg:block">
-        <h2 className="font-display text-2xl">Summary</h2>
-        <ul className="mt-4 grid gap-3 text-sm">
+      <aside className="hidden h-fit overflow-hidden rounded-2xl border border-line bg-cream shadow-[var(--shadow-border)] lg:sticky lg:top-24 lg:block">
+        <div className="border-b border-[#e5bf68]/20 bg-[#1b0d0f] px-5 py-4 text-[#fff8eb]">
+          <p className="font-mono text-[10px] tracking-[0.16em] text-[#f2d58e] uppercase">
+            Paystack · KES Checkout
+          </p>
+          <h2 className="mt-1 font-display text-2xl text-[#fff8eb]">Order summary</h2>
+        </div>
+        <div className="p-5">
+        <ul className="grid gap-3 text-sm">
           {lines.map((line) => {
             const product = getProduct(line.slug, products);
             if (!product) return null;
@@ -578,6 +584,7 @@ function CheckoutPage() {
             before dispatch.
           </p>
         ) : null}
+        </div>
       </aside>
     </div>
   );

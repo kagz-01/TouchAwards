@@ -99,13 +99,19 @@ function CartPage() {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_22rem] lg:items-start">
         <section>
-          <div className="mb-5 flex items-end justify-between gap-4">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-[#e5bf68]/25 bg-[#1b0d0f] px-5 py-5 text-[#fff8eb] shadow-[0_14px_32px_rgb(20_8_10/20%)]">
             <div>
-              <p className="text-xs font-medium tracking-widest text-brass uppercase">Your selection</p>
-              <h1 className="mt-1 font-display text-4xl sm:text-5xl">Review your cart</h1>
+              <p className="font-mono text-xs font-medium tracking-[0.18em] text-[#f2d58e] uppercase">
+                Proof-before-cut selection
+              </p>
+              <h1 className="mt-1 font-display text-3xl text-[#fff8eb] sm:text-4xl">
+                Review your cart
+              </h1>
             </div>
             {lines.length > 0 ? (
-              <p className="hidden text-sm text-ink-soft sm:block">{lines.length} {lines.length === 1 ? "item" : "items"}</p>
+              <p className="rounded-full border border-[#e5bf68]/35 bg-white/[0.06] px-3 py-1 font-mono text-xs text-[#f2d58e]">
+                {lines.length} {lines.length === 1 ? "line" : "lines"}
+              </p>
             ) : null}
           </div>
 
@@ -327,13 +333,14 @@ function CartRow({
   const brandingMethod = getBrandingMethod(product, line.engraving.brandingMethod);
 
   return (
-    <li className="rounded-2xl border border-line/70 bg-cream p-3 shadow-(--shadow-border) sm:p-4">
+    <li className="spotlight-card rounded-2xl border border-line/70 bg-cream p-3 shadow-(--shadow-border) sm:p-4">
       <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-        <div className="relative overflow-hidden rounded-xl border border-white/60 bg-paper-deep">
+        <div className="relative overflow-hidden rounded-xl border border-[#e5bf68]/25">
           <AwardPreview
             product={product}
             engraving={line.engraving}
             name={line.names[0]}
+            backdrop="obsidian"
             className="aspect-square w-full"
           />
         </div>

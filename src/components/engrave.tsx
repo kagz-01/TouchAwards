@@ -87,11 +87,40 @@ export function EngraveFields({
   return (
     <div className="grid gap-5">
       <div className="grid gap-4">
-        <div>
-          <h3 className="text-sm font-semibold text-ink">Wording</h3>
-          <p className="mt-1 text-xs leading-relaxed text-ink-soft">
-            Add the lines you want on the award. Character limits help keep lettering legible.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Wording</h3>
+            <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+              Add the lines you want on the award. Character limits help keep lettering legible.
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...value,
+                  lines: [
+                    "AMINA HASSAN",
+                    "Excellence Award",
+                    product.lines === 3 ? `Nairobi · ${new Date().getFullYear()}` : "",
+                  ],
+                })
+              }
+              className="rounded-full border border-line bg-paper px-2.5 py-1 font-mono text-[11px] font-medium text-brass-deep hover:border-brass"
+            >
+              Sample lines
+            </button>
+            {value.lines.some((line) => line.trim().length > 0) ? (
+              <button
+                type="button"
+                onClick={() => onChange({ ...value, lines: ["", "", ""] })}
+                className="rounded-full border border-line bg-cream px-2.5 py-1 font-mono text-[11px] text-stone hover:border-brass hover:text-ink"
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
         </div>
         {labels.slice(0, product.lines).map((label, index) => (
           <Field
@@ -171,7 +200,12 @@ export function EngraveFields({
                   className="mt-1 accent-brass"
                 />
                 <span className="grid gap-1">
-                  <span className="text-sm font-medium text-ink">{method.label}</span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-ink">{method.label}</span>
+                    <span className="rounded-full border border-brass/35 bg-paper px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-brass-deep">
+                      {method.treatment}
+                    </span>
+                  </span>
                   <span className="text-xs text-stone">{method.detail}</span>
                 </span>
               </label>

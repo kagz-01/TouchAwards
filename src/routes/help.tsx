@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Eyebrow } from "@/components/ui";
+import { ChevronDown, MessageCircle } from "lucide-react";
 import { BRAND, waLink } from "@/lib/brand";
 import { canonicalUrl } from "@/lib/seo";
 
@@ -47,7 +47,7 @@ const SECTIONS: { id: string; title: string; body: string[] }[] = [
     id: "payment",
     title: "Payment",
     body: [
-      "The ways we will take payment are M-Pesa, card, and invoice for an organisation. Until the Paybill is approved, this site records the order and the method. It does not send an STK push and it does not charge a card. We confirm the amount with you on WhatsApp or by invoice.",
+      "We accept M-Pesa, Visa/Mastercard via Paystack, and invoice-backed LPO orders for verified organisations.",
       "Orders from KSh 50,000 take a 50% deposit before engraving. The balance is due before dispatch. Credit accounts are not offered here.",
       "Codes EARLY10 and WELCOME5 are the launch reductions. They apply to the goods total, not as a second discount on top of each other — enter one.",
     ],
@@ -80,42 +80,79 @@ export const Route = createFileRoute("/help")({
 
 function HelpPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <Eyebrow>Help</Eyebrow>
-      <h1 className="mt-2 font-display text-4xl">Dates, proofs, and what happens if we are wrong.</h1>
-      <p className="mt-4 text-ink-soft">
-        If the answer is not here, WhatsApp is the channel we actually watch. {BRAND.hours}.
-      </p>
-      <a href={waLink("Hello TouchAwards, I have a question about an order.")} className="mt-4 inline-flex min-h-11 items-center bg-ink px-4 text-sm text-cream">
-        WhatsApp the desk
-      </a>
-      <div className="mt-10 grid gap-3">
-        {SECTIONS.map((section) => (
-          <details key={section.id} id={section.id} className="border border-line bg-cream px-4 py-3" open={section.id === "delivery"}>
-            <summary className="min-h-11 cursor-pointer font-display text-xl">{section.title}</summary>
-            <div className="grid gap-3 pb-3">
-              {section.body.map((paragraph) => (
-                <p key={paragraph.slice(0, 32)} className="text-sm text-ink-soft leading-relaxed">
-                  {paragraph}
-                </p>
+    <div>
+      <section className="hero-obsidian-stage border-b border-[#e5bf68]/20 px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mx-auto max-w-4xl">
+          <p className="font-mono text-xs tracking-[0.18em] text-[#f2d58e] uppercase">
+            Help &amp; workshop policy
+          </p>
+          <h1 className="mt-2 font-display text-3xl text-[#fff8eb] sm:text-5xl">
+            Dates, proofs, and what happens if we are wrong.
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#fff8eb]/80 sm:text-base">
+            If the answer is not below, WhatsApp is the desk channel we monitor live. {BRAND.hours}.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <a
+              href={waLink("Hello TouchAwards, I have a question about an order.")}
+              className="brass-sheen inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#c79a32] px-5 text-sm font-semibold text-[#230c0f] hover:bg-[#d8ab43]"
+            >
+              <MessageCircle className="size-4" aria-hidden="true" />
+              WhatsApp the desk
+            </a>
+            <nav className="flex flex-wrap gap-1.5" aria-label="Help topics">
+              {SECTIONS.map((s) => (
+                <a
+                  key={s.id}
+                  href={`#${s.id}`}
+                  className="inline-flex min-h-9 items-center rounded-full border border-white/20 bg-white/[0.06] px-3 font-mono text-[11px] text-[#fff8eb] hover:border-[#e5bf68]"
+                >
+                  {s.title}
+                </a>
               ))}
-            </div>
-          </details>
-        ))}
+            </nav>
+          </div>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+        <div className="grid gap-3">
+          {SECTIONS.map((section) => (
+            <details
+              key={section.id}
+              id={section.id}
+              className="group scroll-mt-24 rounded-2xl border border-line bg-cream px-5 py-3 shadow-[var(--shadow-border)]"
+              open={section.id === "delivery"}
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-display text-xl marker:hidden">
+                <span>{section.title}</span>
+                <ChevronDown
+                  className="size-4 shrink-0 text-brass-deep transition-transform group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              <div className="grid gap-3 border-t border-line/60 pt-3 pb-3">
+                {section.body.map((paragraph) => (
+                  <p key={paragraph.slice(0, 32)} className="text-sm leading-relaxed text-ink-soft">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            </details>
+          ))}
+        </div>
+        <p className="mt-8 flex flex-wrap items-center gap-4 text-sm text-ink-soft">
+          <Link to="/legal/$page" params={{ page: "returns" }} className="underline hover:text-ink">
+            Returns draft
+          </Link>
+          <Link to="/legal/$page" params={{ page: "terms" }} className="underline hover:text-ink">
+            Terms draft
+          </Link>
+          <Link to="/contact" className="underline hover:text-ink">
+            Ask for a quote
+          </Link>
+        </p>
       </div>
-      <p className="mt-8 text-sm">
-        <Link to="/legal/$page" params={{ page: "returns" }} className="underline">
-          Returns draft
-        </Link>
-        {" · "}
-        <Link to="/legal/$page" params={{ page: "terms" }} className="underline">
-          Terms draft
-        </Link>
-        {" · "}
-        <Link to="/contact" className="underline">
-          Ask for a quote
-        </Link>
-      </p>
     </div>
   );
 }

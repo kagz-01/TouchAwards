@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 import { BackLink } from "@/components/ui";
 import { ARTICLES } from "@/lib/catalog";
 import { canonicalUrl } from "@/lib/seo";
@@ -36,29 +37,36 @@ function ArticlePage() {
   const more = ARTICLES.filter((item) => item.slug !== article.slug).slice(0, 3);
 
   return (
-    <article className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+    <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <BackLink to="/inspiration" label="Back to guides" className="mb-5" />
-      <p className="text-xs tracking-widest text-brass uppercase">{article.minutes} minute read</p>
-      <h1 className="mt-2 font-display text-4xl leading-tight">{article.title}</h1>
-      <p className="mt-4 text-lg text-ink-soft">{article.dek}</p>
-      <div className="mt-8 grid gap-5">
+      <p className="font-mono text-xs tracking-widest text-brass-deep uppercase">
+        {article.minutes} minute read
+      </p>
+      <h1 className="mt-2 font-display text-3xl leading-tight sm:text-5xl">{article.title}</h1>
+      <p className="mt-4 text-lg leading-relaxed text-ink-soft">{article.dek}</p>
+      <div className="mt-8 grid gap-5 rounded-2xl border border-line bg-cream p-6 shadow-[var(--shadow-border)] sm:p-8">
         {article.body.map((paragraph) => (
-          <p key={paragraph.slice(0, 24)} className="text-ink-soft leading-relaxed">
+          <p key={paragraph.slice(0, 24)} className="text-base leading-relaxed text-ink-soft">
             {paragraph}
           </p>
         ))}
       </div>
       <div className="mt-12 border-t border-line pt-8">
-        <p className="text-sm text-stone">Continue</p>
-        <ul className="mt-3 grid gap-2">
+        <p className="font-mono text-xs tracking-wider text-stone uppercase">Continue reading</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {more.map((item) => (
-            <li key={item.slug}>
-              <Link to="/inspiration/$slug" params={{ slug: item.slug }} className="underline">
-                {item.title}
-              </Link>
-            </li>
+            <Link
+              key={item.slug}
+              to="/inspiration/$slug"
+              params={{ slug: item.slug }}
+              className="spotlight-card flex flex-col rounded-xl border border-line bg-cream p-4 transition-colors hover:border-brass"
+            >
+              <span className="font-mono text-[11px] text-brass-deep">{item.minutes} min</span>
+              <span className="mt-1 font-display text-base text-ink">{item.title}</span>
+              <ArrowRight className="mt-auto pt-3 size-3.5 text-stone" aria-hidden="true" />
+            </Link>
           ))}
-        </ul>
+        </div>
       </div>
     </article>
   );

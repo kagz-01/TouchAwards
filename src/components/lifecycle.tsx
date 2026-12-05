@@ -30,7 +30,7 @@ export function CeremonialLifecycle({
     <nav
       aria-label="Ceremonial order lifecycle"
       className={cn(
-        "grid gap-2.5 rounded-2xl border border-line bg-cream p-3.5 shadow-[var(--shadow-border)] sm:grid-cols-3 sm:gap-3 sm:p-4",
+        "grid gap-2.5 rounded-2xl border border-[#e5bf68]/25 bg-[#1b0d0f] p-3.5 text-[#fff8eb] shadow-[0_14px_32px_rgb(20_8_10/20%)] sm:grid-cols-3 sm:gap-3 sm:p-4",
         className,
       )}
     >
@@ -44,23 +44,23 @@ export function CeremonialLifecycle({
             className={cn(
               "flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors",
               current
-                ? "border-ink bg-paper-deep text-ink"
+                ? "border-[#e5bf68] bg-white/[0.1] text-[#fff8eb]"
                 : done
-                  ? "border-brass/40 bg-paper text-ink"
-                  : "border-line/70 bg-paper/50 text-stone",
+                  ? "border-[#e5bf68]/40 bg-white/[0.04] text-[#fff8eb]/90"
+                  : "border-white/10 bg-white/[0.02] text-[#fff8eb]/55",
             )}
           >
             <span
               className={cn(
-                "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums",
+                "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold tabular-nums",
                 done
-                  ? "bg-brass text-[#26090c]"
+                  ? "bg-[#c79a32] text-[#230c0f]"
                   : current
-                    ? "bg-ink text-cream"
-                    : "border border-line bg-cream text-stone",
+                    ? "bg-[#fff8eb] text-[#230c0f]"
+                    : "border border-white/20 text-[#fff8eb]/60",
               )}
             >
-              {done ? <CheckCircle2 className="size-3.5" aria-hidden="true" /> : item.step}
+              {done ? <CheckCircle2 className="size-3.5" aria-hidden="true" /> : `0${item.step}`}
             </span>
             <span className="min-w-0">
               <span className="block text-xs font-semibold leading-tight sm:text-sm">

@@ -87,17 +87,19 @@ function OrderPage() {
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <BackLink to="/orders" label="Back to orders" className="mb-4" />
       <CeremonialLifecycle activeStep={lifecycleStep} className="mb-6" />
-      <p className="text-xs tracking-widest text-brass uppercase">{order.id}</p>
-      <h1 className="mt-2 font-display text-4xl">
-        {order.status === "change" ? "Waiting on a wording change" : ORDER_STAGES[index]?.label}
-      </h1>
-      <p className="mt-3 text-sm text-ink-soft">
-        {order.contact.name}
-        {order.contact.company ? `, ${order.contact.company}` : ""} · {kes(order.total)}
-        {order.dueNow !== order.total ? ` · deposit ${kes(order.dueNow)}` : ""} ·{" "}
-        {formatDay(new Date(order.createdAt))}
-      </p>
-      <p className="mt-1 text-sm text-stone">{order.payDetail}</p>
+      <div className="hero-obsidian-stage rounded-2xl border border-[#e5bf68]/25 p-5 text-[#fff8eb] shadow-[0_18px_42px_rgb(20_8_10/22%)] sm:p-6">
+        <p className="font-mono text-xs tracking-widest text-[#f2d58e] uppercase">{order.id}</p>
+        <h1 className="mt-2 font-display text-3xl text-[#fff8eb] sm:text-4xl">
+          {order.status === "change" ? "Waiting on a wording change" : ORDER_STAGES[index]?.label}
+        </h1>
+        <p className="mt-3 text-sm text-[#fff8eb]/82">
+          {order.contact.name}
+          {order.contact.company ? `, ${order.contact.company}` : ""} · {kes(order.total)}
+          {order.dueNow !== order.total ? ` · deposit ${kes(order.dueNow)}` : ""} ·{" "}
+          {formatDay(new Date(order.createdAt))}
+        </p>
+        <p className="mt-1 font-mono text-xs text-[#f2d58e]/85">{order.payDetail}</p>
+      </div>
       {order.paymentStatus && order.paymentStatus !== "success" ? (
         <p className="mt-3 border border-brass bg-cream px-4 py-3 text-sm">
           Payment is {order.paymentStatus}. Production will not start until payment is confirmed.

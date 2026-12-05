@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Eyebrow } from "@/components/ui";
+import { ArrowRight, BookOpen } from "lucide-react";
 import { ARTICLES } from "@/lib/catalog";
 import { canonicalUrl } from "@/lib/seo";
 
@@ -20,23 +20,50 @@ export const Route = createFileRoute("/inspiration/")({
 
 function InspirationIndex() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <Eyebrow>Inspiration</Eyebrow>
-      <h1 className="mt-2 font-display text-4xl sm:text-5xl">How awards are actually chosen.</h1>
-      <p className="mt-4 text-ink-soft">
-        Read practical guides to choosing an award, writing clear engraving, comparing materials, planning a school prize-giving, and working back from an event date.
-      </p>
-      <ul className="mt-8 divide-y divide-line border-y border-line">
-        {ARTICLES.map((article) => (
-          <li key={article.slug}>
-            <Link to="/inspiration/$slug" params={{ slug: article.slug }} className="block py-5">
-              <p className="font-display text-2xl">{article.title}</p>
-              <p className="mt-1 text-sm text-ink-soft">{article.dek}</p>
-              <p className="mt-2 text-xs tracking-widest text-brass uppercase">{article.minutes} min</p>
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <div>
+      <section className="hero-obsidian-stage relative overflow-hidden border-b border-[#e5bf68]/20 px-4 py-10 sm:px-6 sm:py-14">
+        <div
+          className="hero-obsidian-grid pointer-events-none absolute inset-0 opacity-45"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 mx-auto max-w-5xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/[0.05] px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
+            <BookOpen className="size-3.5" aria-hidden="true" />
+            <span>Field notes &amp; buyer guides · {ARTICLES.length} essays</span>
+          </div>
+          <h1 className="mt-3 font-display text-3xl text-[#fff8eb] sm:text-5xl">
+            How awards are actually chosen.
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#fff8eb]/80 sm:text-base">
+            Practical guides to choosing silhouettes, writing clean inscriptions, comparing crystal
+            against hardwood, and working backwards from an event date.
+          </p>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+        <ul className="grid gap-4 md:grid-cols-2">
+          {ARTICLES.map((article, idx) => (
+            <li key={article.slug}>
+              <Link
+                to="/inspiration/$slug"
+                params={{ slug: article.slug }}
+                className="image-card spotlight-card flex h-full flex-col rounded-2xl border border-line bg-cream p-6 shadow-[var(--shadow-border)]"
+              >
+                <div className="flex items-center justify-between gap-2 font-mono text-xs text-brass-deep">
+                  <span>0{idx + 1}</span>
+                  <span>{article.minutes} min read</span>
+                </div>
+                <h2 className="mt-3 font-display text-2xl text-ink">{article.title}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-ink-soft">{article.dek}</p>
+                <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-xs font-medium text-ink">
+                  Read guide <ArrowRight className="size-3.5" aria-hidden="true" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
