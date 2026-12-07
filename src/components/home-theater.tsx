@@ -32,9 +32,9 @@ function GalleryTrophyTile({
       params={{ slug: product.slug }}
       tabIndex={duplicate ? -1 : undefined}
       aria-hidden={duplicate ? true : undefined}
-      className="group/tile block rounded-2xl border border-white/12 bg-white/[0.045] p-3 backdrop-blur-sm transition-[border-color,transform,background-color] duration-300 hover:-translate-y-0.5 hover:border-[#e5bf68]/60 hover:bg-white/[0.08]"
+      className="group/tile block rounded-2xl border border-white/12 bg-white/5 p-3 backdrop-blur-sm transition-[border-color,transform,background-color] duration-300 hover:-translate-y-0.5 hover:border-[#e5bf68]/60 hover:bg-white/8"
     >
-      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#fbf7ef] p-2.5 shadow-inner">
+      <div className="relative aspect-4/3 overflow-hidden rounded-xl bg-[#fbf7ef] p-2.5 shadow-inner">
         <img
           src={product.image}
           alt={duplicate ? "" : product.name}
@@ -96,15 +96,18 @@ export function HeroGalleryStage({
       aria-labelledby="home-hero-title"
       className="hero-obsidian-stage relative isolate overflow-hidden border-b border-[#e5bf68]/20"
     >
-      <div className="hero-obsidian-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
+      <div
+        className="hero-obsidian-grid pointer-events-none absolute inset-0 opacity-60"
+        aria-hidden="true"
+      />
       <div
         className="pointer-events-none absolute -top-32 right-[18%] h-80 w-80 rounded-full bg-[#c79a32]/15 blur-3xl"
         aria-hidden="true"
       />
 
-      <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-4 pt-6 pb-8 sm:px-6 sm:pt-10 lg:min-h-[39rem] lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-12">
+      <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-4 pt-6 pb-8 sm:px-6 sm:pt-10 lg:min-h-156 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-12">
         <div className="hero-enter min-w-0 lg:col-span-6">
-          <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/[0.05] px-3 py-1.5 backdrop-blur-sm">
+          <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/5 px-3 py-1.5 backdrop-blur-sm">
             <span className="size-2 shrink-0 rounded-full bg-[#e5bf68]" aria-hidden="true" />
             <span className="truncate font-mono text-[11px] font-medium tracking-[0.16em] text-[#f2d58e] uppercase">
               {homeHero.eyebrow || "Nairobi Awards Atelier"}
@@ -132,7 +135,7 @@ export function HeroGalleryStage({
             </Link>
             <Link
               to="/custom"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/[0.06] px-5 text-sm font-medium text-[#fff8eb] backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#e5bf68] hover:bg-white/[0.11]"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/6 px-5 text-sm font-medium text-[#fff8eb] backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#e5bf68] hover:bg-white/11"
             >
               Open custom studio
             </Link>
@@ -202,7 +205,7 @@ export function HeroGalleryStage({
               type="button"
               onClick={() => setPaused((p) => !p)}
               aria-pressed={paused}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3 font-mono text-[11px] text-[#fff8eb] transition-colors hover:border-[#e5bf68]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/6 px-3 font-mono text-[11px] text-[#fff8eb] transition-colors hover:border-[#e5bf68]"
             >
               {paused ? (
                 <>
@@ -272,7 +275,11 @@ const SPECIMEN_PRESETS = [
     id: "gala",
     label: "Corporate Gala",
     method: "Deep Crystal Sandblast",
-    lines: ["WAIRIMU KARIUKI", "Sales Leadership Award", "Nairobi · 2026"] as [string, string, string],
+    lines: ["WAIRIMU KARIUKI", "Sales Leadership Award", "Nairobi · 2026"] as [
+      string,
+      string,
+      string,
+    ],
     tag: "Boxed & sealed",
   },
   {
@@ -431,7 +438,7 @@ export function BeforeAfterEngraveSlider({ products }: { products: Product[] }) 
         </div>
 
         <div className="lg:col-span-7">
-          <div className="overflow-hidden rounded-3xl border border-line bg-cream p-3 shadow-[var(--shadow-border)] sm:p-4">
+          <div className="overflow-hidden rounded-3xl border border-line bg-cream p-3 shadow-(--shadow-border) sm:p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
               <div className="flex items-center gap-2 font-mono text-[11px] text-stone">
                 <span className="inline-block size-2 rounded-full bg-brass" aria-hidden="true" />
@@ -468,7 +475,7 @@ export function BeforeAfterEngraveSlider({ products }: { products: Product[] }) 
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerUp}
               onKeyDown={onSliderKeyDown}
-              className="relative aspect-[4/3] w-full cursor-ew-resize touch-none overflow-hidden rounded-2xl border border-line/80 bg-paper-deep select-none"
+              className="relative aspect-4/3 w-full cursor-ew-resize touch-none overflow-hidden rounded-2xl border border-line/80 bg-paper-deep select-none"
             >
               {/* Underlying layer: Raw Unengraved Blank */}
               <div className="absolute inset-0 bg-[#efe4cf]/70">
@@ -485,10 +492,10 @@ export function BeforeAfterEngraveSlider({ products }: { products: Product[] }) 
 
               {/* Left clipped reveal: Proof-Approved & Etched Finish */}
               <div
-                className="absolute inset-0 bg-gradient-to-br from-[#230e11] via-[#341519] to-[#1a0a0c]"
+                className="absolute inset-0 bg-linear-to-br from-[#230e11] via-[#341519] to-[#1a0a0c]"
                 style={{ clipPath: `polygon(0 0, ${split}% 0, ${split}% 100%, 0 100%)` }}
               >
-                <div className="mx-auto flex h-full w-full max-w-[28rem] items-center justify-center p-4 sm:p-6">
+                <div className="mx-auto flex h-full w-full max-w-md items-center justify-center p-4 sm:p-6">
                   <AwardPreview
                     product={activeProduct}
                     engraving={{
@@ -614,13 +621,13 @@ export function ProcessScrollAtelier({ products }: { products: Product[] }) {
                 <span className="font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
                   Stage {current.index} / 04
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e5bf68]/40 bg-white/[0.06] px-2.5 py-0.5 font-mono text-[10px] text-[#f2d58e]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e5bf68]/40 bg-white/6 px-2.5 py-0.5 font-mono text-[10px] text-[#f2d58e]">
                   <Sparkles className="size-3" aria-hidden="true" />
                   {current.badge}
                 </span>
               </div>
 
-              <div className="relative mt-4 aspect-[4/3] overflow-hidden rounded-2xl border border-white/12 bg-[#fbf7ef] p-4">
+              <div className="relative mt-4 aspect-4/3 overflow-hidden rounded-2xl border border-white/12 bg-[#fbf7ef] p-4">
                 <AwardPreview
                   product={benchProduct}
                   engraving={{
@@ -694,7 +701,7 @@ export function ProcessScrollAtelier({ products }: { products: Product[] }) {
                   className={cn(
                     "w-full rounded-2xl border p-5 text-left transition-[border-color,background-color,box-shadow,transform] duration-200 sm:p-6",
                     isActive
-                      ? "border-brass bg-cream shadow-[var(--shadow-border-hover)]"
+                      ? "border-brass bg-cream shadow-(--shadow-border-hover)"
                       : "border-line/70 bg-paper/70 hover:border-brass/60",
                   )}
                 >
@@ -778,7 +785,7 @@ export function CeremonyDeadlineBand() {
     <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
       <div
         ref={cardRef}
-        className="spotlight-card rounded-3xl border border-line bg-cream p-6 shadow-[var(--shadow-border)] sm:p-8 lg:p-10"
+        className="spotlight-card rounded-3xl border border-line bg-cream p-6 shadow-(--shadow-border) sm:p-8 lg:p-10"
       >
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">

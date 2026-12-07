@@ -150,7 +150,8 @@ export async function createCustomerReview(raw: unknown) {
 export async function listApprovedCustomerReviews(raw: unknown = {}) {
   const input = customerReviewListSchema.parse(raw);
   const { products } = await getPublicCatalogData();
-  if (input.productSlug && !products.some((product) => product.slug === input.productSlug)) return [];
+  if (input.productSlug && !products.some((product) => product.slug === input.productSlug))
+    return [];
   const sql = await getSql();
   const rows = await sql.query<PublicReviewRow>(
     `SELECT id, product_slug, display_name, rating, title, body,

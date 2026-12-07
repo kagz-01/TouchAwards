@@ -48,8 +48,10 @@ export const analyticsRangeSchema = z
       return;
     }
 
-    const days = (Date.parse(`${endDate}T00:00:00.000Z`) -
-      Date.parse(`${startDate}T00:00:00.000Z`)) / DAY_IN_MS + 1;
+    const days =
+      (Date.parse(`${endDate}T00:00:00.000Z`) - Date.parse(`${startDate}T00:00:00.000Z`)) /
+        DAY_IN_MS +
+      1;
     if (days > MAX_ANALYTICS_RANGE_DAYS) {
       context.addIssue({
         code: "custom",

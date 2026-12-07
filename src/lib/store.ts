@@ -11,6 +11,25 @@ export type Engraving = {
   logo?: string;
   logoScale?: number;
   brandingMethod?: BrandingMethodId;
+  customPreviewUrl?: string;
+  customSummary?: string;
+  customizationPayload?: {
+    product_name: string;
+    customization_type: string;
+    text_elements: {
+      text: string;
+      font: string;
+      size: number;
+      color: string;
+      x: number;
+      y: number;
+      bold: boolean;
+      italic: boolean;
+    }[];
+    has_logo: boolean;
+    bulk_names: string[];
+    preview_url?: string | null;
+  };
 };
 
 export type CartLine = {
@@ -182,6 +201,80 @@ export const useShop = create<ShopState>()(
 
 export function blankEngraving(): Engraving {
   return { lines: ["", "", ""], font: "classic", logoScale: 1 };
+}
+
+export type StudioSavedDetailLike = {
+  imageUrl: string | null;
+  text: string;
+  lines: [string, string, string];
+  brandingMethodId: BrandingMethodId;
+  fulfillmentPayload: {
+    product_name: string;
+    customization_type: string;
+    text_elements: {
+      text: string;
+      font: string;
+      size: number;
+      color: string;
+      x: number;
+      y: number;
+      bold: boolean;
+      italic: boolean;
+    }[];
+    has_logo: boolean;
+    bulk_names: string[];
+    preview_url?: string | null;
+  };
+};
+
+export function applyStudioDetailToEngraving(
+  current: Engraving,
+  detail: StudioSavedDetailLike,
+): Engraving {
+  return {
+    ...current,
+    lines: detail.lines,
+    brandingMethod: detail.brandingMethodId,
+    customPreviewUrl: detail.imageUrl ?? undefined,
+    customSummary: detail.text,
+    customizationPayload: {
+      product_name: detail.fulfillmentPayload.product_name,
+      customization_type: detail.fulfillmentPayload.customization_type,
+      text_elements: detail.fulfillmentPayload.text_elements,
+      has_logo: detail.fulfillmentPayload.has_logo,
+      bulk_names: detail.fulfillmentPayload.bulk_names,
+      preview_url: detail.fulfillmentPayload.preview_url,
+    },
+  };
+}
+
+export function sanitizeLinesForServer(lines: CartLine[]): CartLine[] {
+  return lines.map((line) => {
+    const previewUrl =
+      line.engraving.customPreviewUrl &&
+      /^https?:\/\//.test(line.engraving.customPreviewUrl) &&
+      line.engraving.customPreviewUrl.length <= 500
+        ? line.engraving.customPreviewUrl
+        : undefined;
+    const payload = line.engraving.customizationPayload
+      ? {
+          ...line.engraving.customizationPayload,
+          preview_url: previewUrl ?? null,
+        }
+      : undefined;
+    return {
+      ...line,
+      engraving: {
+        lines: line.engraving.lines,
+        font: line.engraving.font,
+        logoScale: line.engraving.logoScale,
+        brandingMethod: line.engraving.brandingMethod,
+        ...(previewUrl ? { customPreviewUrl: previewUrl } : {}),
+        ...(line.engraving.customSummary ? { customSummary: line.engraving.customSummary } : {}),
+        ...(payload ? { customizationPayload: payload } : {}),
+      },
+    };
+  });
 }
 
 export function useShopReady() {

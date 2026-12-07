@@ -183,7 +183,8 @@ function AdminHomePage() {
                 <span className="relative inline-flex size-2.5 rounded-full bg-brass" />
               </span>
               <p className="text-xs font-semibold sm:text-sm">
-                {activeAttentionTotal} active workflow{activeAttentionTotal === 1 ? "" : "s"} across desk queues
+                {activeAttentionTotal} active workflow{activeAttentionTotal === 1 ? "" : "s"} across
+                desk queues
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-cream/80">
@@ -217,7 +218,9 @@ function AdminHomePage() {
             />
             <AdminKpiCard
               label="Workshop, transit & quotes"
-              value={overview.production_and_qc + overview.out_for_delivery + overview.quote_follow_up}
+              value={
+                overview.production_and_qc + overview.out_for_delivery + overview.quote_follow_up
+              }
               hint={`${overview.out_for_delivery} out · ${overview.quote_follow_up} quotes`}
               icon={<Truck className="size-4" />}
             />
@@ -231,7 +234,8 @@ function AdminHomePage() {
                   Needs approval &amp; action
                 </h2>
                 <p className="mt-1 text-sm text-ink-soft">
-                  Payment confirmation stays strictly separate from proof approval and workshop production.
+                  Payment confirmation stays strictly separate from proof approval and workshop
+                  production.
                 </p>
               </div>
               <Link
@@ -250,7 +254,7 @@ function AdminHomePage() {
                     to={queue.to}
                     search={queue.search}
                     className={cn(
-                      "group flex min-h-24 items-center justify-between gap-4 rounded-2xl border border-line border-l-4 bg-cream p-4 shadow-[var(--shadow-border)] transition-colors hover:border-brass sm:p-5",
+                      "group flex min-h-24 items-center justify-between gap-4 rounded-2xl border border-line border-l-4 bg-cream p-4 shadow-(--shadow-border) transition-colors hover:border-brass sm:p-5",
                       queue.accent,
                     )}
                   >
@@ -289,7 +293,8 @@ function AdminHomePage() {
                   Recent award orders &amp; event deadlines
                 </h2>
                 <p className="mt-1 text-sm text-ink-soft">
-                  Check event dates, recipient lists, and proof status before starting workshop engraving.
+                  Check event dates, recipient lists, and proof status before starting workshop
+                  engraving.
                 </p>
               </div>
               <Link
@@ -307,21 +312,29 @@ function AdminHomePage() {
               <ul className="grid gap-2.5">
                 {recentOrders.map((order) => {
                   const pieceCount = order.lines.reduce((sum, line) => sum + line.qty, 0);
-                  const recipientCount = order.lines.reduce((sum, line) => sum + line.names.length, 0);
+                  const recipientCount = order.lines.reduce(
+                    (sum, line) => sum + line.names.length,
+                    0,
+                  );
                   return (
                     <li
                       key={order.id}
-                      className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:flex-row sm:items-center"
+                      className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:flex-row sm:items-center"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-display text-lg text-ink">{order.contact.name}</span>
+                          <span className="font-display text-lg text-ink">
+                            {order.contact.name}
+                          </span>
                           <span className="rounded-full border border-brass/50 bg-paper px-2.5 py-0.5 text-[11px] font-medium text-brass-deep">
                             {order.fulfillment_status.replaceAll("_", " ")}
                           </span>
                           {order.contact.eventDate ? (
                             <span className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-medium text-ink">
-                              <CalendarClock className="size-3 text-brass-deep" aria-hidden="true" />
+                              <CalendarClock
+                                className="size-3 text-brass-deep"
+                                aria-hidden="true"
+                              />
                               Event {order.contact.eventDate}
                             </span>
                           ) : null}
@@ -331,8 +344,7 @@ function AdminHomePage() {
                           {order.lines
                             .map((line) => getProduct(line.slug, products)?.name ?? line.slug)
                             .join(", ")}
-                          )
-                          {recipientCount > 0 ? ` · ${recipientCount} named recipients` : ""}
+                          ){recipientCount > 0 ? ` · ${recipientCount} named recipients` : ""}
                         </p>
                         {order.proof_note ? (
                           <p className="mt-1 text-xs font-medium text-brass-deep">
@@ -341,7 +353,9 @@ function AdminHomePage() {
                         ) : null}
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
-                        <span className="font-semibold tabular-nums text-sm">{kes(order.total_kes)}</span>
+                        <span className="font-semibold tabular-nums text-sm">
+                          {kes(order.total_kes)}
+                        </span>
                         <Link
                           to="/admin/payments"
                           search={{ q: order.id }}
@@ -392,7 +406,7 @@ function AdminHomePage() {
                   <Link
                     key={card.to}
                     to={card.to}
-                    className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] transition-colors hover:border-brass"
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) transition-colors hover:border-brass"
                   >
                     <span className="grid size-9 place-items-center rounded-xl border border-line bg-paper text-brass-deep">
                       <Icon className="size-4" aria-hidden="true" />

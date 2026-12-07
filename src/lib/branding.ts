@@ -1,11 +1,6 @@
 import type { MaterialId, Product } from "@/lib/catalog";
 
-export type BrandingMethodId =
-  | "laser-etch"
-  | "sandblast"
-  | "co2-laser"
-  | "laser-mark"
-  | "uv-print";
+export type BrandingMethodId = "laser-etch" | "sandblast" | "co2-laser" | "laser-mark" | "uv-print";
 
 type LogoTreatment = "frosted" | "burned" | "marked" | "color";
 
@@ -50,7 +45,8 @@ const METHODS: Record<BrandingMethodId, BrandingMethod> = {
   "uv-print": {
     id: "uv-print",
     label: "UV colour print",
-    detail: "Keeps the logo colours on a compatible, flat face. Clear stock may need white ink beneath it.",
+    detail:
+      "Keeps the logo colours on a compatible, flat face. Clear stock may need white ink beneath it.",
     treatment: "color",
   },
 };
@@ -102,10 +98,7 @@ const SURFACES: Record<MaterialId, BrandingProfile> = {
   },
 };
 
-const PRODUCT_SURFACES: Record<
-  string,
-  { surface: SurfaceId; label: string; note: string }
-> = {
+const PRODUCT_SURFACES: Record<string, { surface: SurfaceId; label: string; note: string }> = {
   "m568-orbital-crystal-award": {
     surface: "crystal",
     label: "Clear crystal ring",
@@ -169,8 +162,6 @@ export function getBrandingMethod(
   return methods.find((method) => method.id === selectedId) ?? methods[0];
 }
 
-export function getDefaultBrandingMethod(
-  product: Product,
-): BrandingMethodId | undefined {
+export function getDefaultBrandingMethod(product: Product): BrandingMethodId | undefined {
   return getBrandingProfile(product).methods[0]?.id;
 }

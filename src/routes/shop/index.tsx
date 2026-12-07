@@ -70,7 +70,8 @@ function ShopPage() {
   const [draft, setDraft] = useState<ShopQuery>(search);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const savedEvent = mounted && draftShop.eventDate ? new Date(`${draftShop.eventDate}T12:00:00`) : null;
+  const savedEvent =
+    mounted && draftShop.eventDate ? new Date(`${draftShop.eventDate}T12:00:00`) : null;
   const onTimeInList = savedEvent
     ? list.filter((product) => readyDate(product.lead, draftShop.place) <= savedEvent).length
     : 0;
@@ -189,7 +190,7 @@ function ShopPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/18 bg-white/[0.06] p-3.5 text-[#fff8eb] backdrop-blur-md sm:min-w-[19rem]">
+            <div className="rounded-2xl border border-white/18 bg-white/6 p-3.5 text-[#fff8eb] backdrop-blur-md sm:min-w-76">
               <label className="flex flex-col gap-1.5 text-[11px] font-mono tracking-[0.14em] text-[#f2d58e] uppercase">
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarCheck2 className="size-3.5" aria-hidden="true" />
@@ -200,7 +201,7 @@ function ShopPage() {
                     type="date"
                     value={mounted ? draftShop.eventDate : ""}
                     onChange={(event) => setShopDraft({ eventDate: event.target.value })}
-                    className="min-h-10 flex-1 rounded-lg border border-white/25 bg-[#16090b] px-2.5 text-sm font-sans font-normal normal-case text-[#fff8eb] [color-scheme:dark]"
+                    className="min-h-10 flex-1 rounded-lg border border-white/25 bg-[#16090b] px-2.5 text-sm font-sans font-normal normal-case text-[#fff8eb] scheme-dark"
                   />
                   {savedEvent ? (
                     <button
@@ -265,225 +266,225 @@ function ShopPage() {
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="relative">
-        <div className="flex items-center gap-2">
-          <div
-            role="group"
-            aria-label="Quick filters"
-            className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1"
-          >
-            <FilterChip
-              label={occasion ? occasion.short : "Occasion"}
-              active={Boolean(search.occasion)}
-              onClick={() => openFilters("occasion")}
-            />
-            <FilterChip
-              label={
-                search.type
-                  ? (TYPES.find((item) => item.id === search.type)?.label ?? "Type")
-                  : "Award type"
-              }
-              active={Boolean(search.type)}
-              onClick={() => openFilters("type")}
-            />
-            <FilterChip
-              label={
-                search.material
-                  ? (MATERIALS.find((item) => item.id === search.material)?.label ?? "Material")
-                  : "Material"
-              }
-              active={Boolean(search.material)}
-              onClick={() => openFilters("material")}
-            />
-            <FilterChip
-              label={search.budget ? "Budget set" : "Budget"}
-              active={Boolean(search.budget)}
-              onClick={() => openFilters("budget")}
-            />
-            <FilterChip
-              label="Stocked blanks"
-              active={search.ready === "1"}
-              onClick={() => patch({ ready: search.ready === "1" ? "" : "1" })}
-            />
-            <FilterChip
-              label="Bulk saving"
-              active={search.bulk === "1"}
-              onClick={() => patch({ bulk: search.bulk === "1" ? "" : "1" })}
-            />
+          <div className="flex items-center gap-2">
+            <div
+              role="group"
+              aria-label="Quick filters"
+              className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1"
+            >
+              <FilterChip
+                label={occasion ? occasion.short : "Occasion"}
+                active={Boolean(search.occasion)}
+                onClick={() => openFilters("occasion")}
+              />
+              <FilterChip
+                label={
+                  search.type
+                    ? (TYPES.find((item) => item.id === search.type)?.label ?? "Type")
+                    : "Award type"
+                }
+                active={Boolean(search.type)}
+                onClick={() => openFilters("type")}
+              />
+              <FilterChip
+                label={
+                  search.material
+                    ? (MATERIALS.find((item) => item.id === search.material)?.label ?? "Material")
+                    : "Material"
+                }
+                active={Boolean(search.material)}
+                onClick={() => openFilters("material")}
+              />
+              <FilterChip
+                label={search.budget ? "Budget set" : "Budget"}
+                active={Boolean(search.budget)}
+                onClick={() => openFilters("budget")}
+              />
+              <FilterChip
+                label="Stocked blanks"
+                active={search.ready === "1"}
+                onClick={() => patch({ ready: search.ready === "1" ? "" : "1" })}
+              />
+              <FilterChip
+                label="Bulk saving"
+                active={search.bulk === "1"}
+                onClick={() => patch({ bulk: search.bulk === "1" ? "" : "1" })}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => openFilters("all")}
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-cream px-3.5 text-sm font-medium transition-colors hover:border-brass sm:px-4"
+            >
+              <SlidersHorizontal className="size-4" />
+              Filters
+              {active.length > 0 ? (
+                <span className="grid size-5 place-items-center rounded-full bg-brass text-xs font-semibold text-[#26090c]">
+                  {active.length}
+                </span>
+              ) : null}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => openFilters("all")}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-cream px-3.5 text-sm font-medium transition-colors hover:border-brass sm:px-4"
-          >
-            <SlidersHorizontal className="size-4" />
-            Filters
-            {active.length > 0 ? (
-              <span className="grid size-5 place-items-center rounded-full bg-brass text-xs font-semibold text-[#26090c]">
-                {active.length}
-              </span>
-            ) : null}
-          </button>
-        </div>
 
-        {quickFilterOpen ? (
-          <div className="absolute top-full left-0 z-30 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-80">
-            <div className="crystal-glass overflow-hidden rounded-2xl border shadow-[var(--shadow-border-hover)]">
-              <div className="flex items-center justify-between border-b border-line px-4 py-3">
-                <p className="font-display text-lg">
+          {quickFilterOpen ? (
+            <div className="absolute top-full left-0 z-30 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-80">
+              <div className="crystal-glass overflow-hidden rounded-2xl border shadow-(--shadow-border-hover)">
+                <div className="flex items-center justify-between border-b border-line px-4 py-3">
+                  <p className="font-display text-lg">
+                    {filterMode === "occasion"
+                      ? "Choose occasion"
+                      : filterMode === "type"
+                        ? "Choose award type"
+                        : filterMode === "material"
+                          ? "Choose material"
+                          : "Choose budget"}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setQuickFilterOpen(false)}
+                    className="grid size-10 place-items-center"
+                    aria-label="Close filter options"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+                <div className="max-h-80 overflow-y-auto p-2">
                   {filterMode === "occasion"
-                    ? "Choose occasion"
-                    : filterMode === "type"
-                      ? "Choose award type"
-                      : filterMode === "material"
-                        ? "Choose material"
-                        : "Choose budget"}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setQuickFilterOpen(false)}
-                  className="grid size-10 place-items-center"
-                  aria-label="Close filter options"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-              <div className="max-h-80 overflow-y-auto p-2">
-                {filterMode === "occasion"
-                  ? [
-                      { id: "", label: "Any occasion" },
-                      ...occasions.map((item) => ({ id: item.id, label: item.title })),
-                    ].map((item) => (
-                      <QuickOption
-                        key={item.id || "any"}
-                        label={item.label}
-                        selected={(search.occasion ?? "") === item.id}
-                        onClick={() => {
-                          patch({ occasion: item.id, sub: "" });
-                          setQuickFilterOpen(false);
-                        }}
-                      />
-                    ))
-                  : filterMode === "type"
-                    ? [{ id: "", label: "Any award type" }, ...TYPES].map((item) => (
+                    ? [
+                        { id: "", label: "Any occasion" },
+                        ...occasions.map((item) => ({ id: item.id, label: item.title })),
+                      ].map((item) => (
                         <QuickOption
                           key={item.id || "any"}
                           label={item.label}
-                          selected={(search.type ?? "") === item.id}
+                          selected={(search.occasion ?? "") === item.id}
                           onClick={() => {
-                            patch({ type: item.id });
+                            patch({ occasion: item.id, sub: "" });
                             setQuickFilterOpen(false);
                           }}
                         />
                       ))
-                    : filterMode === "material"
-                      ? [{ id: "", label: "Any material" }, ...MATERIALS].map((item) => (
+                    : filterMode === "type"
+                      ? [{ id: "", label: "Any award type" }, ...TYPES].map((item) => (
                           <QuickOption
                             key={item.id || "any"}
                             label={item.label}
-                            selected={(search.material ?? "") === item.id}
+                            selected={(search.type ?? "") === item.id}
                             onClick={() => {
-                              patch({ material: item.id });
+                              patch({ type: item.id });
                               setQuickFilterOpen(false);
                             }}
                           />
                         ))
-                      : [{ id: "", label: "Any budget" }, ...BUDGETS].map((item) => (
-                          <QuickOption
-                            key={item.id || "any"}
-                            label={item.label}
-                            selected={(search.budget ?? "") === item.id}
-                            onClick={() => {
-                              patch({ budget: item.id });
-                              setQuickFilterOpen(false);
-                            }}
-                          />
-                        ))}
+                      : filterMode === "material"
+                        ? [{ id: "", label: "Any material" }, ...MATERIALS].map((item) => (
+                            <QuickOption
+                              key={item.id || "any"}
+                              label={item.label}
+                              selected={(search.material ?? "") === item.id}
+                              onClick={() => {
+                                patch({ material: item.id });
+                                setQuickFilterOpen(false);
+                              }}
+                            />
+                          ))
+                        : [{ id: "", label: "Any budget" }, ...BUDGETS].map((item) => (
+                            <QuickOption
+                              key={item.id || "any"}
+                              label={item.label}
+                              selected={(search.budget ?? "") === item.id}
+                              onClick={() => {
+                                patch({ budget: item.id });
+                                setQuickFilterOpen(false);
+                              }}
+                            />
+                          ))}
+                </div>
               </div>
             </div>
+          ) : null}
+        </div>
+
+        {active.length > 0 ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {active.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => removeFilter(item.key)}
+                className="inline-flex min-h-10 items-center gap-2 rounded-full border border-brass/50 bg-cream px-3 text-sm"
+                aria-label={`Remove ${item.label} filter`}
+              >
+                {item.label}
+                <X className="size-3.5" />
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={clear}
+              className="min-h-10 px-2 text-sm text-ink-soft underline underline-offset-4"
+            >
+              Clear all
+            </button>
           </div>
         ) : null}
-      </div>
 
-      {active.length > 0 ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {active.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => removeFilter(item.key)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-brass/50 bg-cream px-3 text-sm"
-              aria-label={`Remove ${item.label} filter`}
-            >
-              {item.label}
-              <X className="size-3.5" />
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={clear}
-            className="min-h-10 px-2 text-sm text-ink-soft underline underline-offset-4"
-          >
-            Clear all
-          </button>
-        </div>
-      ) : null}
-
-      <div className="mt-8">
-        <div className="mb-5 flex items-center justify-between gap-4">
-          <p className="text-sm text-ink-soft">
-            <span className="font-mono font-medium text-ink">{list.length}</span>{" "}
-            {list.length === 1 ? "piece" : "pieces"}
-          </p>
-          <label className="text-sm text-stone">
-            <span className="mr-2 hidden sm:inline">Sort</span>
-            <select
-              value={search.sort ?? "best"}
-              onChange={(event) => patch({ sort: event.target.value })}
-              className="min-h-11 rounded-xl border border-line bg-cream px-3 text-ink"
-            >
-              <option value="best">Recommended</option>
-              <option value="price-asc">Price, low</option>
-              <option value="price-desc">Price, high</option>
-              <option value="fast">Fastest</option>
-            </select>
-          </label>
-        </div>
-        {list.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-cream p-8 shadow-[var(--shadow-border)]">
-            <h2 className="font-display text-2xl">No awards match those filters yet.</h2>
-            <p className="mt-2 max-w-xl text-sm text-ink-soft">
-              Try removing a filter or widening your budget. Ordering for a group? Share your
-              quantity and event date and we can prepare bespoke options.
+        <div className="mt-8">
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <p className="text-sm text-ink-soft">
+              <span className="font-mono font-medium text-ink">{list.length}</span>{" "}
+              {list.length === 1 ? "piece" : "pieces"}
             </p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={clear}
-                className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-sm font-medium text-cream"
+            <label className="text-sm text-stone">
+              <span className="mr-2 hidden sm:inline">Sort</span>
+              <select
+                value={search.sort ?? "best"}
+                onChange={(event) => patch({ sort: event.target.value })}
+                className="min-h-11 rounded-xl border border-line bg-cream px-3 text-ink"
               >
-                Reset all filters
-              </button>
-              <Link
-                to="/contact"
-                className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 text-sm font-medium text-ink hover:border-brass"
-              >
-                Request a quote
-              </Link>
+                <option value="best">Recommended</option>
+                <option value="price-asc">Price, low</option>
+                <option value="price-desc">Price, high</option>
+                <option value="fast">Fastest</option>
+              </select>
+            </label>
+          </div>
+          {list.length === 0 ? (
+            <div className="rounded-2xl border border-line bg-cream p-8 shadow-(--shadow-border)">
+              <h2 className="font-display text-2xl">No awards match those filters yet.</h2>
+              <p className="mt-2 max-w-xl text-sm text-ink-soft">
+                Try removing a filter or widening your budget. Ordering for a group? Share your
+                quantity and event date and we can prepare bespoke options.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={clear}
+                  className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-sm font-medium text-cream"
+                >
+                  Reset all filters
+                </button>
+                <Link
+                  to="/contact"
+                  className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 text-sm font-medium text-ink hover:border-brass"
+                >
+                  Request a quote
+                </Link>
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 xl:grid-cols-4">
-            {list.map((product) => (
-              <ProductCard key={product.slug} product={product} />
-            ))}
-          </div>
-        )}
-      </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 xl:grid-cols-4">
+              {list.map((product) => (
+                <ProductCard key={product.slug} product={product} />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {filterOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-end bg-black/55 backdrop-blur-[2px] sm:items-stretch"
+          className="fixed inset-0 z-50 flex items-end justify-end bg-black/55 backdrop-blur-xs sm:items-stretch"
           role="dialog"
           aria-modal="true"
           aria-label="Filter awards"
@@ -658,7 +659,7 @@ function ShopPage() {
                               [key]: event.target.checked ? "1" : "",
                             }))
                           }
-                          className="size-5 accent-[var(--color-brass)]"
+                          className="size-5 accent-(--color-brass)"
                         />
                         {label}
                       </label>

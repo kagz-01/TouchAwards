@@ -1,16 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-  AdminErrorBanner,
-  AdminPageHeader,
-  AdminSegmentedFilter,
-} from "@/components/admin-ui";
+import { AdminErrorBanner, AdminPageHeader, AdminSegmentedFilter } from "@/components/admin-ui";
 import { Button } from "@/components/ui";
-import {
-  listAdminCustomerReviews,
-  moderateAdminCustomerReview,
-} from "@/lib/reviews/functions";
+import { listAdminCustomerReviews, moderateAdminCustomerReview } from "@/lib/reviews/functions";
 import type { CustomerReviewStatus } from "@/lib/reviews/input";
 
 type ReviewFilter = "all" | CustomerReviewStatus;
@@ -102,7 +95,7 @@ function AdminReviewsPage() {
             {reviews.map((review) => (
               <li
                 key={review.id}
-                className="rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)] sm:p-6"
+                className="rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border) sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0">

@@ -81,7 +81,10 @@
     line-height: 1.5;
     text-wrap: pretty;
   }
-  h1, h2, h3, h4 {
+  h1,
+  h2,
+  h3,
+  h4 {
     font-family: var(--font-display);
     text-wrap: balance;
     font-weight: 560;
@@ -364,11 +367,16 @@ option {
 
 .border-line,
 .border {
-  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -563,12 +571,7 @@ footer,
   position: absolute;
   inset: -40% auto -40% -70%;
   width: 48%;
-  background: linear-gradient(
-    112deg,
-    transparent 20%,
-    rgb(255 248 235 / 26%) 50%,
-    transparent 80%
-  );
+  background: linear-gradient(112deg, transparent 20%, rgb(255 248 235 / 26%) 50%, transparent 80%);
   transform: translate3d(-120%, 0, 0) skewX(-18deg);
   transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
   content: "";
@@ -611,11 +614,21 @@ footer,
 .ceremonial-rule-line {
   height: 1px;
   flex: 1 1 0%;
-  background: linear-gradient(90deg, transparent, var(--color-line), color-mix(in srgb, var(--color-brass) 45%, var(--color-line)));
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-line),
+    color-mix(in srgb, var(--color-brass) 45%, var(--color-line))
+  );
 }
 
 .ceremonial-rule-line--reverse {
-  background: linear-gradient(270deg, transparent, var(--color-line), color-mix(in srgb, var(--color-brass) 45%, var(--color-line)));
+  background: linear-gradient(
+    270deg,
+    transparent,
+    var(--color-line),
+    color-mix(in srgb, var(--color-brass) 45%, var(--color-line))
+  );
 }
 
 .ceremonial-marquee {
@@ -691,14 +704,30 @@ footer,
     transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(1) { transition-delay: 0ms; }
-[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(2) { transition-delay: 55ms; }
-[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(3) { transition-delay: 110ms; }
-[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(4) { transition-delay: 165ms; }
-[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(5) { transition-delay: 220ms; }
-[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(6) { transition-delay: 275ms; }
-[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(7) { transition-delay: 330ms; }
-[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(8) { transition-delay: 385ms; }
+[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(1) {
+  transition-delay: 0ms;
+}
+[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(2) {
+  transition-delay: 55ms;
+}
+[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(3) {
+  transition-delay: 110ms;
+}
+[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(4) {
+  transition-delay: 165ms;
+}
+[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(5) {
+  transition-delay: 220ms;
+}
+[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(6) {
+  transition-delay: 275ms;
+}
+[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(7) {
+  transition-delay: 330ms;
+}
+[data-reveal-stagger][data-reveal-ready="true"][data-revealed="true"] > *:nth-child(8) {
+  transition-delay: 385ms;
+}
 
 @media (max-width: 639px) {
   h1:not(#home-hero-title) {
@@ -723,7 +752,13 @@ footer,
 }
 
 .gallery-marquee-col {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 10%,
+    #000 90%,
+    transparent 100%
+  );
   mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
 }
 

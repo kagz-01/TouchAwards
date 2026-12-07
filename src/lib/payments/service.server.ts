@@ -8,15 +8,8 @@ import { effectiveQty, priceCart, priceCheckoutTotals } from "@/lib/pricing";
 import { readyDate } from "@/lib/utils";
 import type { CartLine, Order, OrderContact, OrderStatus } from "@/lib/store";
 import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
-import {
-  authorizeAdminActor,
-  type AdminActor,
-} from "@/lib/auth/admin-desk.server";
-import {
-  buildPaystackMetadata,
-  toMinorUnits,
-  verifyPaystackSignature,
-} from "./core";
+import { authorizeAdminActor, type AdminActor } from "@/lib/auth/admin-desk.server";
+import { buildPaystackMetadata, toMinorUnits, verifyPaystackSignature } from "./core";
 import {
   adminOrderLookupSchema,
   adminOrderListSchema,
@@ -162,7 +155,10 @@ function requireSameSiteRequest() {
   }
 }
 
-function safeLines(input: CheckoutInput, products: Awaited<ReturnType<typeof getPublicCatalogData>>["products"]): CartLine[] {
+function safeLines(
+  input: CheckoutInput,
+  products: Awaited<ReturnType<typeof getPublicCatalogData>>["products"],
+): CartLine[] {
   return input.lines.map((line) => {
     const product = getProduct(line.slug, products);
     if (!product) throw new PaymentError(`Award "${line.slug}" is no longer available.`);
@@ -184,6 +180,13 @@ function safeLines(input: CheckoutInput, products: Awaited<ReturnType<typeof get
         font: line.engraving.font,
         logoScale: line.engraving.logoScale ?? 1,
         brandingMethod: line.engraving.brandingMethod,
+        ...(line.engraving.customPreviewUrl
+          ? { customPreviewUrl: line.engraving.customPreviewUrl }
+          : {}),
+        ...(line.engraving.customSummary ? { customSummary: line.engraving.customSummary } : {}),
+        ...(line.engraving.customizationPayload
+          ? { customizationPayload: line.engraving.customizationPayload }
+          : {}),
       },
     };
   });
@@ -795,6 +798,23 @@ export async function recordCustomerProofDecision(raw: unknown) {
         font: requested.engraving.font,
         logoScale: requested.engraving.logoScale ?? original.engraving.logoScale ?? 1,
         brandingMethod: requested.engraving.brandingMethod ?? original.engraving.brandingMethod,
+        ...((requested.engraving.customPreviewUrl ?? original.engraving.customPreviewUrl)
+          ? {
+              customPreviewUrl:
+                requested.engraving.customPreviewUrl ?? original.engraving.customPreviewUrl,
+            }
+          : {}),
+        ...((requested.engraving.customSummary ?? original.engraving.customSummary)
+          ? {
+              customSummary: requested.engraving.customSummary ?? original.engraving.customSummary,
+            }
+          : {}),
+        ...((requested.engraving.customizationPayload ?? original.engraving.customizationPayload)
+          ? {
+              customizationPayload:
+                requested.engraving.customizationPayload ?? original.engraving.customizationPayload,
+            }
+          : {}),
       },
     };
   });

@@ -1,8 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, CalendarCheck2, Check, Scale, ShieldCheck } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarCheck2,
+  Check,
+  PenTool,
+  Scale,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { EngraveFields } from "@/components/engrave";
+import LiveCustomizer, { type CustomizationSavedDetail } from "@/components/LiveCustomizer";
 import { AwardPreview } from "@/components/preview";
 import { ProductCard } from "@/components/product-card";
 import { BackLink, Button } from "@/components/ui";
@@ -20,14 +28,18 @@ import {
 } from "@/lib/catalog";
 import { getPublicCatalog } from "@/lib/catalog/functions";
 import { useCatalog } from "@/lib/catalog/context";
-import { blankEngraving, useShop, useShopReady } from "@/lib/store";
+import { applyStudioDetailToEngraving, blankEngraving, useShop, useShopReady } from "@/lib/store";
 import { canonicalUrl, serializeJsonLd } from "@/lib/seo";
 import { cn, formatDay, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/shop/$slug")({
   loader: async ({ params }) => {
     const catalog = await getPublicCatalog();
-    return catalog.products.find((product) => product.slug === params.slug || product.legacySlug === params.slug) ?? null;
+    return (
+      catalog.products.find(
+        (product) => product.slug === params.slug || product.legacySlug === params.slug,
+      ) ?? null
+    );
   },
   head: ({ loaderData }) => ({
     meta: loaderData
@@ -35,7 +47,7 @@ export const Route = createFileRoute("/shop/$slug")({
           { title: `${loaderData.name} | TouchAwards` },
           {
             name: "description",
-            content: `Shop the ${loaderData.name} in Nairobi. Compare quantity pricing, explore engraving options and check delivery timing for your event.`,
+            content: `Shop the ${loaderData.name} in Nairobi. Compare quantity pricing, launch our Live Customization Studio and check delivery timing for your event.`,
           },
         ]
       : [
@@ -68,6 +80,7 @@ function ProductPage() {
   const [namesText, setNamesText] = useState("");
   const [nameIndex, setNameIndex] = useState(0);
   const [stageLighting, setStageLighting] = useState<"parchment" | "obsidian">("obsidian");
+  const [studioOpen, setStudioOpen] = useState(false);
 
   useEffect(() => {
     setPlace(draft.place);
@@ -82,10 +95,29 @@ function ProductPage() {
     setAddons([]);
     setEngraving(blankEngraving());
     setNamesText("");
+    setStudioOpen(false);
     if (window.location.hash === "#engrave") {
       document.getElementById("engrave")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [product?.slug]);
+
+  useEffect(() => {
+    const onCustomizationSaved = (event: Event) => {
+      const detail = (event as CustomEvent<CustomizationSavedDetail>).detail;
+      if (!detail) return;
+      setEngraving((current) => applyStudioDetailToEngraving(current, detail));
+      if (detail.fulfillmentPayload.bulk_names.length > 0) {
+        setNamesText(detail.fulfillmentPayload.bulk_names.join("\n"));
+        setQty(detail.fulfillmentPayload.bulk_names.length);
+      } else if (detail.quantity > 1) {
+        setQty(detail.quantity);
+      }
+      toast.success("Custom award design applied and ready for cart.");
+    };
+
+    window.addEventListener("customizationSaved", onCustomizationSaved);
+    return () => window.removeEventListener("customizationSaved", onCustomizationSaved);
+  }, []);
 
   const names = useMemo(
     () =>
@@ -112,8 +144,7 @@ function ProductPage() {
   const orderQty = names.length > 1 ? names.length : qty;
   const singleUnit = unitPrice(selectedProduct, 1, selectedProduct.sized ? sizeId : undefined);
   const unit = unitPrice(selectedProduct, orderQty, selectedProduct.sized ? sizeId : undefined);
-  const savingsPct =
-    singleUnit > unit ? Math.round(((singleUnit - unit) / singleUnit) * 100) : 0;
+  const savingsPct = singleUnit > unit ? Math.round(((singleUnit - unit) / singleUnit) * 100) : 0;
   const longNames = names.filter((name) => name.length > 24);
   const addonEach = addons.reduce(
     (sum, id) => sum + (ADDONS.find((a) => a.id === id)?.price ?? 0),
@@ -159,16 +190,15 @@ function ProductPage() {
   }
 
   function add() {
-    if (!engraving.lines[0].trim() && names.length === 0) {
-      toast.error("Add the recipient’s name, or paste a list of names.");
-      const target = document.getElementById("engrave");
-      target?.scrollIntoView({ behavior: "smooth", block: "start" });
-      const firstInput = target?.querySelector<HTMLInputElement>("input");
-      window.setTimeout(() => firstInput?.focus(), 250);
+    if (!engraving.customPreviewUrl && !engraving.lines[0].trim() && names.length === 0) {
+      toast.info("Open the Live Customization Studio to design your award first.");
+      setStudioOpen(true);
       return;
     }
     if (longNames.length > 0) {
-      toast.error(`${longNames.length} name(s) exceed 24 characters — shorten them for crisp engraving.`);
+      toast.error(
+        `${longNames.length} name(s) exceed 24 characters — shorten them for crisp engraving.`,
+      );
       document.getElementById("bulk-names-section")?.scrollIntoView({ behavior: "smooth" });
       return;
     }
@@ -178,7 +208,9 @@ function ProductPage() {
       sizeId: selectedProduct.sized ? sizeId : undefined,
       engraving: {
         ...engraving,
-        brandingMethod: getBrandingMethod(selectedProduct, engraving.brandingMethod)?.id,
+        brandingMethod:
+          getBrandingMethod(selectedProduct, engraving.brandingMethod)?.id ??
+          engraving.brandingMethod,
         logoScale: engraving.logoScale ?? 1,
       },
       names,
@@ -228,11 +260,12 @@ function ProductPage() {
           <p className="font-mono text-xs text-stone sm:text-sm">SKU {product.sku}</p>
         </div>
       </div>
+
       <div className="mt-4 grid min-w-0 gap-6 lg:grid-cols-2 lg:gap-10">
         <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <div
             className={cn(
-              "relative overflow-hidden rounded-3xl border shadow-[var(--shadow-border)] transition-colors duration-300",
+              "relative overflow-hidden rounded-3xl border shadow-(--shadow-border) transition-colors duration-300",
               stageLighting === "obsidian"
                 ? "hero-obsidian-stage border-[#e5bf68]/30 p-3 sm:p-4"
                 : "border-line/70 bg-paper-deep p-2 sm:p-3",
@@ -243,13 +276,15 @@ function ProductPage() {
                 className={cn(
                   "rounded-full border px-2.5 py-0.5 font-mono text-[10px] tracking-wider uppercase",
                   stageLighting === "obsidian"
-                    ? "border-[#e5bf68]/35 bg-white/[0.06] text-[#f2d58e]"
+                    ? "border-[#e5bf68]/35 bg-white/6 text-[#f2d58e]"
                     : "border-line bg-cream text-stone",
                 )}
               >
-                {selectedProduct.lines} engraving lines · {selectedProduct.cm}
+                {engraving.customPreviewUrl
+                  ? (engraving.customizationPayload?.customization_type ?? "Custom studio proof")
+                  : `${selectedProduct.lines} engraving lines · ${selectedProduct.cm}`}
               </span>
-              <div className="inline-flex rounded-full border border-white/15 bg-[#16090b]/85 p-0.5 text-[10px] font-mono">
+              <div className="inline-flex rounded-full border border-white/15 bg-[#16090b]/85 p-0.5 font-mono text-[10px]">
                 <button
                   type="button"
                   onClick={() => setStageLighting("obsidian")}
@@ -286,6 +321,7 @@ function ProductPage() {
               className="aspect-square rounded-2xl sm:aspect-4/5"
             />
           </div>
+
           {names.length > 1 ? (
             <div className="mt-3 flex items-center justify-between rounded-xl border border-line bg-cream px-3 py-1.5 text-sm">
               <button
@@ -307,6 +343,7 @@ function ProductPage() {
               </button>
             </div>
           ) : null}
+
           {gallery.length > 1 ? (
             <div className="mt-3 flex gap-2">
               {gallery.map((src, index) => (
@@ -346,6 +383,7 @@ function ProductPage() {
               <dd className="mt-0.5 font-medium">{product.lead}d after proof</dd>
             </div>
           </dl>
+
           {product.ready || product.kenyan ? (
             <div className="mt-3 flex flex-wrap gap-2">
               {product.ready ? (
@@ -377,7 +415,9 @@ function ProductPage() {
             </p>
             <p className="mt-1 text-sm text-ink-soft">
               {kes(unit)} per award{addons.length > 0 ? ", before selected extras" : ""}.
-              {orderQty > 1 ? " Quantity discount applied." : " Tap a tier below to preview bulk savings."}
+              {orderQty > 1
+                ? " Quantity discount applied."
+                : " Tap a tier below to preview bulk savings."}
             </p>
           </div>
 
@@ -422,7 +462,11 @@ function ProductPage() {
               >
                 {QTY_BREAKS.map((quantity) => {
                   const isTier = activePriceBreak === quantity;
-                  const tierPrice = unitPrice(product, quantity, product.sized ? sizeId : undefined);
+                  const tierPrice = unitPrice(
+                    product,
+                    quantity,
+                    product.sized ? sizeId : undefined,
+                  );
                   return (
                     <button
                       key={quantity}
@@ -438,7 +482,9 @@ function ProductPage() {
                       )}
                     >
                       <span className="block text-xs opacity-80">
-                        {quantity === 50 ? "50+ pcs" : `${quantity} ${quantity === 1 ? "pc" : "pcs"}`}
+                        {quantity === 50
+                          ? "50+ pcs"
+                          : `${quantity} ${quantity === 1 ? "pc" : "pcs"}`}
                       </span>
                       <span className="mt-0.5 block whitespace-nowrap text-xs font-semibold tabular-nums sm:text-sm">
                         {kes(tierPrice)}
@@ -474,54 +520,94 @@ function ProductPage() {
 
           <div id="engrave" className="mt-8 scroll-mt-24 border-t border-line pt-6">
             <p className="text-xs font-medium tracking-widest text-brass uppercase">
-              Step 2 · Personalise
+              Step 2 · Live Customization Studio
             </p>
-            <h2 className="mt-1 font-display text-2xl">Add your engraving</h2>
+            <h2 className="mt-1 font-display text-2xl">Design engraving, crest &amp; finish</h2>
             <p className="mt-1 mb-4 text-sm text-ink-soft">
-              Preview the wording as you type. We’ll send a separate production proof for your sign-off before engraving.
+              Place typography, scale your emblem inside the Lower Plate zone, choose{" "}
+              <strong className="font-medium text-ink">Laser Engraved</strong>,{" "}
+              <strong className="font-medium text-ink">Gold Foil Stamp</strong>, or{" "}
+              <strong className="font-medium text-ink">Full Color UV</strong>, and export your
+              high-res proof.
             </p>
 
-            {/* Compact mobile live-wording strip so 375px–532px users see live updates without scrolling */}
-            <div className="crystal-glass mb-4 flex items-center gap-3 rounded-xl border p-2.5 lg:hidden">
-              <img
-                src={active}
-                alt=""
-                className="size-14 shrink-0 rounded-lg bg-paper-deep object-contain p-1"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-medium tracking-wider text-stone uppercase">
-                  Live wording check
-                </p>
-                <p className="truncate font-display text-sm text-ink">
-                  {shownName || engraving.lines[0] || "Recipient name"}
-                </p>
-                <p className="truncate text-xs text-ink-soft">
-                  {[engraving.lines[1], engraving.lines[2]].filter(Boolean).join(" · ") ||
-                    "Award line & year"}
-                </p>
-              </div>
-              <a
-                href="#top"
-                onClick={(e) => {
-                  e.preventDefault();
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                className="shrink-0 rounded-lg border border-line bg-cream px-2.5 py-1.5 text-xs font-medium text-ink"
-              >
-                Full view
-              </a>
+            <div className="hero-obsidian-stage rounded-2xl border border-[#e5bf68]/30 p-4 text-[#fff8eb] shadow-[0_18px_42px_rgb(20_8_10/22%)] sm:p-5">
+              {engraving.customPreviewUrl ? (
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                  <img
+                    src={engraving.customPreviewUrl}
+                    alt={`Custom preview for ${selectedProduct.name}`}
+                    className="h-28 w-28 shrink-0 rounded-xl border border-[#e5bf68]/35 bg-white object-contain p-1"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300 uppercase">
+                      <Check className="size-3" aria-hidden="true" />
+                      Studio Design Saved ·{" "}
+                      {engraving.customizationPayload?.customization_type ?? "Custom"}
+                    </span>
+                    <p className="mt-2 font-display text-lg text-[#fff8eb]">
+                      {engraving.customSummary || "Custom award artwork"}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setStudioOpen(true)}
+                        className="brass-sheen inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#c79a32] px-4 text-xs font-semibold text-[#230c0f] hover:bg-[#d8ab43]"
+                      >
+                        <PenTool className="size-3.5" aria-hidden="true" />
+                        Edit in Studio
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEngraving(blankEngraving());
+                          setNamesText("");
+                        }}
+                        className="inline-flex min-h-10 items-center rounded-xl border border-white/20 px-3 text-xs text-[#fff8eb]/80 hover:border-[#e5bf68]"
+                      >
+                        Clear design
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="flex items-center gap-1.5 font-mono text-[11px] tracking-[0.14em] text-[#f2d58e] uppercase">
+                      <Sparkles className="size-3.5" aria-hidden="true" />
+                      Interactive Canvas Studio
+                    </p>
+                    <p className="mt-1 font-display text-xl text-[#fff8eb]">
+                      Drag text, crest logos &amp; alignment on {product.name}
+                    </p>
+                    <p className="mt-1 text-xs text-[#fff8eb]/75">
+                      Opens with Lower Plate guide pre-positioned for trophies &amp; plaques.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setStudioOpen(true)}
+                    className="brass-sheen inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#c79a32] px-5 text-sm font-semibold text-[#230c0f] shadow-md hover:bg-[#d8ab43]"
+                  >
+                    <PenTool className="size-4" aria-hidden="true" />
+                    Customize in Studio
+                  </button>
+                </div>
+              )}
             </div>
-
-            <EngraveFields product={product} value={engraving} onChange={setEngraving} />
           </div>
 
-          <details id="bulk-names-section" className="mt-4 rounded-xl border border-line bg-cream p-3.5">
+          <details
+            id="bulk-names-section"
+            className="mt-4 rounded-xl border border-line bg-cream p-3.5"
+          >
             <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
-              Need multiple names? Paste a recipient list ({names.length > 0 ? `${names.length} added` : "optional"})
+              Need multiple recipient names? (
+              {names.length > 0 ? `${names.length} added` : "optional"})
             </summary>
             <p className="mt-2 text-xs text-stone">
-              One name per line (max 24 characters each). Optional second column after a comma is ignored on the piece.
-              Line two and three stay shared.
+              One name per line (max 24 characters each). Optional second column after a comma is
+              ignored on the piece.
             </p>
             <textarea
               value={namesText}
@@ -531,13 +617,14 @@ function ProductPage() {
             />
             {names.length > 0 ? (
               <p className="mt-1.5 text-xs font-medium tabular-nums text-ink">
-                {names.length} {names.length === 1 ? "name" : "names"} · quantity updated automatically
+                {names.length} {names.length === 1 ? "name" : "names"} · quantity updated
+                automatically
               </p>
             ) : null}
             {longNames.length > 0 ? (
               <p role="alert" className="mt-1.5 text-xs font-medium text-brass-deep">
-                {longNames.length} {longNames.length === 1 ? "name exceeds" : "names exceed"} 24 characters:{" "}
-                {longNames.slice(0, 2).join(", ")}
+                {longNames.length} {longNames.length === 1 ? "name exceeds" : "names exceed"} 24
+                characters: {longNames.slice(0, 2).join(", ")}
               </p>
             ) : null}
           </details>
@@ -590,16 +677,20 @@ function ProductPage() {
           <div
             className={cn(
               "mt-4 rounded-xl border p-3.5 text-sm",
-              misses
-                ? "border-brass bg-paper text-ink"
-                : "border-line bg-paper text-ink",
+              misses ? "border-brass bg-paper text-ink" : "border-line bg-paper text-ink",
             )}
           >
             <div className="flex items-start gap-2.5">
               {misses ? (
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+                <AlertTriangle
+                  className="mt-0.5 size-4 shrink-0 text-brass-deep"
+                  aria-hidden="true"
+                />
               ) : (
-                <CalendarCheck2 className="mt-0.5 size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+                <CalendarCheck2
+                  className="mt-0.5 size-4 shrink-0 text-brass-deep"
+                  aria-hidden="true"
+                />
               )}
               <div>
                 <p>
@@ -608,9 +699,12 @@ function ProductPage() {
                 </p>
                 {misses ? (
                   <p className="mt-1.5 text-xs leading-relaxed text-brass-deep">
-                    Your event date is sooner than our standard turnaround. Choose a stocked blank, collect at Park Towers, or{" "}
+                    Your event date is sooner than our standard turnaround. Choose a stocked blank,
+                    collect at Park Towers, or{" "}
                     <a
-                      href={waLink(`Hi TouchAwards, I need ${selectedProduct.name} (${orderQty} pcs) by ${eventDate}. Can we make it?`)}
+                      href={waLink(
+                        `Hi TouchAwards, I need ${selectedProduct.name} (${orderQty} pcs) by ${eventDate}. Can we make it?`,
+                      )}
                       className="underline underline-offset-2"
                     >
                       check rush availability on WhatsApp
@@ -640,7 +734,7 @@ function ProductPage() {
               >
                 <input
                   type="checkbox"
-                  className="mt-1 accent-[var(--color-brass)]"
+                  className="mt-1 accent-(--color-brass)"
                   checked={addons.includes(addon.id)}
                   onChange={() => toggleAddon(addon.id)}
                 />
@@ -683,7 +777,11 @@ function ProductPage() {
             </p>
             <p className="truncate font-display text-xl tabular-nums">{kes(total)}</p>
           </div>
-          <Button type="button" onClick={add} className="brass-sheen min-h-12 shrink-0 rounded-xl px-5">
+          <Button
+            type="button"
+            onClick={add}
+            className="brass-sheen min-h-12 shrink-0 rounded-xl px-5"
+          >
             Add to cart
           </Button>
         </div>
@@ -697,6 +795,18 @@ function ProductPage() {
           ))}
         </div>
       </div>
+
+      {studioOpen ? (
+        <LiveCustomizer
+          baseImage={active}
+          productName={selectedProduct.name}
+          materialType={selectedProduct.material}
+          initialLines={engraving.lines}
+          initialMethod={engraving.brandingMethod}
+          initialBulkNames={names}
+          onClose={() => setStudioOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

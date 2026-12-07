@@ -1,11 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  AdminErrorBanner,
-  AdminKpiCard,
-  AdminPageHeader,
-} from "@/components/admin-ui";
+import { AdminErrorBanner, AdminKpiCard, AdminPageHeader } from "@/components/admin-ui";
 import { listAdminCustomers } from "@/lib/payments/admin-functions";
 import { kes } from "@/lib/utils";
 
@@ -47,13 +43,7 @@ function AdminCustomersPage() {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     if (!normalizedQuery) return customers;
     return customers.filter((customer) =>
-      [
-        customer.name,
-        customer.phone,
-        customer.email,
-        customer.company,
-        customer.last_order_id,
-      ]
+      [customer.name, customer.phone, customer.email, customer.company, customer.last_order_id]
         .join(" ")
         .toLocaleLowerCase()
         .includes(normalizedQuery),
@@ -124,10 +114,12 @@ function AdminCustomersPage() {
               {visibleCustomers.map((customer) => (
                 <li
                   key={customer.customer_key}
-                  className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] sm:items-center sm:p-5"
+                  className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] sm:items-center sm:p-5"
                 >
                   <div className="min-w-0">
-                    <h2 className="truncate font-display text-xl">{customer.name || "Unnamed contact"}</h2>
+                    <h2 className="truncate font-display text-xl">
+                      {customer.name || "Unnamed contact"}
+                    </h2>
                     <div className="mt-1 grid gap-1 text-sm text-ink-soft">
                       {customer.company ? <p>{customer.company}</p> : null}
                       {customer.phone ? (
@@ -149,7 +141,9 @@ function AdminCustomersPage() {
                     </div>
                     <div>
                       <p className="text-[11px] text-stone uppercase">Paid</p>
-                      <p className="mt-0.5 font-semibold tabular-nums">{kes(customer.total_paid_kes)}</p>
+                      <p className="mt-0.5 font-semibold tabular-nums">
+                        {kes(customer.total_paid_kes)}
+                      </p>
                     </div>
                     <p className="col-span-2 text-xs text-stone">
                       Last order {new Date(customer.last_order_at).toLocaleDateString("en-KE")} ·{" "}
@@ -158,7 +152,10 @@ function AdminCustomersPage() {
                   </div>
                   <Link
                     to="/admin/payments"
-                    search={{ q: customer.email || customer.phone || customer.name || customer.last_order_id }}
+                    search={{
+                      q:
+                        customer.email || customer.phone || customer.name || customer.last_order_id,
+                    }}
                     className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-paper px-3.5 text-sm font-medium transition-colors hover:border-brass"
                   >
                     Open orders

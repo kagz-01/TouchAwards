@@ -1590,13 +1590,15 @@ export function sortProducts(list: Product[], sort?: string) {
 }
 
 export function relatedProducts(product: Product, products: Product[] = PRODUCTS) {
-  const scored = products.filter((other) => other.slug !== product.slug).map((other) => {
-    let score = 0;
-    if (product.family && other.family === product.family) score += 5;
-    if (other.type === product.type) score += 2;
-    if (other.occasions.some((id) => product.occasions.includes(id))) score += 1;
-    return { other, score };
-  });
+  const scored = products
+    .filter((other) => other.slug !== product.slug)
+    .map((other) => {
+      let score = 0;
+      if (product.family && other.family === product.family) score += 5;
+      if (other.type === product.type) score += 2;
+      if (other.occasions.some((id) => product.occasions.includes(id))) score += 1;
+      return { other, score };
+    });
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, 4).map((row) => row.other);
 }

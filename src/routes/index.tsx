@@ -45,7 +45,11 @@ function Home() {
     <div>
       <HeroGalleryStage products={products} homeHero={homeHero} />
 
-      <section ref={finderRef} data-reveal className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+      <section
+        ref={finderRef}
+        data-reveal
+        className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12"
+      >
         <div className="mb-4 flex items-end justify-between gap-4">
           <div>
             <Eyebrow>A good place to start</Eyebrow>
@@ -87,8 +91,8 @@ function Home() {
               params={{ slug: occasion.id }}
               className={
                 index === 0
-                  ? "image-card spotlight-card relative col-span-2 min-h-52 overflow-hidden rounded-2xl bg-ink shadow-[var(--shadow-border)] sm:min-h-64 lg:col-span-2 lg:row-span-2 lg:min-h-full"
-                  : "image-card spotlight-card relative min-h-40 overflow-hidden rounded-2xl bg-ink shadow-[var(--shadow-border)] sm:min-h-52"
+                  ? "image-card spotlight-card relative col-span-2 min-h-52 overflow-hidden rounded-2xl bg-ink shadow-(--shadow-border) sm:min-h-64 lg:col-span-2 lg:row-span-2 lg:min-h-full"
+                  : "image-card spotlight-card relative min-h-40 overflow-hidden rounded-2xl bg-ink shadow-(--shadow-border) sm:min-h-52"
               }
             >
               <img
@@ -98,7 +102,7 @@ function Home() {
                 decoding="async"
                 className="image-card__image absolute inset-0 h-full w-full object-cover opacity-80"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/15" />
+              <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/35 to-black/15" />
               <div className="relative flex h-full flex-col justify-end p-3 text-cream sm:p-4">
                 <h3 className="font-display text-lg sm:text-2xl">{occasion.short}</h3>
                 <p className="mt-1 line-clamp-2 text-xs leading-snug text-cream/90 sm:text-sm">
@@ -240,7 +244,7 @@ function Home() {
                 key={article.slug}
                 to="/inspiration/$slug"
                 params={{ slug: article.slug }}
-                className="image-card spotlight-card rounded-2xl border border-line/70 bg-cream p-5 shadow-[var(--shadow-border)]"
+                className="image-card spotlight-card rounded-2xl border border-line/70 bg-cream p-5 shadow-(--shadow-border)"
               >
                 <p className="font-mono text-xs text-brass-deep">{article.minutes} min read</p>
                 <h3 className="mt-2 font-display text-2xl">{article.title}</h3>

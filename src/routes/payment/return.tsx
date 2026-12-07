@@ -108,7 +108,7 @@ function PaymentReturnPage() {
                   to="/orders/$orderId"
                   params={{ orderId: paidOrderId }}
                   search={{ reference }}
-                  className="inline-flex min-h-11 items-center rounded-xl border border-white/25 bg-white/[0.06] px-4 text-sm font-medium text-[#fff8eb] hover:border-[#e5bf68]"
+                  className="inline-flex min-h-11 items-center rounded-xl border border-white/25 bg-white/6 px-4 text-sm font-medium text-[#fff8eb] hover:border-[#e5bf68]"
                 >
                   Track order status
                 </Link>
@@ -134,8 +134,8 @@ function PaymentReturnPage() {
         <div className="mt-2 rounded-2xl border border-line bg-cream p-5 sm:p-6">
           <h1 className="font-display text-3xl sm:text-4xl">Payment is still processing.</h1>
           <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-            If you just completed an M-Pesa prompt or card authorization, wait a few seconds and
-            tap below. We have not marked this order paid yet, and your cart remains saved.
+            If you just completed an M-Pesa prompt or card authorization, wait a few seconds and tap
+            below. We have not marked this order paid yet, and your cart remains saved.
           </p>
           {reference ? (
             <p className="mt-3 break-all text-xs text-stone">Payment reference: {reference}</p>

@@ -44,7 +44,7 @@ function ArticlePage() {
       </p>
       <h1 className="mt-2 font-display text-3xl leading-tight sm:text-5xl">{article.title}</h1>
       <p className="mt-4 text-lg leading-relaxed text-ink-soft">{article.dek}</p>
-      <div className="mt-8 grid gap-5 rounded-2xl border border-line bg-cream p-6 shadow-[var(--shadow-border)] sm:p-8">
+      <div className="mt-8 grid gap-5 rounded-2xl border border-line bg-cream p-6 shadow-(--shadow-border) sm:p-8">
         {article.body.map((paragraph) => (
           <p key={paragraph.slice(0, 24)} className="text-base leading-relaxed text-ink-soft">
             {paragraph}

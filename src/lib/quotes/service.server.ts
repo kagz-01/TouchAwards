@@ -232,14 +232,7 @@ export async function saveAdminQuoteOffer(raw: unknown, adminEmail: AdminActor) 
      SELECT new_offer.id
      FROM new_offer
      JOIN new_event USING (quote_id)`,
-    [
-      offerId,
-      input.quoteId,
-      input.totalKes,
-      input.notes,
-      input.validUntil,
-      actorLabel,
-    ],
+    [offerId, input.quoteId, input.totalKes, input.notes, input.validUntil, actorLabel],
   );
   if (!inserted[0]) {
     throw new QuoteRequestError("The quote offer could not be saved. Please try again.", 500);

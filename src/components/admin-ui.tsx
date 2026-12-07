@@ -59,10 +59,12 @@ export function AdminErrorBanner({ error }: { error: string }) {
   return (
     <p
       role="alert"
-      className="mt-5 rounded-2xl border border-brass bg-cream p-4 text-sm text-ink shadow-[var(--shadow-border)]"
+      className="mt-5 rounded-2xl border border-brass bg-cream p-4 text-sm text-ink shadow-(--shadow-border)"
     >
       {error}
-      {needsAuth ? " Confirm the TouchAwards Desk password or server-side ADMIN_EMAILS allowlist." : ""}
+      {needsAuth
+        ? " Confirm the TouchAwards Desk password or server-side ADMIN_EMAILS allowlist."
+        : ""}
       {needsAuth ? (
         <Link to="/admin/login" className="ml-1.5 font-medium underline underline-offset-4">
           Sign in
@@ -84,11 +86,7 @@ export function AdminSegmentedFilter<T extends string>({
   onChange: (next: T) => void;
 }) {
   return (
-    <div
-      className="flex items-center gap-1.5 overflow-x-auto pb-1"
-      role="group"
-      aria-label={label}
-    >
+    <div className="flex items-center gap-1.5 overflow-x-auto pb-1" role="group" aria-label={label}>
       {options.map((option) => {
         const active = value === option.id;
         return (
@@ -134,7 +132,7 @@ export function AdminKpiCard({
   icon?: ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5">
+    <div className="min-w-0 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <p className="truncate text-xs font-medium text-ink-soft sm:text-sm">{label}</p>
         {icon ? (

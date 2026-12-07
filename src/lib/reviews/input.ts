@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 export const customerReviewSchema = z.object({
-  productSlug: z.string().trim().min(1).max(120).regex(/^[a-z0-9-]+$/),
+  productSlug: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .regex(/^[a-z0-9-]+$/),
   displayName: z.string().trim().min(1).max(80),
   phone: z
     .string()
@@ -25,7 +30,13 @@ export const customerReviewSchema = z.object({
 });
 
 export const customerReviewListSchema = z.object({
-  productSlug: z.string().trim().min(1).max(120).regex(/^[a-z0-9-]+$/).optional(),
+  productSlug: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .regex(/^[a-z0-9-]+$/)
+    .optional(),
 });
 
 export const adminCustomerReviewListSchema = z.object({

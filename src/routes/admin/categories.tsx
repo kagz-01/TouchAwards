@@ -6,10 +6,7 @@ import { AdminErrorBanner, AdminPageHeader } from "@/components/admin-ui";
 import { Button } from "@/components/ui";
 import { useCatalog } from "@/lib/catalog/context";
 import type { OccasionCategory } from "@/lib/catalog";
-import {
-  listAdminCatalogOccasions,
-  saveAdminCatalogOccasion,
-} from "@/lib/catalog/functions";
+import { listAdminCatalogOccasions, saveAdminCatalogOccasion } from "@/lib/catalog/functions";
 import type { AdminCatalogOccasion } from "@/lib/catalog/service.server";
 import { cn } from "@/lib/utils";
 
@@ -82,7 +79,9 @@ function AdminCategoriesPage() {
         return selected ? draftFrom(selected) : current;
       });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Occasion categories could not be loaded.");
+      setError(
+        reason instanceof Error ? reason.message : "Occasion categories could not be loaded.",
+      );
     } finally {
       setLoading(false);
     }
@@ -211,7 +210,7 @@ function AdminCategoriesPage() {
                   <ArrowUp className="size-3.5" /> List
                 </a>
               </div>
-              <div className="mt-4 grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-2 sm:p-5">
+              <div className="mt-4 grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:grid-cols-2 sm:p-5">
                 <label className="grid gap-1.5 text-sm">
                   Category name
                   <input
@@ -247,7 +246,9 @@ function AdminCategoriesPage() {
                     maxLength={240}
                     onChange={(event) => updateDraft({ image: event.target.value })}
                   />
-                  <span className="text-xs text-stone">Use an existing image under /products/.</span>
+                  <span className="text-xs text-stone">
+                    Use an existing image under /products/.
+                  </span>
                 </label>
                 <label className="grid gap-1.5 text-sm sm:col-span-2">
                   Subcategories

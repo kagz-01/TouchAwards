@@ -86,17 +86,13 @@ function MaterialWorkbench({
     [materials, products],
   );
 
-  const [selectedId, setSelectedId] = useState<MaterialId>(
-    stockedMaterials[0]?.id ?? "crystal",
-  );
+  const [selectedId, setSelectedId] = useState<MaterialId>(stockedMaterials[0]?.id ?? "crystal");
   const benchCardRef = usePointerGlowRef<HTMLDivElement>();
 
-  const activeMaterial =
-    stockedMaterials.find((m) => m.id === selectedId) ?? stockedMaterials[0];
+  const activeMaterial = stockedMaterials.find((m) => m.id === selectedId) ?? stockedMaterials[0];
   if (!activeMaterial) return null;
 
-  const flagship =
-    activeMaterial.items.find((p) => p.best) ?? activeMaterial.items[0];
+  const flagship = activeMaterial.items.find((p) => p.best) ?? activeMaterial.items[0];
   const note = MATERIAL_NOTES[activeMaterial.id];
   const lowestPrice = Math.min(...activeMaterial.items.map((p) => unitPrice(p, 1)));
 
@@ -117,11 +113,7 @@ function MaterialWorkbench({
           </span>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Award materials"
-          className="mt-3 flex flex-wrap gap-2"
-        >
+        <div role="tablist" aria-label="Award materials" className="mt-3 flex flex-wrap gap-2">
           {stockedMaterials.map((material) => {
             const active = material.id === activeMaterial.id;
             return (
@@ -135,7 +127,7 @@ function MaterialWorkbench({
                   "inline-flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors sm:text-sm",
                   active
                     ? "border-[#e5bf68] bg-[#c79a32] text-[#220a0d]"
-                    : "border-white/20 bg-white/[0.06] text-[#fff8eb] hover:border-[#e5bf68]/70",
+                    : "border-white/20 bg-white/6 text-[#fff8eb] hover:border-[#e5bf68]/70",
                 )}
               >
                 <span>{material.label}</span>
@@ -161,7 +153,7 @@ function MaterialWorkbench({
               alt={flagship.name}
               loading="lazy"
               decoding="async"
-              className="mx-auto aspect-[4/3] w-full object-contain"
+              className="mx-auto aspect-4/3 w-full object-contain"
             />
             <span className="absolute top-3 left-3 rounded-full bg-[#712125] px-2.5 py-1 font-mono text-[10px] font-medium tracking-wider text-[#fff8eb] uppercase">
               {activeMaterial.label} flagship
@@ -174,25 +166,23 @@ function MaterialWorkbench({
             <h3 className="font-display text-2xl text-[#fff8eb] sm:text-3xl">
               {activeMaterial.label} Awards
             </h3>
-            <p className="font-mono text-xs text-[#f2d58e] tabular-nums">
-              From {kes(lowestPrice)}
-            </p>
+            <p className="font-mono text-xs text-[#f2d58e] tabular-nums">From {kes(lowestPrice)}</p>
           </div>
 
           <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-white/12 bg-white/[0.04] p-3">
+            <div className="rounded-xl border border-white/12 bg-white/4 p-3">
               <dt className="font-mono text-[10px] tracking-[0.14em] text-[#f2d58e] uppercase">
                 Tactile feel
               </dt>
               <dd className="mt-1 text-xs leading-relaxed text-[#fff8eb]/85">{note.feel}</dd>
             </div>
-            <div className="rounded-xl border border-white/12 bg-white/[0.04] p-3">
+            <div className="rounded-xl border border-white/12 bg-white/4 p-3">
               <dt className="font-mono text-[10px] tracking-[0.14em] text-[#f2d58e] uppercase">
                 Marking finish
               </dt>
               <dd className="mt-1 text-xs leading-relaxed text-[#fff8eb]/85">{note.marking}</dd>
             </div>
-            <div className="rounded-xl border border-white/12 bg-white/[0.04] p-3">
+            <div className="rounded-xl border border-white/12 bg-white/4 p-3">
               <dt className="font-mono text-[10px] tracking-[0.14em] text-[#f2d58e] uppercase">
                 Ideal moment
               </dt>
@@ -210,7 +200,7 @@ function MaterialWorkbench({
                   key={item.slug}
                   to="/shop/$slug"
                   params={{ slug: item.slug }}
-                  className="group/spec flex items-center gap-2 rounded-xl border border-white/12 bg-white/[0.04] p-2 transition-colors hover:border-[#e5bf68]"
+                  className="group/spec flex items-center gap-2 rounded-xl border border-white/12 bg-white/4 p-2 transition-colors hover:border-[#e5bf68]"
                 >
                   <img
                     src={item.image}
@@ -262,20 +252,32 @@ function CategoriesPage() {
   const materialGridRef = useScrollRevealRef<HTMLDivElement>();
 
   const typeImages: Record<string, string> = {
-    crystal: products.find((product) => product.type === "crystal")?.image ?? "/products/AWD-143.webp",
-    plaque: products.find((product) => product.type === "plaque")?.image ?? "/products/AWD-231.webp",
-    trophy: products.find((product) => product.type === "trophy")?.image ?? "/products/AWD-067-01.webp",
+    crystal:
+      products.find((product) => product.type === "crystal")?.image ?? "/products/AWD-143.webp",
+    plaque:
+      products.find((product) => product.type === "plaque")?.image ?? "/products/AWD-231.webp",
+    trophy:
+      products.find((product) => product.type === "trophy")?.image ?? "/products/AWD-067-01.webp",
     desk: products.find((product) => product.type === "desk")?.image ?? "/products/AWD-208.webp",
   };
 
   const materialImages: Record<string, string> = {
-    crystal: products.find((product) => product.material === "crystal")?.image ?? "/products/AWD-143.webp",
-    glass: products.find((product) => product.material === "glass")?.image ?? "/products/AWD-104.webp",
-    acrylic: products.find((product) => product.material === "acrylic")?.image ?? "/products/AWD-187-02.webp",
-    wood: products.find((product) => product.material === "wood")?.image ?? "/products/AWD-231.webp",
-    metal: products.find((product) => product.material === "metal")?.image ?? "/products/AWD-064.webp",
-    marble: products.find((product) => product.material === "marble")?.image ?? "/products/AWD-279.webp",
-    mixed: products.find((product) => product.material === "mixed")?.image ?? "/products/AWD-067-01.webp",
+    crystal:
+      products.find((product) => product.material === "crystal")?.image ?? "/products/AWD-143.webp",
+    glass:
+      products.find((product) => product.material === "glass")?.image ?? "/products/AWD-104.webp",
+    acrylic:
+      products.find((product) => product.material === "acrylic")?.image ??
+      "/products/AWD-187-02.webp",
+    wood:
+      products.find((product) => product.material === "wood")?.image ?? "/products/AWD-231.webp",
+    metal:
+      products.find((product) => product.material === "metal")?.image ?? "/products/AWD-064.webp",
+    marble:
+      products.find((product) => product.material === "marble")?.image ?? "/products/AWD-279.webp",
+    mixed:
+      products.find((product) => product.material === "mixed")?.image ??
+      "/products/AWD-067-01.webp",
   };
 
   const stockedMaterialsCount = materials.filter(
@@ -285,20 +287,24 @@ function CategoriesPage() {
   return (
     <div>
       <section className="hero-obsidian-stage relative overflow-hidden border-b border-[#e5bf68]/20 px-4 py-10 sm:px-6 sm:py-16">
-        <div className="hero-obsidian-grid pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
+        <div
+          className="hero-obsidian-grid pointer-events-none absolute inset-0 opacity-50"
+          aria-hidden="true"
+        />
         <div className="relative z-10 mx-auto max-w-6xl">
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.18em] text-[#f2d58e] uppercase">
             <Sparkles className="size-3.5" aria-hidden="true" />
             <span>
-              {products.length} curated awards · {occasions.length} occasions · {stockedMaterialsCount} materials
+              {products.length} curated awards · {occasions.length} occasions ·{" "}
+              {stockedMaterialsCount} materials
             </span>
           </div>
           <h1 className="mt-3 max-w-3xl font-display text-3xl leading-[1.03] text-[#fff8eb] sm:text-5xl lg:text-6xl">
             Start with the moment, silhouette, or surface feel.
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#fff8eb]/80 sm:text-base">
-            Every ceremony carries a different weight—compare glass refraction, architectural walnut,
-            or tournament metal before drilling down by budget and quantity.
+            Every ceremony carries a different weight—compare glass refraction, architectural
+            walnut, or tournament metal before drilling down by budget and quantity.
           </p>
           <nav className="mt-6 flex flex-wrap gap-2" aria-label="Category sections">
             {[
@@ -309,7 +315,7 @@ function CategoriesPage() {
               <a
                 key={id}
                 href={`#${id}`}
-                className="inline-flex min-h-11 items-center rounded-full border border-white/25 bg-white/[0.06] px-4 font-mono text-xs font-medium text-[#fff8eb] backdrop-blur-sm transition-colors hover:border-[#e5bf68] hover:text-[#f2d58e]"
+                className="inline-flex min-h-11 items-center rounded-full border border-white/25 bg-white/6 px-4 font-mono text-xs font-medium text-[#fff8eb] backdrop-blur-sm transition-colors hover:border-[#e5bf68] hover:text-[#f2d58e]"
               >
                 {label}
               </a>
@@ -341,7 +347,7 @@ function CategoriesPage() {
               key={occasion.id}
               to="/occasion/$slug"
               params={{ slug: occasion.id }}
-              className="image-card spotlight-card relative min-h-56 overflow-hidden rounded-2xl border border-line/70 bg-ink shadow-[var(--shadow-border)] sm:min-h-[20rem]"
+              className="image-card spotlight-card relative min-h-56 overflow-hidden rounded-2xl border border-line/70 bg-ink shadow-(--shadow-border) sm:min-h-80"
             >
               <img
                 src={occasion.image}
@@ -405,7 +411,7 @@ function CategoriesPage() {
                 key={material.id}
                 to="/shop"
                 search={{ material: material.id }}
-                className="image-card spotlight-card overflow-hidden rounded-2xl border border-line/70 bg-cream shadow-[var(--shadow-border)]"
+                className="image-card spotlight-card overflow-hidden rounded-2xl border border-line/70 bg-cream shadow-(--shadow-border)"
               >
                 <div className="m-2 aspect-square overflow-hidden rounded-xl bg-paper-deep">
                   <img
@@ -453,9 +459,9 @@ function CategoriesPage() {
                   key={type.id}
                   to="/shop"
                   search={{ type: type.id }}
-                  className="image-card spotlight-card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line/70 bg-cream shadow-[var(--shadow-border)] sm:grid sm:min-h-52 sm:grid-cols-[42%_58%]"
+                  className="image-card spotlight-card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line/70 bg-cream shadow-(--shadow-border) sm:grid sm:min-h-52 sm:grid-cols-[42%_58%]"
                 >
-                  <div className="m-2 aspect-[4/3] overflow-hidden rounded-xl bg-paper-deep sm:aspect-auto">
+                  <div className="m-2 aspect-4/3 overflow-hidden rounded-xl bg-paper-deep sm:aspect-auto">
                     <img
                       src={typeImages[type.id]}
                       alt=""

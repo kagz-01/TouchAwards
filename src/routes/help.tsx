@@ -105,7 +105,7 @@ function HelpPage() {
                 <a
                   key={s.id}
                   href={`#${s.id}`}
-                  className="inline-flex min-h-9 items-center rounded-full border border-white/20 bg-white/[0.06] px-3 font-mono text-[11px] text-[#fff8eb] hover:border-[#e5bf68]"
+                  className="inline-flex min-h-9 items-center rounded-full border border-white/20 bg-white/6 px-3 font-mono text-[11px] text-[#fff8eb] hover:border-[#e5bf68]"
                 >
                   {s.title}
                 </a>
@@ -121,7 +121,7 @@ function HelpPage() {
             <details
               key={section.id}
               id={section.id}
-              className="group scroll-mt-24 rounded-2xl border border-line bg-cream px-5 py-3 shadow-[var(--shadow-border)]"
+              className="group scroll-mt-24 rounded-2xl border border-line bg-cream px-5 py-3 shadow-(--shadow-border)"
               open={section.id === "delivery"}
             >
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-display text-xl marker:hidden">

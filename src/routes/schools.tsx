@@ -10,10 +10,26 @@ import { canonicalUrl } from "@/lib/seo";
 import { kes } from "@/lib/utils";
 
 const SEASONS = [
-  { title: "Prize-giving", when: "Start of the last month of term", note: "Names in a sheet, not a coach’s notebook on the final Friday." },
-  { title: "Sports day", when: "When the heats are drawn", note: "Keep a few blank discs for a final you did not predict." },
-  { title: "Graduation", when: "Three weeks out", note: "Crystal wants the proof approved, then about five working days." },
-  { title: "Tournament weekend", when: "When the fixtures go out", note: "Podium pieces plus a participation run, one design family." },
+  {
+    title: "Prize-giving",
+    when: "Start of the last month of term",
+    note: "Names in a sheet, not a coach’s notebook on the final Friday.",
+  },
+  {
+    title: "Sports day",
+    when: "When the heats are drawn",
+    note: "Keep a few blank discs for a final you did not predict.",
+  },
+  {
+    title: "Graduation",
+    when: "Three weeks out",
+    note: "Crystal wants the proof approved, then about five working days.",
+  },
+  {
+    title: "Tournament weekend",
+    when: "When the fixtures go out",
+    note: "Podium pieces plus a participation run, one design family.",
+  },
 ];
 
 export const Route = createFileRoute("/schools")({
@@ -44,19 +60,34 @@ function SchoolsPage() {
     <div>
       <section className="grid lg:grid-cols-2">
         <div className="bg-paper-deep">
-          <img src="/products/AWD-231.webp" alt="Wooden star plaques in three sizes" className="h-72 w-full object-contain sm:h-96 lg:min-h-[24rem]" />
+          <img
+            src="/products/AWD-231.webp"
+            alt="Wooden star plaques in three sizes"
+            className="h-72 w-full object-contain sm:h-96 lg:min-h-96"
+          />
         </div>
         <div className="flex flex-col justify-center px-4 py-10 sm:px-10">
           <Eyebrow>Schools and sports</Eyebrow>
-          <h1 className="mt-2 font-display text-4xl sm:text-5xl">School and sports awards, ready for the big day.</h1>
+          <h1 className="mt-2 font-display text-4xl sm:text-5xl">
+            School and sports awards, ready for the big day.
+          </h1>
           <p className="mt-4 max-w-md text-ink-soft">
-            Choose trophies for prize-giving, graduation or sports day. Add a list of names and keep the award style consistent across the hall.
+            Choose trophies for prize-giving, graduation or sports day. Add a list of names and keep
+            the award style consistent across the hall.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/shop" search={{ occasion: "school" }} className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-sm font-medium text-cream">
+            <Link
+              to="/shop"
+              search={{ occasion: "school" }}
+              className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-sm font-medium text-cream"
+            >
               School awards
             </Link>
-            <Link to="/shop" search={{ occasion: "sports" }} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-cream px-4 text-sm font-medium hover:border-brass">
+            <Link
+              to="/shop"
+              search={{ occasion: "sports" }}
+              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-cream px-4 text-sm font-medium hover:border-brass"
+            >
               Sports awards
             </Link>
           </div>
@@ -73,7 +104,10 @@ function SchoolsPage() {
             }, 0);
             const totalPieces = pack.items.reduce((sum, item) => sum + item.qty, 0);
             return (
-              <article key={pack.id} className="flex flex-col rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)]">
+              <article
+                key={pack.id}
+                className="flex flex-col rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border)"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-display text-2xl">{pack.title}</h3>
                   <span className="shrink-0 rounded-full border border-line bg-paper px-3 py-1 text-xs font-medium tabular-nums">
@@ -144,7 +178,8 @@ function SchoolsPage() {
           <div>
             <h2 className="font-display text-2xl">A reminder on this device</h2>
             <p className="mt-2 text-sm text-ink-soft">
-              We do not send mail from this preview. Leave an address here and it stays in the browser for the next time you open the desk.
+              We do not send mail from this preview. Leave an address here and it stays in the
+              browser for the next time you open the desk.
             </p>
             {ready && reminder ? (
               <p className="mt-4 text-sm">Saved for {reminder}.</p>
@@ -162,9 +197,16 @@ function SchoolsPage() {
                 }}
               >
                 <Field label="Email">
-                  <TextInput type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                  <TextInput
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
                 </Field>
-                <Button type="submit" className="sm:mt-7">Save</Button>
+                <Button type="submit" className="sm:mt-7">
+                  Save
+                </Button>
               </form>
             )}
             <div className="mt-8">

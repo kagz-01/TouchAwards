@@ -44,10 +44,10 @@ export function CeremonialLifecycle({
             className={cn(
               "flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors",
               current
-                ? "border-[#e5bf68] bg-white/[0.1] text-[#fff8eb]"
+                ? "border-[#e5bf68] bg-white/10 text-[#fff8eb]"
                 : done
-                  ? "border-[#e5bf68]/40 bg-white/[0.04] text-[#fff8eb]/90"
-                  : "border-white/10 bg-white/[0.02] text-[#fff8eb]/55",
+                  ? "border-[#e5bf68]/40 bg-white/4 text-[#fff8eb]/90"
+                  : "border-white/10 bg-white/2 text-[#fff8eb]/55",
             )}
           >
             <span

@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PenTool } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
-import { EngraveFields } from "@/components/engrave";
+import LiveCustomizer from "@/components/LiveCustomizer";
 import { CeremonialLifecycle } from "@/components/lifecycle";
 import { AwardPreview } from "@/components/preview";
 import { BackLink, Button, Eyebrow } from "@/components/ui";
@@ -10,7 +11,14 @@ import { waLink } from "@/lib/brand";
 import { getProduct } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import { getCustomerOrder, saveProofDecision } from "@/lib/payments/functions";
-import { useShop, useShopReady, type CartLine, type Order } from "@/lib/store";
+import {
+  applyStudioDetailToEngraving,
+  sanitizeLinesForServer,
+  useShop,
+  useShopReady,
+  type CartLine,
+  type Order,
+} from "@/lib/store";
 import { formatDay, kes } from "@/lib/utils";
 
 export const Route = createFileRoute("/proof/$orderId")({
@@ -37,6 +45,7 @@ function ProofPage() {
   const [remoteError, setRemoteError] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [studioLineId, setStudioLineId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!ready || !reference) return;
@@ -107,7 +116,7 @@ function ProofPage() {
           reference: paymentReference,
           action,
           note: action === "request_change" ? note.trim() : "",
-          lines: currentOrder.lines,
+          lines: sanitizeLinesForServer(currentOrder.lines),
         },
       });
       setStatus(currentOrder.id, result.status, action === "request_change" ? note.trim() : "");
@@ -175,7 +184,7 @@ function ProofPage() {
           return (
             <li
               key={line.id}
-              className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-[10rem_1fr]"
+              className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:grid-cols-[10rem_1fr]"
             >
               <div className="overflow-hidden rounded-xl border border-[#e5bf68]/25">
                 <AwardPreview
@@ -183,7 +192,7 @@ function ProofPage() {
                   engraving={line.engraving}
                   name={line.names[0]}
                   backdrop="obsidian"
-                  className="aspect-square sm:aspect-[4/5]"
+                  className="aspect-square sm:aspect-4/5"
                 />
               </div>
               <div>
@@ -202,14 +211,33 @@ function ProofPage() {
                   </p>
                 )}
                 {locked ? (
-                  <p className="mt-3 text-sm">{line.engraving.lines.filter(Boolean).join(" · ")}</p>
+                  <p className="mt-3 text-sm">
+                    {line.engraving.customSummary ||
+                      line.engraving.lines.filter(Boolean).join(" · ")}
+                  </p>
                 ) : (
-                  <div className="mt-3">
-                    <EngraveFields
-                      product={product}
-                      value={line.engraving}
-                      onChange={(engraving) => patchLine(line.id, { engraving })}
-                    />
+                  <div className="mt-4 grid gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper p-3">
+                      <div className="min-w-0">
+                        <p className="font-mono text-[10px] tracking-wider text-brass-deep uppercase">
+                          {line.engraving.customizationPayload?.customization_type ??
+                            "Award Wording"}
+                        </p>
+                        <p className="mt-0.5 truncate text-sm text-ink">
+                          {line.engraving.customSummary ||
+                            line.engraving.lines.filter(Boolean).join(" · ") ||
+                            "No wording set yet"}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setStudioLineId(line.id)}
+                        className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-ink px-3.5 text-xs font-medium text-cream hover:bg-ink-soft"
+                      >
+                        <PenTool className="size-3.5" aria-hidden="true" />
+                        Edit in Studio
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -238,7 +266,8 @@ function ProofPage() {
           <div>
             <h2 className="font-display text-2xl">Ready to approve, or need a change?</h2>
             <p className="mt-1 text-sm text-ink-soft">
-              Approving sends this exact wording to our engraving workshop. Requesting a change keeps production paused.
+              Approving sends this exact wording to our engraving workshop. Requesting a change
+              keeps production paused.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -284,6 +313,35 @@ function ProofPage() {
           </details>
         </div>
       )}
+
+      {(() => {
+        if (!studioLineId) return null;
+        const targetLine = currentOrder.lines.find((l) => l.id === studioLineId);
+        const targetProduct = targetLine ? getProduct(targetLine.slug, products) : null;
+        if (!targetLine || !targetProduct) return null;
+        return (
+          <LiveCustomizer
+            baseImage={targetProduct.image}
+            productName={targetProduct.name}
+            materialType={targetProduct.material}
+            initialLines={targetLine.engraving.lines}
+            initialMethod={targetLine.engraving.brandingMethod}
+            initialBulkNames={targetLine.names}
+            onSaved={(detail) => {
+              patchLine(targetLine.id, {
+                names:
+                  detail.fulfillmentPayload.bulk_names.length > 0 &&
+                  detail.fulfillmentPayload.bulk_names.length <= targetLine.qty
+                    ? detail.fulfillmentPayload.bulk_names
+                    : targetLine.names,
+                engraving: applyStudioDetailToEngraving(targetLine.engraving, detail),
+              });
+              toast.success("Updated proof wording from Studio.");
+            }}
+            onClose={() => setStudioLineId(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

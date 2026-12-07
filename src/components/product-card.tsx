@@ -56,7 +56,9 @@ export function ProductCard({ product }: { product: Product }) {
           type="button"
           onClick={onToggleCompare}
           aria-pressed={isCompared}
-          aria-label={isCompared ? `Remove ${product.name} from comparison` : `Compare ${product.name}`}
+          aria-label={
+            isCompared ? `Remove ${product.name} from comparison` : `Compare ${product.name}`
+          }
           className={cn(
             "absolute right-3 bottom-3 inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium shadow-xs backdrop-blur-sm transition-colors",
             isCompared
@@ -64,7 +66,11 @@ export function ProductCard({ product }: { product: Product }) {
               : "border-line bg-cream/95 text-ink hover:border-brass",
           )}
         >
-          {isCompared ? <Check className="size-3" aria-hidden="true" /> : <Scale className="size-3" aria-hidden="true" />}
+          {isCompared ? (
+            <Check className="size-3" aria-hidden="true" />
+          ) : (
+            <Scale className="size-3" aria-hidden="true" />
+          )}
           <span>{isCompared ? "Comparing" : "Compare"}</span>
         </button>
       </div>

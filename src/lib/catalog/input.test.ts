@@ -49,8 +49,15 @@ test("catalog updates keep existing slugs stable for order history", () => {
 
 test("new catalog products require a valid template and five safe KES price breaks", () => {
   assert.equal(adminCatalogProductSchema.safeParse(productInput()).success, true);
-  assert.equal(adminCatalogProductSchema.safeParse(productInput({ templateSlug: undefined })).success, false);
-  assert.equal(adminCatalogProductSchema.safeParse(productInput({ prices: [1000, -1, 850, 800, 750] })).success, false);
+  assert.equal(
+    adminCatalogProductSchema.safeParse(productInput({ templateSlug: undefined })).success,
+    false,
+  );
+  assert.equal(
+    adminCatalogProductSchema.safeParse(productInput({ prices: [1000, -1, 850, 800, 750] }))
+      .success,
+    false,
+  );
 });
 
 test("award packs require bounded quantities and stable IDs", () => {
@@ -100,7 +107,8 @@ test("occasion categories keep stable IDs and unique, safe subcategories", () =>
     false,
   );
   assert.equal(
-    adminCatalogOccasionSchema.safeParse({ ...input, image: "/products/../../private.svg" }).success,
+    adminCatalogOccasionSchema.safeParse({ ...input, image: "/products/../../private.svg" })
+      .success,
     false,
   );
 });
@@ -108,5 +116,8 @@ test("occasion categories keep stable IDs and unique, safe subcategories", () =>
 test("product blurbs up to 400 characters remain valid", () => {
   const longBlurb =
     "A precision-crafted crystal recognition piece designed to honour outstanding achievement. Clear, substantial, and fully customisable with engraving or logo application — the perfect centrepiece for employee excellence awards, corporate milestones, and distinguished service recognition.";
-  assert.equal(adminCatalogProductSchema.safeParse(productInput({ blurb: longBlurb })).success, true);
+  assert.equal(
+    adminCatalogProductSchema.safeParse(productInput({ blurb: longBlurb })).success,
+    true,
+  );
 });

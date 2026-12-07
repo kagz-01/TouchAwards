@@ -1,8 +1,19 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Copy, Mail, Minus, Plus, ShieldCheck, Trash2, Truck, MessageCircle, X } from "lucide-react";
+import {
+  Copy,
+  Mail,
+  Minus,
+  PenTool,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  Truck,
+  MessageCircle,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { EngraveFields } from "@/components/engrave";
+import LiveCustomizer from "@/components/LiveCustomizer";
 import { AwardPreview } from "@/components/preview";
 import { BackLink, Button, Field, TextInput } from "@/components/ui";
 import { getBrandingMethod } from "@/lib/branding";
@@ -10,16 +21,19 @@ import { BRAND, waLink } from "@/lib/brand";
 import { ADDONS, SIZES, getProduct, lineTotal, type PlaceId, type Product } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import { priceCart } from "@/lib/pricing";
-import { CODES, useShop, useShopReady, type CartLine } from "@/lib/store";
+import {
+  CODES,
+  applyStudioDetailToEngraving,
+  useShop,
+  useShopReady,
+  type CartLine,
+} from "@/lib/store";
 import { formatDay, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/cart")({
   component: CartPage,
   head: () => ({
-    meta: [
-      { title: "Cart · TouchAwards" },
-      { name: "robots", content: "noindex,nofollow" },
-    ],
+    meta: [{ title: "Cart · TouchAwards" }, { name: "robots", content: "noindex,nofollow" }],
   }),
 });
 
@@ -109,7 +123,7 @@ function CartPage() {
               </h1>
             </div>
             {lines.length > 0 ? (
-              <p className="rounded-full border border-[#e5bf68]/35 bg-white/[0.06] px-3 py-1 font-mono text-xs text-[#f2d58e]">
+              <p className="rounded-full border border-[#e5bf68]/35 bg-white/6 px-3 py-1 font-mono text-xs text-[#f2d58e]">
                 {lines.length} {lines.length === 1 ? "line" : "lines"}
               </p>
             ) : null}
@@ -125,7 +139,10 @@ function CartPage() {
                 <p className="mt-2 text-sm leading-relaxed text-ink-soft">
                   Browse the catalogue, add a piece, then review names and wording here.
                 </p>
-                <Link to="/shop" className="mt-5 inline-flex min-h-12 items-center justify-center rounded-lg bg-ink px-5 text-sm text-cream">
+                <Link
+                  to="/shop"
+                  className="mt-5 inline-flex min-h-12 items-center justify-center rounded-lg bg-ink px-5 text-sm text-cream"
+                >
                   Shop awards
                 </Link>
               </div>
@@ -158,7 +175,14 @@ function CartPage() {
             <h2 className="font-display text-2xl">Order summary</h2>
 
             <div className="mt-5 grid gap-4 border-b border-line pb-5">
-              <Field label="Event date" hint={draft.eventDate ? "Used to check whether delivery is possible." : "Add the date for a clearer estimate."}>
+              <Field
+                label="Event date"
+                hint={
+                  draft.eventDate
+                    ? "Used to check whether delivery is possible."
+                    : "Add the date for a clearer estimate."
+                }
+              >
                 <TextInput
                   type="date"
                   value={draft.eventDate}
@@ -178,7 +202,10 @@ function CartPage() {
               </Field>
               {draft.place === "upcountry" ? (
                 <Field label="Town">
-                  <TextInput value={draft.town} onChange={(e) => setDraft({ town: e.target.value })} />
+                  <TextInput
+                    value={draft.town}
+                    onChange={(e) => setDraft({ town: e.target.value })}
+                  />
                 </Field>
               ) : null}
             </div>
@@ -200,7 +227,9 @@ function CartPage() {
 
             <div className="mt-5">
               <label className="block text-sm">
-                <span className="mb-1.5 block text-xs font-medium tracking-widest text-stone uppercase">Discount code</span>
+                <span className="mb-1.5 block text-xs font-medium tracking-widest text-stone uppercase">
+                  Discount code
+                </span>
                 <div className="flex gap-2">
                   <TextInput
                     value={draft.code}
@@ -209,13 +238,20 @@ function CartPage() {
                     className="min-w-0"
                   />
                   {draft.code ? (
-                    <button type="button" onClick={() => setDraft({ code: "" })} className="size-11 shrink-0 rounded-lg border border-line" aria-label="Clear discount code">
+                    <button
+                      type="button"
+                      onClick={() => setDraft({ code: "" })}
+                      className="size-11 shrink-0 rounded-lg border border-line"
+                      aria-label="Clear discount code"
+                    >
                       <X className="mx-auto size-4" />
                     </button>
                   ) : null}
                 </div>
               </label>
-              {draft.code && !rateKnown ? <p className="mt-2 text-xs text-brass-deep">That code is not active.</p> : null}
+              {draft.code && !rateKnown ? (
+                <p className="mt-2 text-xs text-brass-deep">That code is not active.</p>
+              ) : null}
             </div>
 
             <dl className="mt-5 grid gap-2 text-sm">
@@ -283,7 +319,8 @@ function CartPage() {
                 </a>
               </div>
               <p className="mt-2 text-xs text-stone">
-                Opens a message draft; attach your original logo file separately. Your cart stays saved in this browser.
+                Opens a message draft; attach your original logo file separately. Your cart stays
+                saved in this browser.
               </p>
             </div>
           </aside>
@@ -294,7 +331,13 @@ function CartPage() {
         <div className="sticky-bar-glass fixed inset-x-0 bottom-0 z-40 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
           <div className="mx-auto flex max-w-md items-center gap-3">
             <div className="min-w-0 flex-1">
-              <p className={miss ? "font-mono text-xs font-medium text-brass-deep" : "font-mono text-xs text-stone"}>
+              <p
+                className={
+                  miss
+                    ? "font-mono text-xs font-medium text-brass-deep"
+                    : "font-mono text-xs text-stone"
+                }
+              >
                 {miss ? `Ready ${formatDay(eta)} · check date` : `Ready ${formatDay(eta)}`}
               </p>
               <p className="font-display text-xl tabular-nums">{kes(priced.total)}</p>
@@ -326,6 +369,7 @@ function CartRow({
 }) {
   const product = getProduct(line.slug, products);
   const [open, setOpen] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
   const [namesText, setNamesText] = useState(line.names.join("\n"));
   if (!product) return null;
   const qty = Math.max(line.qty, line.names.filter(Boolean).length, 1);
@@ -345,121 +389,169 @@ function CartRow({
           />
         </div>
         <div className="min-w-0">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Link to="/shop/$slug" params={{ slug: product.slug }} className="block font-display text-xl leading-tight hover:text-brass-deep">
-              {product.name}
-            </Link>
-            <p className="mt-1 text-xs text-stone sm:text-sm">
-              {size ? `${size.label} · ` : ""}
-              {line.engraving.lines.filter(Boolean).join(" · ") || "No wording yet"}
-            </p>
-            <p className="mt-1 text-xs text-stone">
-              Lettering: {letteringLabel(line.engraving.font)} · Marking method:{" "}
-              {brandingMethod?.label ?? "confirm with the team"}
-            </p>
-            {line.engraving.logo ? (
-              <p className="mt-1 text-xs text-stone">
-                Logo stays in this browser; it is not attached to checkout.
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <Link
+                to="/shop/$slug"
+                params={{ slug: product.slug }}
+                className="block font-display text-xl leading-tight hover:text-brass-deep"
+              >
+                {product.name}
+              </Link>
+              <p className="mt-1 text-xs text-stone sm:text-sm">
+                {size ? `${size.label} · ` : ""}
+                {line.engraving.customSummary ||
+                  line.engraving.lines.filter(Boolean).join(" · ") ||
+                  "No wording yet"}
               </p>
-            ) : null}
+              <p className="mt-1 text-xs text-stone">
+                {line.engraving.customizationPayload?.customization_type
+                  ? `Finish: ${line.engraving.customizationPayload.customization_type}`
+                  : `Lettering: ${letteringLabel(line.engraving.font)} · Marking method: ${brandingMethod?.label ?? "confirm with the team"}`}
+              </p>
+              {line.engraving.customPreviewUrl ? (
+                <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-brass/50 bg-paper px-2.5 py-0.5 font-mono text-[10px] font-semibold text-brass-deep uppercase">
+                  Live Studio Proof Attached
+                </span>
+              ) : null}
+            </div>
+            <p className="shrink-0 font-display text-lg tabular-nums sm:text-xl">
+              {kes(lineTotal(product, qty, line.sizeId, line.addons))}
+            </p>
           </div>
-          <p className="shrink-0 font-display text-lg tabular-nums sm:text-xl">{kes(lineTotal(product, qty, line.sizeId, line.addons))}</p>
-        </div>
-        {!line.engraving.lines[0].trim() && line.names.length === 0 ? (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brass/40 bg-paper px-3 py-2 text-xs">
-            <span className="text-brass-deep">No recipient name added yet — add wording now or on your proof.</span>
+          {!line.engraving.lines[0].trim() && line.names.length === 0 ? (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brass/40 bg-paper px-3 py-2 text-xs">
+              <span className="text-brass-deep">
+                No recipient name added yet — add wording now or on your proof.
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className="font-medium text-ink underline underline-offset-2"
+              >
+                Add wording
+              </button>
+            </div>
+          ) : null}
+          {line.names.length > 1 ? (
+            <p className="mt-2 rounded-lg bg-paper px-3 py-2 text-xs text-ink-soft">
+              {line.names.length} names · First name:{" "}
+              <span className="font-medium text-ink">{line.names[0]}</span>
+            </p>
+          ) : null}
+          {line.addons.length > 0 ? (
+            <p className="mt-1 text-xs text-stone">
+              {line.addons
+                .map((id) => ADDONS.find((addon) => addon.id === id)?.label)
+                .filter(Boolean)
+                .join(", ")}
+            </p>
+          ) : null}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div
+              className="flex min-h-11 items-center rounded-lg border border-line bg-cream"
+              aria-label="Quantity"
+            >
+              <button
+                type="button"
+                className="grid size-11 place-items-center"
+                disabled={qty <= Math.max(line.names.length, 1)}
+                onClick={() =>
+                  onChange(line.id, { qty: Math.max(Math.max(line.names.length, 1), qty - 1) })
+                }
+                aria-label="Decrease quantity"
+              >
+                <Minus className="size-4" />
+              </button>
+              <span className="min-w-8 text-center text-sm tabular-nums">{qty}</span>
+              <button
+                type="button"
+                className="grid size-11 place-items-center"
+                onClick={() => onChange(line.id, { qty: qty + 1 })}
+                aria-label="Increase quantity"
+              >
+                <Plus className="size-4" />
+              </button>
+            </div>
             <button
               type="button"
-              onClick={() => setOpen(true)}
-              className="font-medium text-ink underline underline-offset-2"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-brass/50 bg-paper px-3 text-xs font-medium text-ink hover:border-brass sm:text-sm"
+              onClick={() => setStudioOpen(true)}
             >
-              Add wording
+              <PenTool className="size-3.5 text-brass-deep" aria-hidden="true" />
+              {line.engraving.customPreviewUrl ? "Edit in Studio" : "Open Studio"}
             </button>
-          </div>
-        ) : null}
-        {line.names.length > 1 ? (
-          <p className="mt-2 rounded-lg bg-paper px-3 py-2 text-xs text-ink-soft">
-            {line.names.length} names · First name: <span className="font-medium text-ink">{line.names[0]}</span>
-          </p>
-        ) : null}
-        {line.addons.length > 0 ? (
-          <p className="mt-1 text-xs text-stone">
-            {line.addons.map((id) => ADDONS.find((addon) => addon.id === id)?.label).filter(Boolean).join(", ")}
-          </p>
-        ) : null}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <div className="flex min-h-11 items-center rounded-lg border border-line bg-cream" aria-label="Quantity">
             <button
               type="button"
-              className="grid size-11 place-items-center"
-              disabled={qty <= Math.max(line.names.length, 1)}
-              onClick={() => onChange(line.id, { qty: Math.max(Math.max(line.names.length, 1), qty - 1) })}
-              aria-label="Decrease quantity"
+              className="min-h-11 rounded-lg border border-line px-3 text-xs sm:text-sm"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
             >
-              <Minus className="size-4" />
+              {open ? "Hide roster" : "Names list"}
             </button>
-            <span className="min-w-8 text-center text-sm tabular-nums">{qty}</span>
             <button
               type="button"
-              className="grid size-11 place-items-center"
-              onClick={() => onChange(line.id, { qty: qty + 1 })}
-              aria-label="Increase quantity"
+              className="ml-auto grid size-11 place-items-center rounded-lg text-stone hover:bg-paper hover:text-ink"
+              onClick={() => onRemove(line.id)}
+              aria-label={`Remove ${product.name}`}
             >
-              <Plus className="size-4" />
+              <Trash2 className="size-4" />
             </button>
           </div>
-          <button
-            type="button"
-            className="min-h-11 rounded-lg border border-line px-3 text-xs sm:text-sm"
-            onClick={() => setOpen((value) => !value)}
-            aria-expanded={open}
-          >
-            {open ? "Close wording" : "Edit wording"}
-          </button>
-          <button
-            type="button"
-            className="ml-auto grid size-11 place-items-center rounded-lg text-stone hover:bg-paper hover:text-ink"
-            onClick={() => onRemove(line.id)}
-            aria-label={`Remove ${product.name}`}
-          >
-            <Trash2 className="size-4" />
-          </button>
-        </div>
         </div>
       </div>
-        {open ? (
-          <div className="mt-4 grid gap-3 rounded-xl border-t border-line bg-paper px-3 py-4 sm:px-4">
-            <EngraveFields
-              product={product}
-              value={line.engraving}
-              onChange={(engraving) => onChange(line.id, { engraving })}
+      {open ? (
+        <div className="mt-4 grid gap-3 rounded-xl border-t border-line bg-paper px-3 py-4 sm:px-4">
+          <label className="block text-sm text-ink-soft">
+            Recipient names, one per line
+            <textarea
+              value={namesText}
+              onChange={(e) => {
+                const text = e.target.value;
+                setNamesText(text);
+                const names = text
+                  .split(/\n/)
+                  .map((row) => row.split(",")[0]?.trim() ?? "")
+                  .filter(Boolean);
+                onChange(line.id, {
+                  names,
+                  qty: Math.max(line.qty, names.length, 1),
+                  engraving: {
+                    ...line.engraving,
+                    lines: [
+                      names[0] ?? line.engraving.lines[0],
+                      line.engraving.lines[1],
+                      line.engraving.lines[2],
+                    ],
+                  },
+                });
+              }}
+              className="mt-1 min-h-28 w-full rounded-xl border border-line bg-cream px-3 py-2 text-base"
             />
-            <label className="block text-sm text-ink-soft">
-              Names, one per line
-              <textarea
-                value={namesText}
-                onChange={(e) => {
-                  const text = e.target.value;
-                  setNamesText(text);
-                  const names = text
-                    .split(/\n/)
-                    .map((row) => row.split(",")[0]?.trim() ?? "")
-                    .filter(Boolean);
-                  onChange(line.id, {
-                    names,
-                    qty: Math.max(line.qty, names.length, 1),
-                    engraving: {
-                      ...line.engraving,
-                      lines: [names[0] ?? line.engraving.lines[0], line.engraving.lines[1], line.engraving.lines[2]],
-                    },
-                  });
-                }}
-                className="mt-1 min-h-28 w-full border border-line bg-paper px-3 py-2 text-base"
-              />
-            </label>
-          </div>
-        ) : null}
+          </label>
+        </div>
+      ) : null}
+      {studioOpen ? (
+        <LiveCustomizer
+          baseImage={product.image}
+          productName={product.name}
+          materialType={product.material}
+          initialLines={line.engraving.lines}
+          initialMethod={line.engraving.brandingMethod}
+          initialBulkNames={line.names}
+          onSaved={(detail) => {
+            const nextNames = detail.fulfillmentPayload.bulk_names;
+            if (nextNames.length > 0) setNamesText(nextNames.join("\n"));
+            onChange(line.id, {
+              qty: nextNames.length > 0 ? nextNames.length : Math.max(line.qty, detail.quantity),
+              names: nextNames.length > 0 ? nextNames : line.names,
+              engraving: applyStudioDetailToEngraving(line.engraving, detail),
+            });
+            toast.success(`Updated Studio design for ${product.name}.`);
+          }}
+          onClose={() => setStudioOpen(false)}
+        />
+      ) : null}
     </li>
   );
 }

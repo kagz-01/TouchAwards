@@ -22,7 +22,7 @@ function OrdersPage() {
     <div>
       <section className="hero-obsidian-stage border-b border-[#e5bf68]/20 px-4 py-10 sm:px-6 sm:py-12">
         <div className="mx-auto max-w-4xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/[0.05] px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/5 px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
             <Package className="size-3.5" aria-hidden="true" />
             <span>Orders &amp; quotes on this browser</span>
           </div>
@@ -38,7 +38,7 @@ function OrdersPage() {
 
       <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
         {orders.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-cream p-8 shadow-[var(--shadow-border)]">
+          <div className="rounded-2xl border border-line bg-cream p-8 shadow-(--shadow-border)">
             <p className="text-sm text-ink-soft">No orders saved on this browser yet.</p>
             <Link
               to="/shop"
@@ -56,7 +56,7 @@ function OrdersPage() {
               return (
                 <li
                   key={order.id}
-                  className="spotlight-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5"
+                  className="spotlight-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:p-5"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -100,7 +100,7 @@ function OrdersPage() {
               {quotes.map((quote) => (
                 <li
                   key={quote.id}
-                  className="spotlight-card rounded-2xl border border-line bg-cream p-4 text-sm whitespace-pre-wrap shadow-[var(--shadow-border)]"
+                  className="spotlight-card rounded-2xl border border-line bg-cream p-4 text-sm whitespace-pre-wrap shadow-(--shadow-border)"
                 >
                   <p className="font-mono text-xs font-semibold text-brass-deep">{quote.id}</p>
                   <p className="mt-1 text-ink-soft">{quote.summary}</p>

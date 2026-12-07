@@ -73,7 +73,7 @@ function ContactPage() {
           <dl className="mt-6 grid gap-3 sm:grid-cols-2">
             <a
               href={waLink(WHATSAPP_ENQUIRY_TEMPLATE)}
-              className="spotlight-card rounded-2xl border border-brass/40 bg-cream p-4 shadow-[var(--shadow-border)] transition-colors hover:border-brass"
+              className="spotlight-card rounded-2xl border border-brass/40 bg-cream p-4 shadow-(--shadow-border) transition-colors hover:border-brass"
             >
               <dt className="flex items-center gap-2 font-mono text-xs text-brass-deep uppercase">
                 <MessageCircle className="size-4" aria-hidden="true" />
@@ -83,7 +83,7 @@ function ContactPage() {
             </a>
             <a
               href={`tel:${BRAND.phoneTel}`}
-              className="spotlight-card rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] transition-colors hover:border-brass"
+              className="spotlight-card rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) transition-colors hover:border-brass"
             >
               <dt className="flex items-center gap-2 font-mono text-xs text-stone uppercase">
                 <Phone className="size-4 text-brass-deep" aria-hidden="true" />
@@ -93,7 +93,7 @@ function ContactPage() {
             </a>
             <a
               href={`mailto:${BRAND.email}`}
-              className="spotlight-card rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] transition-colors hover:border-brass"
+              className="spotlight-card rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) transition-colors hover:border-brass"
             >
               <dt className="flex items-center gap-2 font-mono text-xs text-stone uppercase">
                 <Mail className="size-4 text-brass-deep" aria-hidden="true" />
@@ -103,7 +103,7 @@ function ContactPage() {
             </a>
             <a
               href={BRAND.maps}
-              className="spotlight-card rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] transition-colors hover:border-brass"
+              className="spotlight-card rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) transition-colors hover:border-brass"
             >
               <dt className="flex items-center gap-2 font-mono text-xs text-stone uppercase">
                 <MapPin className="size-4 text-brass-deep" aria-hidden="true" />
@@ -117,7 +117,7 @@ function ContactPage() {
           </dl>
         </div>
 
-        <div className="rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)] sm:p-6">
+        <div className="rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border) sm:p-6">
           <QuoteForm />
         </div>
       </div>

@@ -54,11 +54,17 @@ function LegalPage() {
       <div className="mx-auto max-w-3xl px-4 py-16">
         <h1 className="font-display text-3xl">That page is not drafted.</h1>
         <p className="mt-4 text-sm">
-          <Link to="/legal/$page" params={{ page: "terms" }} className="underline">Terms</Link>
+          <Link to="/legal/$page" params={{ page: "terms" }} className="underline">
+            Terms
+          </Link>
           {" · "}
-          <Link to="/legal/$page" params={{ page: "privacy" }} className="underline">Privacy</Link>
+          <Link to="/legal/$page" params={{ page: "privacy" }} className="underline">
+            Privacy
+          </Link>
           {" · "}
-          <Link to="/legal/$page" params={{ page: "returns" }} className="underline">Returns</Link>
+          <Link to="/legal/$page" params={{ page: "returns" }} className="underline">
+            Returns
+          </Link>
         </p>
       </div>
     );

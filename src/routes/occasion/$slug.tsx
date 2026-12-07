@@ -4,13 +4,7 @@ import { ProductCard } from "@/components/product-card";
 import { BackLink, CeremonialRule, Eyebrow } from "@/components/ui";
 import { useScrollRevealRef } from "@/lib/motion";
 import { canonicalUrl } from "@/lib/seo";
-import {
-  ARTICLES,
-  QTY_BANDS,
-  WORDING,
-  filterProducts,
-  sortProducts,
-} from "@/lib/catalog";
+import { ARTICLES, QTY_BANDS, WORDING, filterProducts, sortProducts } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import { getPublicCatalog } from "@/lib/catalog/functions";
 import { useShop } from "@/lib/store";
@@ -91,7 +85,7 @@ function OccasionPage() {
             <img
               src={occasion.image}
               alt={`${occasion.title} award collection`}
-              className="h-52 w-full rounded-2xl bg-[#fbf7ef] object-contain p-4 sm:h-80 lg:h-full lg:max-h-[24rem]"
+              className="h-52 w-full rounded-2xl bg-[#fbf7ef] object-contain p-4 sm:h-80 lg:h-full lg:max-h-96"
             />
           </div>
           <div className="flex flex-col justify-center px-4 py-10 sm:px-8 lg:px-12">
@@ -102,7 +96,7 @@ function OccasionPage() {
               {occasion.title}
             </h1>
             <p className="mt-4 max-w-md text-[#fff8eb]/82">{occasion.lede}</p>
-            <div className="mt-6 max-w-md rounded-2xl border border-white/20 bg-white/[0.06] p-4 backdrop-blur-md">
+            <div className="mt-6 max-w-md rounded-2xl border border-white/20 bg-white/6 p-4 backdrop-blur-md">
               <label className="flex flex-col gap-1.5 font-mono text-[11px] tracking-wider text-[#f2d58e] uppercase sm:flex-row sm:items-center sm:justify-between">
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarCheck2 className="size-3.5" aria-hidden="true" />
@@ -112,7 +106,7 @@ function OccasionPage() {
                   type="date"
                   value={draft.eventDate}
                   onChange={(e) => setDraft({ eventDate: e.target.value })}
-                  className="min-h-10 rounded-lg border border-white/25 bg-[#16090b] px-2.5 font-sans text-sm font-normal normal-case text-[#fff8eb] [color-scheme:dark]"
+                  className="min-h-10 rounded-lg border border-white/25 bg-[#16090b] px-2.5 font-sans text-sm font-normal normal-case text-[#fff8eb] scheme-dark"
                 />
               </label>
               <p className="mt-2 text-xs text-[#fff8eb]/80">

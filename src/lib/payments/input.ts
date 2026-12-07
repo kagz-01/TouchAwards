@@ -1,6 +1,28 @@
 import { z } from "zod";
 import type { BrandingMethodId } from "@/lib/branding";
 
+const customizationPayloadSchema = z.object({
+  product_name: z.string().trim().max(180),
+  customization_type: z.string().trim().max(80),
+  text_elements: z
+    .array(
+      z.object({
+        text: z.string().max(120),
+        font: z.string().max(80),
+        size: z.number().min(6).max(200),
+        color: z.string().max(40),
+        x: z.number(),
+        y: z.number(),
+        bold: z.boolean(),
+        italic: z.boolean(),
+      }),
+    )
+    .max(30),
+  has_logo: z.boolean(),
+  bulk_names: z.array(z.string().trim().max(100)).max(500),
+  preview_url: z.string().url().max(500).nullable().optional(),
+});
+
 const lineSchema = z.object({
   id: z.string().min(1).max(80),
   slug: z.string().min(1).max(160),
@@ -13,6 +35,9 @@ const lineSchema = z.object({
     brandingMethod: z
       .enum(["laser-etch", "sandblast", "co2-laser", "laser-mark", "uv-print"])
       .optional() satisfies z.ZodType<BrandingMethodId | undefined>,
+    customPreviewUrl: z.string().url().max(500).optional(),
+    customSummary: z.string().trim().max(500).optional(),
+    customizationPayload: customizationPayloadSchema.optional(),
   }),
   names: z.array(z.string().trim().min(1).max(100)).max(500),
   addons: z

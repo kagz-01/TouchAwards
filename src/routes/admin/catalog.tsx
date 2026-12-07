@@ -5,10 +5,7 @@ import { toast } from "sonner";
 import { AdminErrorBanner, AdminPageHeader } from "@/components/admin-ui";
 import { Button } from "@/components/ui";
 import { useCatalog } from "@/lib/catalog/context";
-import {
-  listAdminCatalog,
-  saveAdminCatalogProduct,
-} from "@/lib/catalog/functions";
+import { listAdminCatalog, saveAdminCatalogProduct } from "@/lib/catalog/functions";
 import type { AdminCatalogProduct } from "@/lib/catalog/service.server";
 import { materialLabel, type OccasionId, type Product } from "@/lib/catalog";
 import { cn, kes } from "@/lib/utils";
@@ -325,7 +322,9 @@ function AdminCatalogPage() {
                       variant="ghost"
                       className="rounded-xl"
                       onClick={() => {
-                        const template = products.find((product) => product.slug === draft.targetSlug);
+                        const template = products.find(
+                          (product) => product.slug === draft.targetSlug,
+                        );
                         if (template) startNew(template);
                       }}
                     >
@@ -340,7 +339,7 @@ function AdminCatalogPage() {
                   artwork and copy before publishing.
                 </p>
               ) : null}
-              <div className="mt-4 grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-2 sm:p-5">
+              <div className="mt-4 grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:grid-cols-2 sm:p-5">
                 <label className="grid gap-1.5 text-sm">
                   Product name
                   <input

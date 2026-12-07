@@ -27,7 +27,7 @@ function InspirationIndex() {
           aria-hidden="true"
         />
         <div className="relative z-10 mx-auto max-w-5xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/[0.05] px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/5 px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
             <BookOpen className="size-3.5" aria-hidden="true" />
             <span>Field notes &amp; buyer guides · {ARTICLES.length} essays</span>
           </div>
@@ -48,7 +48,7 @@ function InspirationIndex() {
               <Link
                 to="/inspiration/$slug"
                 params={{ slug: article.slug }}
-                className="image-card spotlight-card flex h-full flex-col rounded-2xl border border-line bg-cream p-6 shadow-[var(--shadow-border)]"
+                className="image-card spotlight-card flex h-full flex-col rounded-2xl border border-line bg-cream p-6 shadow-(--shadow-border)"
               >
                 <div className="flex items-center justify-between gap-2 font-mono text-xs text-brass-deep">
                   <span>0{idx + 1}</span>

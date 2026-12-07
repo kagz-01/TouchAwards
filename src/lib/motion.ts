@@ -74,9 +74,7 @@ export function useScrollRevealRef<T extends HTMLElement = HTMLDivElement>() {
  * Lightweight GPU-only vertical scroll parallax for desktop media frames.
  * Writes `--scroll-parallax-y` on the ref via requestAnimationFrame with zero re-renders.
  */
-export function useVerticalParallaxRef<T extends HTMLElement = HTMLElement>(
-  maxOffset = 22,
-) {
+export function useVerticalParallaxRef<T extends HTMLElement = HTMLElement>(maxOffset = 22) {
   const ref = useRef<T>(null);
 
   useEffect(() => {

@@ -38,10 +38,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 type Overview = Awaited<ReturnType<typeof getAdminOrderOverview>>;
-type OverviewBadgeKey =
-  | "orders_attention"
-  | "quote_follow_up"
-  | "out_for_delivery";
+type OverviewBadgeKey = "orders_attention" | "quote_follow_up" | "out_for_delivery";
 
 type NavItem = {
   to:
@@ -118,10 +115,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
 export const Route = createFileRoute("/admin")({
   component: AdminLayout,
   head: () => ({
-    meta: [
-      { title: "TouchAwards Desk" },
-      { name: "robots", content: "noindex,nofollow" },
-    ],
+    meta: [{ title: "TouchAwards Desk" }, { name: "robots", content: "noindex,nofollow" }],
   }),
 });
 
@@ -431,9 +425,7 @@ function AdminLayout() {
             className={cn(
               "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
               collapsed && "justify-center px-0",
-              isHome
-                ? "bg-ink text-cream shadow-xs"
-                : "text-ink hover:bg-paper-deep",
+              isHome ? "bg-ink text-cream shadow-xs" : "text-ink hover:bg-paper-deep",
             )}
           >
             <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
@@ -554,9 +546,7 @@ function AdminLayout() {
                             <span
                               className={cn(
                                 "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums",
-                                active
-                                  ? "bg-brass text-[#26090c]"
-                                  : "bg-paper-deep text-ink",
+                                active ? "bg-brass text-[#26090c]" : "bg-paper-deep text-ink",
                               )}
                             >
                               {count > 99 ? "99+" : count}
@@ -652,7 +642,7 @@ function AdminLayout() {
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-ink/45 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-ink/45 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
@@ -691,9 +681,7 @@ function AdminLayout() {
                 <span className="truncate font-display text-sm font-semibold sm:text-base">
                   TouchAwards Desk
                 </span>
-                <span className="hidden truncate text-xs text-stone md:inline">
-                  / {pageTitle}
-                </span>
+                <span className="hidden truncate text-xs text-stone md:inline">/ {pageTitle}</span>
               </Link>
             </div>
 
@@ -712,7 +700,9 @@ function AdminLayout() {
                 type="button"
                 onClick={() => setAlertsOpen((prev) => !prev)}
                 aria-label={
-                  totalAlerts > 0 ? `${totalAlerts} operational items need attention` : "No operational alerts"
+                  totalAlerts > 0
+                    ? `${totalAlerts} operational items need attention`
+                    : "No operational alerts"
                 }
                 title="Operational alerts"
                 className="relative grid size-10 place-items-center rounded-xl border border-line bg-cream text-ink transition-colors hover:border-brass"
@@ -732,7 +722,11 @@ function AdminLayout() {
                 title={theme === "light" ? "Dark theme" : "Light theme"}
                 className="grid size-10 place-items-center rounded-xl border border-line bg-cream text-ink transition-colors hover:border-brass"
               >
-                {theme === "light" ? <Moon className="size-4" /> : <Sun className="size-4 text-brass" />}
+                {theme === "light" ? (
+                  <Moon className="size-4" />
+                ) : (
+                  <Sun className="size-4 text-brass" />
+                )}
               </button>
 
               {installPrompt ? (
@@ -753,7 +747,9 @@ function AdminLayout() {
                 disabled={signingOut}
                 onClick={() => void handleSignOut()}
                 aria-label="Lock Desk & sign out"
-                title={actorLabel ? `Signed in (${actorLabel}) · Lock Desk` : "Lock Desk & sign out"}
+                title={
+                  actorLabel ? `Signed in (${actorLabel}) · Lock Desk` : "Lock Desk & sign out"
+                }
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-cream px-2.5 text-xs font-medium text-ink transition-colors hover:border-brass disabled:opacity-50"
               >
                 <LogOut className="size-4" aria-hidden="true" />
@@ -907,7 +903,7 @@ function AdminLayout() {
       {/* Quick Jump Command Palette */}
       {commandOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-ink/45 px-4 pt-16 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-ink/45 px-4 pt-16 backdrop-blur-xs"
           onClick={() => setCommandOpen(false)}
         >
           <div

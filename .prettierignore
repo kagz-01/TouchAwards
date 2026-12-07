@@ -1,0 +1,7 @@
+dist/
+.output/
+.nitro/
+.vercel/
+.tanstack/
+node_modules/
+src/routeTree.gen.ts

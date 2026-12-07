@@ -91,7 +91,7 @@ function AdminDeskLoginPage() {
       <Toaster position="top-center" />
       <div className="w-full max-w-sm">
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl border border-[#e5bf68]/45 bg-gradient-to-br from-[#712125] to-[#35191c] font-display text-lg font-bold tracking-tight text-[#fff5e4] shadow-[0_12px_32px_rgb(0_0_0/45%)]">
+          <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl border border-[#e5bf68]/45 bg-linear-to-br from-[#712125] to-[#35191c] font-display text-lg font-bold tracking-tight text-[#fff5e4] shadow-[0_12px_32px_rgb(0_0_0/45%)]">
             TA
           </div>
           <p className="font-mono text-[11px] font-semibold tracking-[0.22em] text-[#e5bf68] uppercase">
@@ -112,8 +112,9 @@ function AdminDeskLoginPage() {
               role="alert"
               className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-950"
             >
-              Server desk password is not set yet. Add <code className="font-mono">ADMIN_API_KEY</code>{" "}
-              in your environment or sign in with an allowlisted <code className="font-mono">ADMIN_EMAILS</code> account below.
+              Server desk password is not set yet. Add{" "}
+              <code className="font-mono">ADMIN_API_KEY</code> in your environment or sign in with
+              an allowlisted <code className="font-mono">ADMIN_EMAILS</code> account below.
             </p>
           ) : null}
 

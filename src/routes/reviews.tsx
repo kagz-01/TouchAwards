@@ -41,9 +41,7 @@ function CustomerReviewsPage() {
 
   const stats = useMemo(() => {
     const count = reviews.length;
-    const avg = count
-      ? (reviews.reduce((sum, r) => sum + r.rating, 0) / count).toFixed(1)
-      : null;
+    const avg = count ? (reviews.reduce((sum, r) => sum + r.rating, 0) / count).toFixed(1) : null;
     const verifiedCount = reviews.filter((r) => r.isVerifiedPurchase).length;
     return { count, avg, verifiedCount };
   }, [reviews]);
@@ -89,7 +87,7 @@ function CustomerReviewsPage() {
         />
         <div className="relative z-10 mx-auto flex max-w-6xl flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/[0.05] px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/5 px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
               <Sparkles className="size-3.5" aria-hidden="true" />
               <span>From the award table · Moderated feedback</span>
             </div>
@@ -103,7 +101,7 @@ function CustomerReviewsPage() {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <div className="rounded-2xl border border-white/18 bg-white/[0.06] px-4 py-3 text-[#fff8eb] backdrop-blur-sm">
+            <div className="rounded-2xl border border-white/18 bg-white/6 px-4 py-3 text-[#fff8eb] backdrop-blur-sm">
               <p className="font-mono text-[10px] tracking-wider text-[#f2d58e] uppercase">
                 Average score
               </p>
@@ -112,7 +110,7 @@ function CustomerReviewsPage() {
                 {stats.avg ? `${stats.avg} / 5` : "—"}
               </p>
             </div>
-            <div className="rounded-2xl border border-white/18 bg-white/[0.06] px-4 py-3 text-[#fff8eb] backdrop-blur-sm">
+            <div className="rounded-2xl border border-white/18 bg-white/6 px-4 py-3 text-[#fff8eb] backdrop-blur-sm">
               <p className="font-mono text-[10px] tracking-wider text-[#f2d58e] uppercase">
                 Published
               </p>
@@ -150,7 +148,7 @@ function CustomerReviewsPage() {
             </div>
             <form
               onSubmit={submit}
-              className="grid gap-4 rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)]"
+              className="grid gap-4 rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border)"
             >
               <Field label="Award or trophy">
                 <SelectInput
@@ -291,7 +289,7 @@ function CustomerReviewsPage() {
                 return (
                   <li
                     key={review.id}
-                    className="spotlight-card flex flex-col rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)] sm:p-6"
+                    className="spotlight-card flex flex-col rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border) sm:p-6"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <p

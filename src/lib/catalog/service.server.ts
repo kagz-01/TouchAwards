@@ -164,10 +164,12 @@ async function ensureBundledCatalog() {
     JSON.stringify(reference.data),
     reference.sortOrder,
   ]);
-  const referenceRows = references.map((_, index) => {
-    const first = index * 4 + 1;
-    return `($${first}, $${first + 1}, $${first + 2}::jsonb, $${first + 3}, TRUE)`;
-  }).join(", ");
+  const referenceRows = references
+    .map((_, index) => {
+      const first = index * 4 + 1;
+      return `($${first}, $${first + 1}, $${first + 2}::jsonb, $${first + 3}, TRUE)`;
+    })
+    .join(", ");
   await sql.query(
     `INSERT INTO catalog_reference_items (kind, id, data, sort_order, is_published)
      VALUES ${referenceRows}
@@ -370,10 +372,7 @@ export async function saveAdminCatalogPack(raw: unknown, adminEmail: AdminActor)
   return { id: saved[0].id };
 }
 
-export async function saveAdminCatalogProduct(
-  raw: unknown,
-  adminEmail: AdminActor,
-) {
+export async function saveAdminCatalogProduct(raw: unknown, adminEmail: AdminActor) {
   const actorLabel = assertAdminEmail(adminEmail);
   const input: AdminCatalogProductInput = adminCatalogProductSchema.parse(raw);
   const sql = await getSql();
@@ -470,10 +469,7 @@ export async function saveAdminCatalogProduct(
   return { slug: saved[0].slug };
 }
 
-export async function getAdminCatalogEvents(
-  productSlug: string,
-  adminEmail: AdminActor,
-) {
+export async function getAdminCatalogEvents(productSlug: string, adminEmail: AdminActor) {
   assertAdminEmail(adminEmail);
   const sql = await getSql();
   return sql.query(

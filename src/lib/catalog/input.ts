@@ -41,9 +41,7 @@ function validateOccasionSubcategories(
   }
 }
 
-export const catalogOccasionSchema = occasionDataSchema.superRefine(
-  validateOccasionSubcategories,
-);
+export const catalogOccasionSchema = occasionDataSchema.superRefine(validateOccasionSubcategories);
 
 export const adminCatalogOccasionSchema = occasionDataSchema
   .extend({
@@ -66,7 +64,12 @@ export const productDataSchema = z.object({
   slug: slugSchema,
   legacySlug: slugSchema.optional(),
   catalogTags: z.array(z.string().max(40)).max(30).optional(),
-  sku: z.string().trim().min(2).max(40).regex(/^[A-Za-z0-9-]+$/),
+  sku: z
+    .string()
+    .trim()
+    .min(2)
+    .max(40)
+    .regex(/^[A-Za-z0-9-]+$/),
   name: z.string().trim().min(2).max(120),
   image: imagePathSchema,
   gallery: z.array(imagePathSchema).min(1).max(12),
@@ -96,7 +99,10 @@ export const productDataSchema = z.object({
     top: z.string().regex(/^\d+(?:\.\d+)?%$/),
     left: z.string().regex(/^\d+(?:\.\d+)?%$/),
     width: z.string().regex(/^\d+(?:\.\d+)?%$/),
-    height: z.string().regex(/^\d+(?:\.\d+)?%$/).optional(),
+    height: z
+      .string()
+      .regex(/^\d+(?:\.\d+)?%$/)
+      .optional(),
     ink: z.enum(["ink", "paper"]),
   }),
 });
@@ -106,7 +112,12 @@ export const adminCatalogProductSchema = z
     targetSlug: slugSchema.optional(),
     templateSlug: slugSchema.optional(),
     slug: slugSchema,
-    sku: z.string().trim().min(2).max(40).regex(/^[A-Za-z0-9-]+$/),
+    sku: z
+      .string()
+      .trim()
+      .min(2)
+      .max(40)
+      .regex(/^[A-Za-z0-9-]+$/),
     name: z.string().trim().min(2).max(120),
     blurb: z.string().trim().min(5).max(400),
     story: z.string().trim().min(10).max(1200),

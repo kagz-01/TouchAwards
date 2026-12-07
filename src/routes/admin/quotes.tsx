@@ -217,9 +217,8 @@ function AdminQuotesPage() {
               label="Filter quote status"
               options={quoteFilters.map((option) => ({
                 ...option,
-                count: quotes.filter(
-                  (quote) => option.id === "all" || quote.status === option.id,
-                ).length,
+                count: quotes.filter((quote) => option.id === "all" || quote.status === option.id)
+                  .length,
               }))}
               value={filter}
               onChange={setFilter}
@@ -256,7 +255,7 @@ function AdminQuotesPage() {
                 return (
                   <li
                     key={quote.id}
-                    className="rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5"
+                    className="rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:p-5"
                   >
                     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] lg:items-center">
                       <div className="min-w-0">

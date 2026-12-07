@@ -1,5 +1,15 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Menu, MessageCircle, Moon, PackageCheck, Phone, Search, ShoppingBag, Sun, X } from "lucide-react";
+import {
+  Menu,
+  MessageCircle,
+  Moon,
+  PackageCheck,
+  Phone,
+  Search,
+  ShoppingBag,
+  Sun,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { BRAND, waLink, WHATSAPP_ENQUIRY_TEMPLATE } from "@/lib/brand";
@@ -182,9 +192,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5 text-xs sm:px-6 sm:py-2">
           <p>
             <span className="sm:hidden">{announcement.mobile}</span>
-            <span className="hidden sm:inline">
-              {announcement.desktop}
-            </span>
+            <span className="hidden sm:inline">{announcement.desktop}</span>
           </p>
           <a
             href={`tel:${BRAND.phoneTel}`}
@@ -199,7 +207,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           type="button"
           tabIndex={-1}
           aria-hidden="true"
-          className="fixed inset-0 z-30 bg-ink/35 backdrop-blur-[2px] lg:hidden"
+          className="fixed inset-0 z-30 bg-ink/35 backdrop-blur-xs lg:hidden"
           onClick={() => {
             setOpen(false);
             menuButtonRef.current?.focus();
@@ -286,7 +294,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <form onSubmit={onSearch} className="ml-auto hidden min-w-0 flex-1 items-center lg:flex lg:max-w-xs">
+          <form
+            onSubmit={onSearch}
+            className="ml-auto hidden min-w-0 flex-1 items-center lg:flex lg:max-w-xs"
+          >
             <label className="relative w-full">
               <span className="sr-only">Search awards</span>
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone" />
@@ -362,7 +373,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </div>
         {mobileSearchOpen ? (
           <div className="border-t border-line bg-paper px-4 py-2.5 lg:hidden">
-            <form onSubmit={onSearch} className="relative mx-auto flex max-w-6xl items-center gap-2">
+            <form
+              onSubmit={onSearch}
+              className="relative mx-auto flex max-w-6xl items-center gap-2"
+            >
               <label htmlFor="mobile-header-search" className="sr-only">
                 Search awards
               </label>
@@ -548,7 +562,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
         >
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <p className="text-sm font-medium">
-              <span className="font-mono text-brass-deep">{compare.length}/3</span> awards ready to compare
+              <span className="font-mono text-brass-deep">{compare.length}/3</span> awards ready to
+              compare
             </p>
             <div className="flex items-center gap-2">
               <Link
@@ -661,11 +676,17 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs sm:px-6">
             <p className="text-ink-soft">
               {BRAND.address} ·{" "}
-              <a href={`tel:${BRAND.phoneTel}`} className="font-medium text-ink underline-offset-2 hover:underline">
+              <a
+                href={`tel:${BRAND.phoneTel}`}
+                className="font-medium text-ink underline-offset-2 hover:underline"
+              >
                 {BRAND.phoneDisplay}
               </a>
             </p>
-            <nav aria-label="Footer quick links" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <nav
+              aria-label="Footer quick links"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2"
+            >
               <Link to="/orders" className="hover:text-ink hover:underline">
                 Your orders
               </Link>
@@ -678,7 +699,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <Link to="/contact" className="hover:text-ink hover:underline">
                 Request a quote
               </Link>
-              <Link to="/legal/$page" params={{ page: "terms" }} className="hover:text-ink hover:underline">
+              <Link
+                to="/legal/$page"
+                params={{ page: "terms" }}
+                className="hover:text-ink hover:underline"
+              >
                 Terms
               </Link>
             </nav>
@@ -700,11 +725,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           title="Chat with us on WhatsApp"
         >
           <MessageCircle className="size-7" aria-hidden="true" />
-          <Phone
-            className="absolute size-3.5"
-            strokeWidth={2.5}
-            aria-hidden="true"
-          />
+          <Phone className="absolute size-3.5" strokeWidth={2.5} aria-hidden="true" />
         </a>
       ) : null}
     </div>

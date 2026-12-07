@@ -68,7 +68,9 @@ function AdminAnalyticsPage() {
       if (currentRequestId === requestId.current) setAnalytics(result);
     } catch (reason) {
       if (currentRequestId !== requestId.current) return;
-      setError(reason instanceof Error ? reason.message : "Operational analytics could not be loaded.");
+      setError(
+        reason instanceof Error ? reason.message : "Operational analytics could not be loaded.",
+      );
     } finally {
       if (currentRequestId === requestId.current) setLoading(false);
     }
@@ -106,9 +108,7 @@ function AdminAnalyticsPage() {
   const earliestDate = shiftCalendarDate(today, 1 - MAX_ANALYTICS_RANGE_DAYS);
   const hasActivity = Boolean(
     analytics &&
-      (analytics.ordersInRange > 0 ||
-        analytics.paidOrders > 0 ||
-        analytics.quoteRequests.total > 0),
+    (analytics.ordersInRange > 0 || analytics.paidOrders > 0 || analytics.quoteRequests.total > 0),
   );
 
   return (
@@ -121,7 +121,10 @@ function AdminAnalyticsPage() {
         refreshing={loading}
       />
 
-      <section aria-label="Analytics date range" className="rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5">
+      <section
+        aria-label="Analytics date range"
+        className="rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:p-5"
+      >
         <form onSubmit={applyRange} className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-medium">
@@ -207,8 +210,16 @@ function AdminAnalyticsPage() {
           ) : null}
 
           <section aria-label="Paid order totals" className="grid gap-3 sm:grid-cols-2">
-            <AdminKpiCard label="Paid revenue" value={kes(analytics.paidRevenueKes)} hint="KES received" />
-            <AdminKpiCard label="Paid orders" value={analytics.paidOrders} hint="Paid during this range" />
+            <AdminKpiCard
+              label="Paid revenue"
+              value={kes(analytics.paidRevenueKes)}
+              hint="KES received"
+            />
+            <AdminKpiCard
+              label="Paid orders"
+              value={analytics.paidOrders}
+              hint="Paid during this range"
+            />
           </section>
 
           <section aria-labelledby="payment-status-heading" className="mt-3">
@@ -218,8 +229,16 @@ function AdminAnalyticsPage() {
               detail={`${analytics.ordersInRange} orders created during the selected range`}
             />
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <AdminKpiCard label="Failed" value={analytics.payments.failed} hint="Current order status" />
-              <AdminKpiCard label="Pending" value={analytics.payments.pending} hint="Current order status" />
+              <AdminKpiCard
+                label="Failed"
+                value={analytics.payments.failed}
+                hint="Current order status"
+              />
+              <AdminKpiCard
+                label="Pending"
+                value={analytics.payments.pending}
+                hint="Current order status"
+              />
               <AdminKpiCard
                 label="Initializing"
                 value={analytics.payments.initializing}
@@ -235,18 +254,23 @@ function AdminAnalyticsPage() {
               detail="Current fulfilment state for orders created in this range"
             />
             <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {(Object.keys(fulfillmentLabels) as (keyof Analytics["fulfillment"])[]).map((status) => (
-                <AdminKpiCard
-                  key={status}
-                  label={fulfillmentLabels[status]}
-                  value={analytics.fulfillment[status]}
-                />
-              ))}
+              {(Object.keys(fulfillmentLabels) as (keyof Analytics["fulfillment"])[]).map(
+                (status) => (
+                  <AdminKpiCard
+                    key={status}
+                    label={fulfillmentLabels[status]}
+                    value={analytics.fulfillment[status]}
+                  />
+                ),
+              )}
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <AdminKpiCard label="Out for delivery" value={analytics.dispatch.outForDelivery} />
               <AdminKpiCard label="Dispatch assigned" value={analytics.dispatch.assigned} />
-              <AdminKpiCard label="Awaiting assignment" value={analytics.dispatch.awaitingAssignment} />
+              <AdminKpiCard
+                label="Awaiting assignment"
+                value={analytics.dispatch.awaitingAssignment}
+              />
             </div>
           </section>
 

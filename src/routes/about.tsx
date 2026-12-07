@@ -58,23 +58,23 @@ function AboutPage() {
             An awards house that happens to have a shop.
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#fff8eb]/82 sm:text-base">
-            {BRAND.name} is the awards desk of {BRAND.parent}, beside {BRAND.sister}. Corporate buyers
-            come first—HR, procurement, events—alongside schools, clubs, churches, and families
-            working under the same proof and deadline clock.
+            {BRAND.name} is the awards desk of {BRAND.parent}, beside {BRAND.sister}. Corporate
+            buyers come first—HR, procurement, events—alongside schools, clubs, churches, and
+            families working under the same proof and deadline clock.
           </p>
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#fbf7ef] p-3">
               <img
                 src="/products/AWD-067-01.webp"
                 alt="Rising Star awards on a studio bench"
-                className="aspect-[4/3] w-full object-contain"
+                className="aspect-4/3 w-full object-contain"
               />
             </div>
             <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#fbf7ef] p-3">
               <img
                 src="/products/AWD-143.webp"
                 alt="Laurel crystal awards on walnut bases"
-                className="aspect-[4/3] w-full object-contain"
+                className="aspect-4/3 w-full object-contain"
               />
             </div>
           </div>
@@ -86,7 +86,7 @@ function AboutPage() {
           {STEPS.map((step) => (
             <div
               key={step.n}
-              className="spotlight-card rounded-2xl border border-line bg-paper p-5 shadow-[var(--shadow-border)]"
+              className="spotlight-card rounded-2xl border border-line bg-paper p-5 shadow-(--shadow-border)"
             >
               <p className="font-mono text-xs tracking-widest text-brass-deep">{step.n}</p>
               <h2 className="mt-1 font-display text-2xl">{step.title}</h2>
@@ -126,19 +126,25 @@ function AboutPage() {
             designs celebrate familiar emblems while product specs reflect photographed pieces.
           </p>
         </div>
-        <div className="spotlight-card flex flex-col justify-between rounded-2xl border border-line bg-cream p-6 shadow-[var(--shadow-border)]">
+        <div className="spotlight-card flex flex-col justify-between rounded-2xl border border-line bg-cream p-6 shadow-(--shadow-border)">
           <div>
             <h2 className="font-display text-2xl">The wider Touchline ecosystem</h2>
             <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-              Corporate hampers and apparel stay at {BRAND.sister}. Full fabrication &amp; signage sits
-              at {BRAND.parent}. TouchAwards keeps procurement focused strictly on trophies, plaques,
-              and proofs.
+              Corporate hampers and apparel stay at {BRAND.sister}. Full fabrication &amp; signage
+              sits at {BRAND.parent}. TouchAwards keeps procurement focused strictly on trophies,
+              plaques, and proofs.
             </p>
             <div className="mt-4 flex flex-wrap gap-4 text-sm font-medium">
-              <a className="underline decoration-line underline-offset-4 hover:decoration-brass" href={BRAND.sisterUrl}>
+              <a
+                className="underline decoration-line underline-offset-4 hover:decoration-brass"
+                href={BRAND.sisterUrl}
+              >
                 {BRAND.sister}
               </a>
-              <a className="underline decoration-line underline-offset-4 hover:decoration-brass" href={BRAND.parentUrl}>
+              <a
+                className="underline decoration-line underline-offset-4 hover:decoration-brass"
+                href={BRAND.parentUrl}
+              >
                 {BRAND.parent}
               </a>
             </div>

@@ -50,7 +50,7 @@ function FinderSelect({
             position="popper"
             sideOffset={7}
             style={{ width: "var(--radix-select-trigger-width)" }}
-            className="z-[100] max-h-[var(--radix-select-content-available-height)] w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-line bg-cream p-1.5 text-ink shadow-[0_16px_40px_rgb(20_8_10/24%),0_2px_8px_rgb(20_8_10/12%)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+            className="z-100 max-h-(--radix-select-content-available-height) w-(--radix-select-trigger-width) overflow-hidden rounded-xl border border-line bg-cream p-1.5 text-ink shadow-[0_16px_40px_rgb(20_8_10/24%),0_2px_8px_rgb(20_8_10/12%)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
           >
             <Select.Viewport className="max-h-[min(20rem,var(--radix-select-content-available-height))] overflow-y-auto">
               {options.map((option) => (
@@ -204,7 +204,7 @@ export function Finder() {
             type="checkbox"
             checked={readyOnly}
             onChange={(e) => setReadyOnly(e.target.checked)}
-            className="size-4 accent-[var(--color-brass)]"
+            className="size-4 accent-(--color-brass)"
           />
           <span>Show stocked blanks only (fastest turnaround after proof)</span>
         </label>

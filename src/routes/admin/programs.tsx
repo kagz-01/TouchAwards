@@ -213,7 +213,9 @@ function AdminProgramsPage() {
               </p>
             )}
             {publicProducts.length === 0 ? (
-              <p className="mt-4 text-xs text-stone">Publish at least one product before adding a pack.</p>
+              <p className="mt-4 text-xs text-stone">
+                Publish at least one product before adding a pack.
+              </p>
             ) : null}
           </section>
 
@@ -234,7 +236,7 @@ function AdminProgramsPage() {
                   <ArrowUp className="size-3.5" /> List
                 </a>
               </div>
-              <div className="mt-4 grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-2 sm:p-5">
+              <div className="mt-4 grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:grid-cols-2 sm:p-5">
                 <label className="grid gap-1.5 text-sm">
                   Pack name
                   <input
@@ -271,10 +273,7 @@ function AdminProgramsPage() {
                       disabled={products.length === 0}
                       onClick={() =>
                         updateDraft({
-                          items: [
-                            ...draft.items,
-                            { slug: products[0].slug, qty: 1, note: "" },
-                          ],
+                          items: [...draft.items, { slug: products[0].slug, qty: 1, note: "" }],
                         })
                       }
                     >
@@ -342,7 +341,9 @@ function AdminProgramsPage() {
                         aria-label={`Remove award line ${index + 1}`}
                         disabled={draft.items.length <= 1}
                         onClick={() =>
-                          updateDraft({ items: draft.items.filter((_, rowIndex) => rowIndex !== index) })
+                          updateDraft({
+                            items: draft.items.filter((_, rowIndex) => rowIndex !== index),
+                          })
                         }
                         className="min-h-11 self-end rounded-md border border-line px-3 text-xs hover:border-brass disabled:opacity-40"
                       >

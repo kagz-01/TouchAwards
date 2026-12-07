@@ -251,7 +251,7 @@ function AdminDeliveryPage() {
 
       {!loading && !error ? (
         <>
-          <details className="rounded-2xl border border-line bg-cream shadow-[var(--shadow-border)]">
+          <details className="rounded-2xl border border-line bg-cream shadow-(--shadow-border)">
             <summary className="min-h-12 cursor-pointer content-center px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brass">
               Delivery setup · {riders.length} {riders.length === 1 ? "rider" : "riders"} ·{" "}
               {slots.length} {slots.length === 1 ? "window" : "windows"}
@@ -600,7 +600,7 @@ function AdminDeliveryPage() {
                 return (
                   <li
                     key={order.id}
-                    className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-center sm:p-5"
+                    className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-center sm:p-5"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">

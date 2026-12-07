@@ -9,7 +9,7 @@ import { useCatalog } from "@/lib/catalog/context";
 import { getCheckoutDeliverySlots } from "@/lib/delivery/functions";
 import { effectiveQty, priceCart, priceCheckoutTotals } from "@/lib/pricing";
 import { startCheckout } from "@/lib/payments/functions";
-import { useShop, useShopReady, type OrderContact } from "@/lib/store";
+import { sanitizeLinesForServer, useShop, useShopReady, type OrderContact } from "@/lib/store";
 import { formatDay, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/checkout")({
@@ -157,7 +157,7 @@ function CheckoutPage() {
     try {
       const checkout = await startCheckout({
         data: {
-          lines,
+          lines: sanitizeLinesForServer(lines),
           contact: { ...contact, email: contact.email.trim() },
           code: draft.code,
           deliverySlotId: selectedDeliverySlot?.id,
@@ -197,7 +197,9 @@ function CheckoutPage() {
               <p className="text-xs font-medium tracking-wider text-stone uppercase">
                 Order summary ({lines.reduce((s, l) => s + effectiveQty(l), 0)} awards)
               </p>
-              <p className="mt-0.5 font-display text-xl tabular-nums">{kes(checkoutDueNow)} due now</p>
+              <p className="mt-0.5 font-display text-xl tabular-nums">
+                {kes(checkoutDueNow)} due now
+              </p>
             </div>
             <span className="inline-flex items-center gap-1 text-xs font-medium text-ink">
               Details <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
@@ -273,7 +275,10 @@ function CheckoutPage() {
               />
             </Field>
             <div className="sm:col-span-2">
-              <Field label="KRA PIN (optional)" hint="For company receipts. We do not invent a tax invoice number.">
+              <Field
+                label="KRA PIN (optional)"
+                hint="For company receipts. We do not invent a tax invoice number."
+              >
                 <TextInput
                   className="rounded-xl"
                   value={contact.kra}
@@ -317,7 +322,7 @@ function CheckoutPage() {
           <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
             <input
               type="checkbox"
-              className="accent-[var(--color-brass)]"
+              className="accent-(--color-brass)"
               checked={noDate}
               onChange={(e) => {
                 setNoDate(e.target.checked);
@@ -383,8 +388,8 @@ function CheckoutPage() {
               ) : null}
               {!deliverySlotsLoading && !deliverySlotsError && deliverySlots.length === 0 ? (
                 <p role="status" className="mt-2 text-sm text-brass-deep">
-                  No delivery windows are available for this destination yet. Please contact the desk
-                  or choose collection.
+                  No delivery windows are available for this destination yet. Please contact the
+                  desk or choose collection.
                 </p>
               ) : null}
             </div>
@@ -408,18 +413,23 @@ function CheckoutPage() {
             <div>
               <h2 className="font-display text-xl">3. Proof check &amp; Paystack payment</h2>
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-                Pay by M-Pesa, Visa, or Mastercard via Paystack. TouchAwards never sees or stores your card details.
+                Pay by M-Pesa, Visa, or Mastercard via Paystack. TouchAwards never sees or stores
+                your card details.
               </p>
             </div>
           </div>
 
           <div className="mt-4 rounded-xl border border-line bg-paper p-3.5 text-xs text-ink-soft">
-            <p className="font-medium tracking-wider text-stone uppercase">Wording queued for proof</p>
+            <p className="font-medium tracking-wider text-stone uppercase">
+              Wording queued for proof
+            </p>
             <ul className="mt-2 grid gap-1.5">
               {lines.map((line) => {
                 const product = getProduct(line.slug, products);
                 const firstText =
-                  line.names[0] || line.engraving.lines.filter(Boolean).join(" · ") || "Wording to confirm on proof";
+                  line.names[0] ||
+                  line.engraving.lines.filter(Boolean).join(" · ") ||
+                  "Wording to confirm on proof";
                 return (
                   <li key={line.id} className="truncate">
                     <span className="font-medium text-ink">{product?.name ?? line.slug}</span>:{" "}
@@ -435,19 +445,20 @@ function CheckoutPage() {
             <label className="flex cursor-pointer items-start gap-2.5">
               <input
                 type="checkbox"
-                className="mt-1 accent-[var(--color-brass)]"
+                className="mt-1 accent-(--color-brass)"
                 checked={spell}
                 onChange={(e) => setSpell(e.target.checked)}
               />
               <span>
-                I have re-read every name and line. The proof I approve next is what will be engraved.
+                I have re-read every name and line. The proof I approve next is what will be
+                engraved.
               </span>
             </label>
             {missNow ? (
               <label className="flex cursor-pointer items-start gap-2.5 text-brass-deep">
                 <input
                   type="checkbox"
-                  className="mt-1 accent-[var(--color-brass)]"
+                  className="mt-1 accent-(--color-brass)"
                   checked={ack}
                   onChange={(e) => setAck(e.target.checked)}
                 />
@@ -475,7 +486,7 @@ function CheckoutPage() {
         </section>
       </div>
 
-      <aside className="hidden h-fit overflow-hidden rounded-2xl border border-line bg-cream shadow-[var(--shadow-border)] lg:sticky lg:top-24 lg:block">
+      <aside className="hidden h-fit overflow-hidden rounded-2xl border border-line bg-cream shadow-(--shadow-border) lg:sticky lg:top-24 lg:block">
         <div className="border-b border-[#e5bf68]/20 bg-[#1b0d0f] px-5 py-4 text-[#fff8eb]">
           <p className="font-mono text-[10px] tracking-[0.16em] text-[#f2d58e] uppercase">
             Paystack · KES Checkout
@@ -483,107 +494,114 @@ function CheckoutPage() {
           <h2 className="mt-1 font-display text-2xl text-[#fff8eb]">Order summary</h2>
         </div>
         <div className="p-5">
-        <ul className="grid gap-3 text-sm">
-          {lines.map((line) => {
-            const product = getProduct(line.slug, products);
-            if (!product) return null;
-            const count = effectiveQty(line);
-            const size = SIZES.find((item) => item.id === line.sizeId);
-            const extras = line.addons
-              .map((id) => ADDONS.find((addon) => addon.id === id)?.label)
-              .filter(Boolean);
-            return (
-              <li key={line.id} className="border-b border-line pb-3 last:border-b-0">
-                <div className="flex justify-between gap-3">
-                  <span className="font-medium">
-                    {product.name} × {count}
-                    {size ? (
-                      <span className="block text-xs font-normal text-stone">
-                        {size.label} size
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="shrink-0 tabular-nums">
-                    {kes(lineTotal(product, count, line.sizeId, line.addons))}
-                  </span>
-                </div>
-                {line.names.length > 0 ? (
-                  <p className="mt-1 text-xs text-stone">
-                    {line.names.length} names: {line.names.slice(0, 3).join(", ")}
-                    {line.names.length > 3 ? ` + ${line.names.length - 3} more` : ""}
-                  </p>
-                ) : null}
-                {line.engraving.lines.filter(Boolean).length > (line.names.length > 0 ? 1 : 0) ? (
-                  <p className="mt-1 text-xs text-stone">
-                    Engraving:{" "}
-                    {line.engraving.lines
-                      .filter(
-                        (text, index) => Boolean(text) && !(index === 0 && line.names.length > 0),
-                      )
-                      .join(" · ")}
-                  </p>
-                ) : null}
-                {extras.length > 0 ? (
-                  <p className="mt-1 text-xs text-stone">Extras: {extras.join(", ")}</p>
-                ) : null}
-                {line.engraving.logo ? (
-                  <p className="mt-1 text-xs text-stone">
-                    Logo file stays in this browser; attach the original separately when requested.
-                  </p>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-4 text-sm text-ink-soft">
-          Ready about {formatDay(eta)} if you approve today
-          {miss ? " — your saved event date is sooner." : "."}
-        </p>
-        <p className="mt-2 text-sm text-ink-soft">
-          {deliveryLabel}
-          {selectedDeliverySlot ? ` · ${selectedDeliverySlot.name}` : ""} ·{" "}
-          {contact.eventDate
-            ? `Event ${formatDay(new Date(`${contact.eventDate}T12:00:00`))}`
-            : "No fixed event date"}
-        </p>
-        <dl className="mt-4 grid gap-1 text-sm">
-          <div className="flex justify-between">
-            <dt>Goods</dt>
-            <dd className="tabular-nums">{kes(priced.sub)}</dd>
-          </div>
-          {priced.discount > 0 ? (
-            <div className="flex justify-between">
-              <dt>Reduction</dt>
-              <dd className="tabular-nums">−{kes(priced.discount)}</dd>
-            </div>
-          ) : null}
-          {contact.place !== "pickup" ? (
-            <div className="flex justify-between">
-              <dt>Delivery window</dt>
-              <dd className="text-right">
-                {selectedDeliverySlot
-                  ? `${selectedDeliverySlot.name} · ${kes(deliveryFeeKes)}`
-                  : deliverySlotsLoading
-                    ? "Loading…"
-                    : "Choose a window"}
-              </dd>
-            </div>
-          ) : null}
-          <div className="flex justify-between text-base font-medium">
-            <dt>Total</dt>
-            <dd className="tabular-nums">{kes(checkoutTotal)}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt>{priced.deposit ? "Deposit due before engraving" : "Due"}</dt>
-            <dd className="tabular-nums">{kes(checkoutDueNow)}</dd>
-          </div>
-        </dl>
-        {priced.deposit ? (
-          <p className="mt-3 text-xs text-stone">
-            Orders from KSh 50,000: half of the awards plus the full delivery fee now; the rest
-            before dispatch.
+          <ul className="grid gap-3 text-sm">
+            {lines.map((line) => {
+              const product = getProduct(line.slug, products);
+              if (!product) return null;
+              const count = effectiveQty(line);
+              const size = SIZES.find((item) => item.id === line.sizeId);
+              const extras = line.addons
+                .map((id) => ADDONS.find((addon) => addon.id === id)?.label)
+                .filter(Boolean);
+              return (
+                <li key={line.id} className="border-b border-line pb-3 last:border-b-0">
+                  <div className="flex justify-between gap-3">
+                    <span className="font-medium">
+                      {product.name} × {count}
+                      {size ? (
+                        <span className="block text-xs font-normal text-stone">
+                          {size.label} size
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="shrink-0 tabular-nums">
+                      {kes(lineTotal(product, count, line.sizeId, line.addons))}
+                    </span>
+                  </div>
+                  {line.names.length > 0 ? (
+                    <p className="mt-1 text-xs text-stone">
+                      {line.names.length} names: {line.names.slice(0, 3).join(", ")}
+                      {line.names.length > 3 ? ` + ${line.names.length - 3} more` : ""}
+                    </p>
+                  ) : null}
+                  {line.engraving.customizationPayload?.customization_type ? (
+                    <p className="mt-1 text-xs font-medium text-brass-deep">
+                      Studio Proof: {line.engraving.customizationPayload.customization_type}
+                      {line.engraving.customSummary ? ` · ${line.engraving.customSummary}` : ""}
+                    </p>
+                  ) : line.engraving.lines.filter(Boolean).length >
+                    (line.names.length > 0 ? 1 : 0) ? (
+                    <p className="mt-1 text-xs text-stone">
+                      Engraving:{" "}
+                      {line.engraving.lines
+                        .filter(
+                          (text, index) => Boolean(text) && !(index === 0 && line.names.length > 0),
+                        )
+                        .join(" · ")}
+                    </p>
+                  ) : null}
+                  {extras.length > 0 ? (
+                    <p className="mt-1 text-xs text-stone">Extras: {extras.join(", ")}</p>
+                  ) : null}
+                  {line.engraving.logo ? (
+                    <p className="mt-1 text-xs text-stone">
+                      Logo file stays in this browser; attach the original separately when
+                      requested.
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-4 text-sm text-ink-soft">
+            Ready about {formatDay(eta)} if you approve today
+            {miss ? " — your saved event date is sooner." : "."}
           </p>
-        ) : null}
+          <p className="mt-2 text-sm text-ink-soft">
+            {deliveryLabel}
+            {selectedDeliverySlot ? ` · ${selectedDeliverySlot.name}` : ""} ·{" "}
+            {contact.eventDate
+              ? `Event ${formatDay(new Date(`${contact.eventDate}T12:00:00`))}`
+              : "No fixed event date"}
+          </p>
+          <dl className="mt-4 grid gap-1 text-sm">
+            <div className="flex justify-between">
+              <dt>Goods</dt>
+              <dd className="tabular-nums">{kes(priced.sub)}</dd>
+            </div>
+            {priced.discount > 0 ? (
+              <div className="flex justify-between">
+                <dt>Reduction</dt>
+                <dd className="tabular-nums">−{kes(priced.discount)}</dd>
+              </div>
+            ) : null}
+            {contact.place !== "pickup" ? (
+              <div className="flex justify-between">
+                <dt>Delivery window</dt>
+                <dd className="text-right">
+                  {selectedDeliverySlot
+                    ? `${selectedDeliverySlot.name} · ${kes(deliveryFeeKes)}`
+                    : deliverySlotsLoading
+                      ? "Loading…"
+                      : "Choose a window"}
+                </dd>
+              </div>
+            ) : null}
+            <div className="flex justify-between text-base font-medium">
+              <dt>Total</dt>
+              <dd className="tabular-nums">{kes(checkoutTotal)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>{priced.deposit ? "Deposit due before engraving" : "Due"}</dt>
+              <dd className="tabular-nums">{kes(checkoutDueNow)}</dd>
+            </div>
+          </dl>
+          {priced.deposit ? (
+            <p className="mt-3 text-xs text-stone">
+              Orders from KSh 50,000: half of the awards plus the full delivery fee now; the rest
+              before dispatch.
+            </p>
+          ) : null}
         </div>
       </aside>
     </div>

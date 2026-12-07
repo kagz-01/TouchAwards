@@ -1,7 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type {
+  ButtonHTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 
 type BackDestination = "/shop" | "/categories" | "/inspiration" | "/help" | "/cart" | "/orders";
 
@@ -94,9 +100,7 @@ export function SelectInput(props: SelectHTMLAttributes<HTMLSelectElement>) {
 }
 
 export function Eyebrow({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-xs font-medium tracking-widest text-brass uppercase">{children}</p>
-  );
+  return <p className="text-xs font-medium tracking-widest text-brass uppercase">{children}</p>;
 }
 
 /** Ceremonial hairline divider with optional folio index & engraving diamond. */
@@ -146,7 +150,10 @@ export function CeremonialMarquee({
   return (
     <div
       aria-label={ariaLabel}
-      className={cn("ceremonial-marquee border-y border-line/80 bg-paper-deep/55 py-2.5", className)}
+      className={cn(
+        "ceremonial-marquee border-y border-line/80 bg-paper-deep/55 py-2.5",
+        className,
+      )}
     >
       <div className="ceremonial-marquee-track">
         {[0, 1].map((copy) => (
@@ -159,7 +166,10 @@ export function CeremonialMarquee({
             )}
           >
             {items.map((item, idx) => (
-              <li key={`${copy}-${idx}-${item.label}`} className="flex shrink-0 items-center gap-2.5">
+              <li
+                key={`${copy}-${idx}-${item.label}`}
+                className="flex shrink-0 items-center gap-2.5"
+              >
                 <span className="size-1.5 rotate-45 bg-brass" aria-hidden="true" />
                 <span className="font-medium text-ink">{item.label}</span>
                 {item.detail ? (

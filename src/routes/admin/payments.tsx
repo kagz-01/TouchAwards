@@ -1,12 +1,15 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, CalendarClock, ExternalLink, MessageCircle, RefreshCw, Search } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarClock,
+  ExternalLink,
+  MessageCircle,
+  RefreshCw,
+  Search,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import {
-  AdminErrorBanner,
-  AdminPageHeader,
-  AdminSegmentedFilter,
-} from "@/components/admin-ui";
+import { AdminErrorBanner, AdminPageHeader, AdminSegmentedFilter } from "@/components/admin-ui";
 import { Button } from "@/components/ui";
 import { getBrandingMethod } from "@/lib/branding";
 import { waLink } from "@/lib/brand";
@@ -271,7 +274,7 @@ function AdminPaymentsPage() {
           return (
             <li
               key={payment.id}
-              className="rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5"
+              className="rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:p-5"
             >
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)_auto] lg:items-center">
                 <div className="min-w-0">
@@ -363,7 +366,9 @@ function AdminPaymentsPage() {
                   </div>
                   <div>
                     <p className="text-[11px] text-stone uppercase">Paid so far</p>
-                    <p className="mt-0.5 font-semibold tabular-nums">{kes(payment.amount_paid_kes)}</p>
+                    <p className="mt-0.5 font-semibold tabular-nums">
+                      {kes(payment.amount_paid_kes)}
+                    </p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -522,7 +527,10 @@ function AdminPaymentsPage() {
                           ? getBrandingMethod(product, line.engraving.brandingMethod)
                           : undefined;
                         return (
-                          <li key={line.id} className="rounded-xl border border-line/60 bg-paper p-3">
+                          <li
+                            key={line.id}
+                            className="rounded-xl border border-line/60 bg-paper p-3"
+                          >
                             <p className="font-medium text-ink">
                               {line.qty} × {product?.name ?? line.slug}
                               {size ? ` (${size.label})` : ""}
@@ -544,9 +552,39 @@ function AdminPaymentsPage() {
                                 Engraving: {line.engraving.lines.filter(Boolean).join(" / ")}
                               </p>
                             ) : null}
+                            {line.engraving.customPreviewUrl ? (
+                              <div className="mt-2 flex items-center gap-3 rounded-lg border border-brass/35 bg-cream p-2">
+                                <img
+                                  src={line.engraving.customPreviewUrl}
+                                  alt={`Studio proof for ${product?.name ?? line.slug}`}
+                                  className="size-14 shrink-0 rounded bg-white object-contain p-0.5"
+                                />
+                                <div className="min-w-0 text-xs">
+                                  <p className="font-mono font-semibold text-brass-deep uppercase">
+                                    Live Studio ·{" "}
+                                    {line.engraving.customizationPayload?.customization_type ??
+                                      "Custom"}
+                                  </p>
+                                  {line.engraving.customSummary ? (
+                                    <p className="truncate text-ink">
+                                      {line.engraving.customSummary}
+                                    </p>
+                                  ) : null}
+                                  <a
+                                    href={line.engraving.customPreviewUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-ink underline underline-offset-2"
+                                  >
+                                    Open full PNG proof →
+                                  </a>
+                                </div>
+                              </div>
+                            ) : null}
                             {line.engraving.logo ? (
                               <p className="mt-1 text-xs text-brass-deep">
-                                Preview logo included — confirm high-res/vector artwork before cutting.
+                                Preview logo included — confirm high-res/vector artwork before
+                                cutting.
                               </p>
                             ) : null}
                           </li>

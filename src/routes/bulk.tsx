@@ -109,17 +109,14 @@ function BulkPage() {
   const bulkSavingsPct =
     unit != null && singleUnit > unit ? Math.round(((singleUnit - unit) / singleUnit) * 100) : 0;
 
-  const currentBreak =
-    [...QTY_BREAKS].reverse().find((tier) => effectiveCount >= tier) ?? 1;
+  const currentBreak = [...QTY_BREAKS].reverse().find((tier) => effectiveCount >= tier) ?? 1;
   const nextBreak = QTY_BREAKS.find((tier) => tier > effectiveCount);
   const nextBreakUnit = nextBreak ? unitPrice(product, nextBreak, sizeId) : undefined;
   const nextBreakSavingsPct =
     nextBreakUnit != null && singleUnit > nextBreakUnit
       ? Math.round(((singleUnit - nextBreakUnit) / singleUnit) * 100)
       : 0;
-  const progressPct = nextBreak
-    ? Math.min(100, Math.round((names.length / nextBreak) * 100))
-    : 100;
+  const progressPct = nextBreak ? Math.min(100, Math.round((names.length / nextBreak) * 100)) : 100;
 
   const fontLabel = font === "modern" ? "Modern" : font === "caps" ? "Capitals" : "Classic";
   const quoteContext = [
@@ -161,7 +158,7 @@ function BulkPage() {
         <div className="relative z-10 mx-auto max-w-7xl">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/[0.05] px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/5 px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
                 <Sparkles className="size-3.5" aria-hidden="true" />
                 <span>Bulk &amp; Ceremony Command · Up to {MAX_BULK_NAMES} winners</span>
               </div>
@@ -182,7 +179,7 @@ function BulkPage() {
               </a>
               <a
                 href="#quote-request"
-                className="inline-flex min-h-11 items-center rounded-xl border border-white/25 bg-white/[0.06] px-4 text-sm font-medium text-[#fff8eb] hover:border-[#e5bf68]"
+                className="inline-flex min-h-11 items-center rounded-xl border border-white/25 bg-white/6 px-4 text-sm font-medium text-[#fff8eb] hover:border-[#e5bf68]"
               >
                 Need a written quote?
               </a>
@@ -202,7 +199,7 @@ function BulkPage() {
                   href={`#${target}`}
                   className="flex min-h-11 items-center gap-3 text-[#fff8eb]/80 transition-colors hover:text-[#f2d58e]"
                 >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-[#e5bf68]/35 bg-white/[0.06] font-mono text-xs tabular-nums text-[#f2d58e]">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-[#e5bf68]/35 bg-white/6 font-mono text-xs tabular-nums text-[#f2d58e]">
                     0{index + 1}
                   </span>
                   {step}
@@ -218,7 +215,7 @@ function BulkPage() {
           <div className="grid content-start gap-4 lg:col-span-6">
             <section
               id="step-award"
-              className="scroll-mt-24 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5"
+              className="scroll-mt-24 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:p-5"
             >
               <div className="mb-5 flex items-start gap-3">
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-ink font-mono text-xs font-semibold tabular-nums text-cream">
@@ -277,7 +274,7 @@ function BulkPage() {
 
             <section
               id="step-wording"
-              className="scroll-mt-24 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5"
+              className="scroll-mt-24 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:p-5"
             >
               <div className="mb-5 flex items-start gap-3">
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-ink font-mono text-xs font-semibold tabular-nums text-cream">
@@ -341,7 +338,7 @@ function BulkPage() {
 
             <section
               id="step-names"
-              className="scroll-mt-24 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5"
+              className="scroll-mt-24 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:p-5"
             >
               <div className="mb-4 flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
@@ -507,7 +504,7 @@ function BulkPage() {
                     {activePreviewName ? `Recipient: ${activePreviewName}` : "First award preview"}
                   </h2>
                 </div>
-                <span className="rounded-full border border-[#e5bf68]/35 bg-white/[0.06] px-3 py-1 font-mono text-xs text-[#f2d58e]">
+                <span className="rounded-full border border-[#e5bf68]/35 bg-white/6 px-3 py-1 font-mono text-xs text-[#f2d58e]">
                   {product.lines} lines
                 </span>
               </div>
@@ -522,12 +519,10 @@ function BulkPage() {
               </div>
 
               {names.length > 1 ? (
-                <div className="mt-3 flex items-center justify-between rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-sm">
+                <div className="mt-3 flex items-center justify-between rounded-xl border border-white/15 bg-white/6 px-3 py-1.5 text-sm">
                   <button
                     type="button"
-                    onClick={() =>
-                      setPreviewIdx((i) => (i - 1 + names.length) % names.length)
-                    }
+                    onClick={() => setPreviewIdx((i) => (i - 1 + names.length) % names.length)}
                     className="inline-flex min-h-10 items-center gap-1 px-2 text-xs font-medium text-[#f2d58e] hover:underline"
                   >
                     <ChevronLeft className="size-4" aria-hidden="true" />
@@ -571,8 +566,8 @@ function BulkPage() {
                             className={cn(
                               "flex w-full min-w-0 items-center gap-3 rounded-lg px-2 py-1 text-left transition-colors",
                               index === previewIdx
-                                ? "bg-white/[0.12] text-[#f2d58e]"
-                                : "text-[#fff8eb]/85 hover:bg-white/[0.06]",
+                                ? "bg-white/12 text-[#f2d58e]"
+                                : "text-[#fff8eb]/85 hover:bg-white/6",
                             )}
                           >
                             <span className="w-6 shrink-0 font-mono text-xs tabular-nums text-[#fff8eb]/55">
@@ -621,7 +616,7 @@ function BulkPage() {
               return (
                 <article
                   key={pack.id}
-                  className="spotlight-card rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:p-5"
+                  className="spotlight-card rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:p-5"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
@@ -687,7 +682,9 @@ function BulkPage() {
                 ["Sister shop", BRAND.sister],
               ].map(([label, value]) => (
                 <div key={label} className="min-w-0">
-                  <dt className="text-xs font-medium tracking-wide text-stone uppercase">{label}</dt>
+                  <dt className="text-xs font-medium tracking-wide text-stone uppercase">
+                    {label}
+                  </dt>
                   <dd className="mt-1 wrap-break-word text-ink">{value}</dd>
                 </div>
               ))}
@@ -698,9 +695,9 @@ function BulkPage() {
                 <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" />
               </summary>
               <p className="pb-2 text-sm leading-relaxed text-ink-soft">
-                KRA PIN, VAT treatment, and a numbered tax invoice are confirmed with our
-                accountant before they are quoted. Orders from KSh 50,000 take a 50% deposit before
-                engraving. Credit terms are not offered on the site.
+                KRA PIN, VAT treatment, and a numbered tax invoice are confirmed with our accountant
+                before they are quoted. Orders from KSh 50,000 take a 50% deposit before engraving.
+                Credit terms are not offered on the site.
               </p>
             </details>
             <Link
@@ -713,7 +710,7 @@ function BulkPage() {
 
           <details
             id="quote-request"
-            className="group scroll-mt-24 rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)] sm:p-6"
+            className="group scroll-mt-24 rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border) sm:p-6"
           >
             <summary className="flex cursor-pointer list-none items-start justify-between gap-4 marker:hidden">
               <div className="flex items-start gap-3">

@@ -41,8 +41,7 @@ export function AwardPreview({
           ? "grayscale opacity-80 mix-blend-multiply contrast-125"
           : "opacity-95";
 
-  const plateCenterX =
-    parseFloat(product.plate.left) + parseFloat(product.plate.width) * 0.5;
+  const plateCenterX = parseFloat(product.plate.left) + parseFloat(product.plate.width) * 0.5;
   const plateCenterY =
     parseFloat(product.plate.top) + parseFloat(product.plate.height ?? "26%") * 0.5;
   const zoomStyle: CSSProperties | undefined =
@@ -52,6 +51,26 @@ export function AwardPreview({
           transformOrigin: `${Number.isFinite(plateCenterX) ? plateCenterX : 50}% ${Number.isFinite(plateCenterY) ? plateCenterY : 55}%`,
         }
       : undefined;
+
+  if (engraving.customPreviewUrl && !showGuide && zoomMode === "stage") {
+    return (
+      <div
+        className={cn(
+          "relative overflow-hidden transition-colors duration-300",
+          backdrop === "obsidian"
+            ? "bg-[radial-gradient(circle_at_50%_38%,rgb(229_191_104/14%),transparent_65%),linear-gradient(160deg,#1a0a0c_0%,#291014_55%,#150709_100%)] shadow-[inset_0_1px_0_rgb(242_213_138/18%)]"
+            : "bg-paper-deep shadow-[inset_0_1px_0_rgb(255_255_255_/_38%)]",
+          className,
+        )}
+      >
+        <img
+          src={engraving.customPreviewUrl}
+          alt={`Custom design preview for ${product.name}`}
+          className="h-full w-full object-contain"
+        />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -67,19 +86,13 @@ export function AwardPreview({
         className="relative h-full w-full transition-transform duration-500 ease-out"
         style={zoomStyle}
       >
-        <img
-          src={product.image}
-          alt={product.name}
-          className="h-full w-full object-contain"
-        />
+        <img src={product.image} alt={product.name} className="h-full w-full object-contain" />
         <div
           className={cn(
             "pointer-events-none absolute flex flex-col items-center justify-center px-1 text-center transition-[border-color,background-color] duration-200",
             product.plate.ink === "paper" ? "engrave-paper" : "engrave-ink",
             font,
-            showGuide
-              ? "rounded border border-dashed border-[#c79a32] bg-[#c79a32]/10"
-              : "",
+            showGuide ? "rounded border border-dashed border-[#c79a32] bg-[#c79a32]/10" : "",
           )}
           style={{
             top: product.plate.top,
@@ -97,10 +110,7 @@ export function AwardPreview({
             <img
               src={engraving.logo}
               alt=""
-              className={cn(
-                "mb-1 max-h-8 max-w-full w-auto object-contain",
-                logoTreatmentClass,
-              )}
+              className={cn("mb-1 max-h-8 max-w-full w-auto object-contain", logoTreatmentClass)}
               style={{ transform: `scale(${logoScale})` }}
             />
           ) : null}

@@ -4,10 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AdminErrorBanner, AdminPageHeader } from "@/components/admin-ui";
 import { Button } from "@/components/ui";
-import {
-  getAdminSiteContent,
-  saveAdminSiteContent,
-} from "@/lib/content/functions";
+import { getAdminSiteContent, saveAdminSiteContent } from "@/lib/content/functions";
 import type { StorefrontContent } from "@/lib/content/defaults";
 
 type ContentWorkspace = Awaited<ReturnType<typeof getAdminSiteContent>>;
@@ -41,7 +38,9 @@ function AdminContentPage() {
       setWorkspace(current);
       setDraft(current.draft);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Storefront content could not be loaded.");
+      setError(
+        reason instanceof Error ? reason.message : "Storefront content could not be loaded.",
+      );
     } finally {
       setLoading(false);
     }
@@ -75,7 +74,9 @@ function AdminContentPage() {
       if (publish) await router.invalidate();
       await refresh();
     } catch (reason) {
-      toast.error(reason instanceof Error ? reason.message : "Storefront content could not be saved.");
+      toast.error(
+        reason instanceof Error ? reason.message : "Storefront content could not be saved.",
+      );
     } finally {
       setSaving(false);
     }
@@ -113,7 +114,7 @@ function AdminContentPage() {
                 void save(false);
               }}
             >
-              <section className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-2 sm:p-5">
+              <section className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:grid-cols-2 sm:p-5">
                 <h2 className="font-display text-2xl sm:col-span-2">Announcement strip</h2>
                 <label className="grid gap-1.5 text-sm sm:col-span-2">
                   Mobile wording
@@ -137,7 +138,7 @@ function AdminContentPage() {
                 </label>
               </section>
 
-              <section className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-[var(--shadow-border)] sm:grid-cols-2 sm:p-5">
+              <section className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:grid-cols-2 sm:p-5">
                 <h2 className="font-display text-2xl sm:col-span-2">Homepage introduction</h2>
                 <label className="grid gap-1.5 text-sm sm:col-span-2">
                   Eyebrow
@@ -185,7 +186,10 @@ function AdminContentPage() {
             </form>
 
             <aside className="grid content-start gap-5">
-              <section aria-label="Published content preview" className="rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)]">
+              <section
+                aria-label="Published content preview"
+                className="rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border)"
+              >
                 <p className="text-xs font-medium tracking-widest text-stone uppercase">
                   Currently live
                 </p>
@@ -202,18 +206,25 @@ function AdminContentPage() {
                 {workspace.publishedAt ? (
                   <p className="mt-4 text-xs text-stone">
                     Published{" "}
-                    {new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short" }).format(
-                      new Date(workspace.publishedAt),
-                    )}
+                    {new Intl.DateTimeFormat("en-KE", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }).format(new Date(workspace.publishedAt))}
                   </p>
                 ) : null}
               </section>
-              <section aria-label="Content revision history" className="rounded-2xl border border-line bg-cream p-5 shadow-[var(--shadow-border)]">
+              <section
+                aria-label="Content revision history"
+                className="rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border)"
+              >
                 <h2 className="font-display text-xl">Recent revisions</h2>
                 {workspace.revisions.length ? (
                   <ol className="mt-3 grid gap-3">
                     {workspace.revisions.map((revision, index) => (
-                      <li key={`${revision.createdAt}-${index}`} className="border-t border-line pt-3">
+                      <li
+                        key={`${revision.createdAt}-${index}`}
+                        className="border-t border-line pt-3"
+                      >
                         <p className="text-sm font-medium">
                           {revision.revisionType === "published" ? "Published" : "Draft saved"}
                         </p>
