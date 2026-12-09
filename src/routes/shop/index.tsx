@@ -155,7 +155,7 @@ function ShopPage() {
 
   return (
     <div>
-      <section className="border-b border-line/60 bg-white/85 px-4 py-5 backdrop-blur-sm sm:px-6 sm:py-6">
+      <section className="surface-bar border-b border-line/60 px-4 py-5 backdrop-blur-sm sm:px-6 sm:py-6">
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
@@ -178,7 +178,7 @@ function ShopPage() {
                 className={
                   search.ready === "1"
                     ? "min-h-9 rounded-full border border-[#c79a32] bg-[#c79a32] px-3.5 text-xs font-semibold text-[#230c0f]"
-                    : "min-h-9 rounded-full border border-line/75 bg-white px-3.5 text-xs font-medium text-ink transition-colors hover:border-brass"
+                    : "surface-card min-h-9 rounded-full border border-line/75 px-3.5 text-xs font-medium text-ink transition-colors hover:border-brass"
                 }
               >
                 Stocked blanks
@@ -189,14 +189,14 @@ function ShopPage() {
                 className={
                   search.sort === "fast"
                     ? "min-h-9 rounded-full border border-[#c79a32] bg-[#c79a32] px-3.5 text-xs font-semibold text-[#230c0f]"
-                    : "min-h-9 rounded-full border border-line/75 bg-white px-3.5 text-xs font-medium text-ink transition-colors hover:border-brass"
+                    : "surface-card min-h-9 rounded-full border border-line/75 px-3.5 text-xs font-medium text-ink transition-colors hover:border-brass"
                 }
               >
                 Fastest turnaround
               </button>
               <Link
                 to="/custom"
-                className="inline-flex min-h-9 items-center rounded-full border border-burgundy/30 bg-burgundy/[0.04] px-3.5 text-xs font-semibold text-burgundy no-underline transition-colors hover:bg-burgundy/10"
+                className="surface-soft inline-flex min-h-9 items-center rounded-full border border-line px-3.5 text-xs font-semibold text-brass-deep no-underline transition-colors hover:border-brass"
               >
                 Open Live Studio →
               </Link>
@@ -210,7 +210,7 @@ function ShopPage() {
               patch({ q: query.trim() });
             }}
           >
-            <div className="flex items-center gap-2 rounded-2xl border border-line/80 bg-[#fbf7ef]/80 p-1.5 pl-4 shadow-2xs transition-colors focus-within:border-brass focus-within:bg-white">
+            <div className="surface-soft flex items-center gap-2 rounded-2xl border border-line/80 p-1.5 pl-4 shadow-2xs transition-colors focus-within:border-brass">
               <Search className="size-4 shrink-0 text-stone" aria-hidden="true" />
               <label className="min-w-0 flex-1">
                 <span className="sr-only">Search awards</span>
@@ -236,7 +236,7 @@ function ShopPage() {
               ) : null}
               <button
                 type="submit"
-                className="min-h-10 shrink-0 rounded-xl bg-burgundy px-5 text-sm font-semibold text-cream transition-colors hover:bg-burgundy/90"
+                className="min-h-10 shrink-0 rounded-xl bg-ink px-5 text-sm font-semibold text-cream transition-colors hover:bg-ink-soft"
               >
                 Search
               </button>
@@ -295,7 +295,7 @@ function ShopPage() {
             <button
               type="button"
               onClick={() => openFilters("all")}
-              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-line/75 bg-white px-3.5 text-sm font-medium shadow-2xs transition-colors hover:border-brass sm:px-4"
+              className="surface-card inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-line/75 px-3.5 text-sm font-medium text-ink shadow-2xs transition-colors hover:border-brass sm:px-4"
             >
               <SlidersHorizontal className="size-4" />
               Filters
@@ -421,7 +421,7 @@ function ShopPage() {
               <select
                 value={search.sort ?? "best"}
                 onChange={(event) => patch({ sort: event.target.value })}
-                className="min-h-10 rounded-xl border border-line/75 bg-white px-3 text-ink shadow-2xs"
+                className="surface-card min-h-10 rounded-xl border border-line/75 px-3 text-ink shadow-2xs"
               >
                 <option value="best">Recommended</option>
                 <option value="price-asc">Price, low</option>
@@ -713,7 +713,7 @@ function FilterChip({
       className={
         active
           ? "inline-flex min-h-10 shrink-0 items-center rounded-full border border-ink bg-ink px-4 text-sm font-medium text-cream shadow-2xs"
-          : "inline-flex min-h-10 shrink-0 items-center rounded-full border border-line/75 bg-white px-4 text-sm font-medium text-ink shadow-2xs transition-colors hover:border-brass"
+          : "surface-card inline-flex min-h-10 shrink-0 items-center rounded-full border border-line/75 px-4 text-sm font-medium text-ink shadow-2xs transition-colors hover:border-brass"
       }
     >
       {label}

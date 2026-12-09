@@ -11,7 +11,7 @@ export function ProductCard({ product }: { product: Product }) {
     <Link
       to="/shop/$slug"
       params={{ slug: product.slug }}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-line/65 bg-white no-underline shadow-[0_2px_10px_rgb(27_13_15/4%)] transition-all duration-300 hover:-translate-y-0.5 hover:border-brass/65 hover:shadow-[0_14px_34px_rgb(27_13_15/9%)]"
+      className="surface-card group flex flex-col overflow-hidden rounded-2xl border border-line/65 no-underline shadow-[0_2px_10px_rgb(27_13_15/4%)] transition-all duration-300 hover:-translate-y-0.5 hover:border-brass/65 hover:shadow-[0_14px_34px_rgb(27_13_15/9%)]"
     >
       <div className="relative aspect-square w-full overflow-hidden bg-white">
         <img
@@ -41,17 +41,17 @@ export function ProductCard({ product }: { product: Product }) {
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col justify-between border-t border-line/40 bg-white p-3.5 sm:p-4">
-        <h3 className="line-clamp-2 font-display text-[15px] leading-snug font-medium text-ink transition-colors group-hover:text-burgundy sm:text-base">
+      <div className="flex flex-1 flex-col justify-between border-t border-line/40 p-3.5 sm:p-4">
+        <h3 className="line-clamp-2 font-display text-[15px] leading-snug font-medium text-ink transition-colors group-hover:text-brass-deep sm:text-base">
           {product.name}
         </h3>
 
         <div className="mt-3 flex items-end justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-base font-bold tracking-tight text-[#8A6216] tabular-nums sm:text-[17px]">
+            <p className="text-base font-bold tracking-tight text-brass-deep tabular-nums sm:text-[17px]">
               {kes(singlePrice)}
             </p>
-            <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-burgundy/20 bg-burgundy/[0.04] px-2 py-0.5 text-[11px] font-medium text-burgundy">
+            <span className="surface-soft mt-1.5 inline-flex items-center gap-1 rounded-md border border-line/70 px-2 py-0.5 text-[11px] font-medium text-ink-soft">
               <Pencil className="size-2.5" aria-hidden="true" />
               Custom
             </span>
@@ -59,7 +59,7 @@ export function ProductCard({ product }: { product: Product }) {
 
           <span
             aria-hidden="true"
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-line/80 bg-[#fbf7ef] text-ink transition-all duration-300 group-hover:scale-105 group-hover:border-burgundy/35 group-hover:bg-burgundy group-hover:text-cream sm:size-10"
+            className="surface-soft grid size-9 shrink-0 place-items-center rounded-full border border-line/80 text-ink transition-all duration-300 group-hover:scale-105 group-hover:border-ink group-hover:bg-ink group-hover:text-cream sm:size-10"
           >
             <Plus className="size-4" />
           </span>

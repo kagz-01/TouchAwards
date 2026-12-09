@@ -287,19 +287,19 @@ function ProductPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#fbf7ef] pb-28 lg:pb-14">
+    <div className="min-h-screen pb-28 lg:pb-14">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: productStructuredData }}
       />
 
       {/* Top Breadcrumb Bar */}
-      <div className="border-b border-line/60 bg-white/85 backdrop-blur-sm">
+      <div className="surface-bar border-b border-line/60 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 text-sm text-stone">
             <Link
               to="/shop"
-              className="inline-flex shrink-0 items-center gap-1 font-medium text-burgundy no-underline transition-colors hover:text-ink"
+              className="inline-flex shrink-0 items-center gap-1 font-medium text-brass-deep no-underline transition-colors hover:text-ink"
             >
               <ChevronLeft className="size-4" />
               Back to Shop
@@ -323,7 +323,7 @@ function ProductPage() {
                 "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
                 isCompared
                   ? "border-ink bg-ink text-cream"
-                  : "border-line/80 bg-white text-ink hover:border-brass",
+                  : "surface-card border-line/80 text-ink hover:border-brass",
               )}
             >
               {isCompared ? <Check className="size-3.5" /> : <Scale className="size-3.5" />}
@@ -353,7 +353,7 @@ function ProductPage() {
                       className={cn(
                         "relative size-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-white transition-all",
                         photo === index
-                          ? "border-burgundy shadow-sm"
+                          ? "border-brass shadow-sm"
                           : "border-line/50 opacity-65 hover:opacity-100",
                       )}
                     >
@@ -415,7 +415,7 @@ function ProductPage() {
                 <button
                   type="button"
                   onClick={() => setStudioOpen(true)}
-                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-burgundy bg-white px-5 py-3 text-sm font-bold text-burgundy shadow-2xs transition-colors hover:bg-burgundy/[0.04]"
+                  className="surface-card flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-brass-deep px-5 py-3 text-sm font-bold text-brass-deep shadow-2xs transition-colors hover:border-brass hover:text-ink"
                 >
                   <PenTool className="size-4" aria-hidden="true" />
                   {engraving.customPreviewUrl
@@ -466,7 +466,7 @@ function ProductPage() {
                   </span>
                 ) : null}
                 {savingsPct > 0 ? (
-                  <span className="rounded-full bg-[#c79a32]/20 px-2.5 py-0.5 text-xs font-semibold text-[#8A6216]">
+                  <span className="rounded-full bg-[#c79a32]/20 px-2.5 py-0.5 text-xs font-semibold text-brass-deep">
                     Save {savingsPct}%
                   </span>
                 ) : null}
@@ -489,8 +489,8 @@ function ProductPage() {
                       className={cn(
                         "min-h-10 rounded-xl border px-3.5 py-2 text-left text-sm transition-colors",
                         sizeId === size.id
-                          ? "border-burgundy bg-burgundy text-cream"
-                          : "border-line/75 bg-white text-ink hover:border-brass",
+                          ? "border-ink bg-ink text-cream"
+                          : "surface-card border-line/75 text-ink hover:border-brass",
                       )}
                     >
                       <span className="font-semibold">{size.label}</span>{" "}
@@ -503,22 +503,22 @@ function ProductPage() {
 
             {/* 3 Calm Spec / Trust Pills */}
             <div className="flex flex-wrap gap-2">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-line/65 bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft shadow-2xs">
+              <div className="surface-card inline-flex items-center gap-1.5 rounded-full border border-line/65 px-3 py-1.5 text-xs font-semibold text-ink-soft shadow-2xs">
                 <Ruler className="size-3.5 text-brass-deep" aria-hidden="true" />
                 {selectedProduct.cm}
               </div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-line/65 bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft shadow-2xs">
-                <Camera className="size-3.5 text-burgundy" aria-hidden="true" />
+              <div className="surface-card inline-flex items-center gap-1.5 rounded-full border border-line/65 px-3 py-1.5 text-xs font-semibold text-ink-soft shadow-2xs">
+                <Camera className="size-3.5 text-brass-deep" aria-hidden="true" />
                 Proof before cutting
               </div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-line/65 bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft shadow-2xs">
+              <div className="surface-card inline-flex items-center gap-1.5 rounded-full border border-line/65 px-3 py-1.5 text-xs font-semibold text-ink-soft shadow-2xs">
                 <Clock className="size-3.5 text-stone" aria-hidden="true" />
                 Ready {formatDay(eta)} ({selectedProduct.lead}d)
               </div>
             </div>
 
-            {/* About This Award White Card */}
-            <div className="rounded-2xl border border-line/65 bg-white p-5 shadow-2xs">
+            {/* About This Award Card */}
+            <div className="surface-card rounded-2xl border border-line/65 p-5 shadow-2xs">
               <p className="mb-2.5 text-[11px] font-semibold tracking-wider text-stone uppercase">
                 About this award
               </p>
@@ -538,7 +538,7 @@ function ProductPage() {
             </div>
 
             {/* Compact Quantity Control */}
-            <div className="flex items-center justify-between gap-4 rounded-2xl border border-line/65 bg-white px-4 py-2.5 shadow-2xs">
+            <div className="surface-card flex items-center justify-between gap-4 rounded-2xl border border-line/65 px-4 py-2.5 shadow-2xs">
               <div>
                 <p className="text-sm font-semibold text-ink">Quantity</p>
                 <p className="text-xs text-stone">
@@ -556,7 +556,7 @@ function ProductPage() {
                     setJustAdded(false);
                   }}
                   aria-label="Decrease quantity"
-                  className="grid size-9 place-items-center rounded-xl border border-line/80 bg-[#fbf7ef] text-ink transition-colors hover:border-brass disabled:opacity-40"
+                  className="surface-soft grid size-9 place-items-center rounded-xl border border-line/80 text-ink transition-colors hover:border-brass disabled:opacity-40"
                 >
                   <Minus className="size-4" />
                 </button>
@@ -573,7 +573,7 @@ function ProductPage() {
                     setJustAdded(false);
                   }}
                   aria-label="Award quantity"
-                  className="h-9 w-14 rounded-xl border border-line/80 bg-white text-center text-sm font-semibold tabular-nums"
+                  className="surface-card h-9 w-14 rounded-xl border border-line/80 text-center text-sm font-semibold text-ink tabular-nums"
                 />
                 <button
                   type="button"
@@ -583,7 +583,7 @@ function ProductPage() {
                     setJustAdded(false);
                   }}
                   aria-label="Increase quantity"
-                  className="grid size-9 place-items-center rounded-xl border border-line/80 bg-[#fbf7ef] text-ink transition-colors hover:border-brass disabled:opacity-40"
+                  className="surface-soft grid size-9 place-items-center rounded-xl border border-line/80 text-ink transition-colors hover:border-brass disabled:opacity-40"
                 >
                   <Plus className="size-4" />
                 </button>
@@ -649,7 +649,7 @@ function ProductPage() {
             </h2>
             <Link
               to="/reviews"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-burgundy px-4 text-sm font-semibold text-cream no-underline transition-colors hover:bg-burgundy/90"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-semibold text-cream no-underline transition-colors hover:bg-ink-soft"
             >
               <PenTool className="size-3.5" aria-hidden="true" />
               Write a Review
@@ -657,9 +657,9 @@ function ProductPage() {
           </div>
 
           {!reviewsLoaded ? (
-            <div className="mt-6 h-32 animate-pulse rounded-2xl border border-line/50 bg-white/70" />
+            <div className="surface-card mt-6 h-32 animate-pulse rounded-2xl border border-line/50 opacity-70" />
           ) : reviews.length === 0 ? (
-            <div className="mt-6 rounded-3xl border border-line/65 bg-white px-6 py-12 text-center shadow-2xs">
+            <div className="surface-card mt-6 rounded-3xl border border-line/65 px-6 py-12 text-center shadow-2xs">
               <Star className="mx-auto size-7 text-[#c79a32]" aria-hidden="true" />
               <p className="mt-3 font-display text-lg font-medium text-ink">No reviews yet</p>
               <p className="mt-1 text-sm text-stone">
@@ -671,7 +671,7 @@ function ProductPage() {
               {reviews.slice(0, 6).map((review) => (
                 <article
                   key={review.id}
-                  className="rounded-2xl border border-line/65 bg-white p-5 shadow-2xs"
+                  className="surface-card rounded-2xl border border-line/65 p-5 shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-0.5 text-[#c79a32]">

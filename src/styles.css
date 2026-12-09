@@ -142,6 +142,42 @@
   color: var(--color-ink);
 }
 
+.surface-card {
+  background-color: #ffffff;
+  color: var(--color-ink);
+}
+
+.surface-soft {
+  background-color: #fbf7ef;
+  color: var(--color-ink);
+}
+
+.surface-bar {
+  background-color: rgb(255 255 255 / 88%);
+  color: var(--color-ink);
+}
+
+:root[data-theme="dark"] .surface-card {
+  background: var(--surface-gradient);
+  color: var(--color-ink);
+}
+
+:root[data-theme="dark"] .surface-soft {
+  background: var(--surface-warm-gradient);
+  color: var(--color-ink);
+}
+
+:root[data-theme="dark"] .surface-bar {
+  background: rgb(27 13 15 / 92%);
+  color: var(--color-ink);
+}
+
+:root[data-theme="dark"] .surface-card option,
+:root[data-theme="dark"] .surface-soft option {
+  background-color: #211012;
+  color: #fff5e4;
+}
+
 :root[data-theme="dark"] .bg-brass,
 :root[data-theme="dark"] .bg-brass-deep {
   color: #26090c;

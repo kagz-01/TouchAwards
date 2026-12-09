@@ -144,7 +144,7 @@ function toDraft(product: AdminCatalogProduct, targetSlug = product.slug): Catal
 }
 
 const fieldCls =
-  "w-full rounded-xl border border-line/75 bg-paper/65 px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus:border-brass focus:bg-white min-h-[42px]";
+  "surface-soft w-full rounded-xl border border-line/75 px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus:border-brass min-h-[42px]";
 
 export const Route = createFileRoute("/admin/catalog")({
   component: AdminCatalogPage,
@@ -517,7 +517,7 @@ function AdminCatalogPage() {
         refreshing={loading}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-xl border border-line/75 bg-white p-1 shadow-2xs">
+            <div className="surface-card flex rounded-xl border border-line/75 p-1 shadow-2xs">
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
@@ -546,15 +546,15 @@ function AdminCatalogPage() {
             <button
               type="button"
               onClick={() => setCsvOpen(true)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line/75 bg-white px-3.5 text-xs font-bold text-ink shadow-2xs transition-colors hover:border-brass"
+              className="surface-card inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line/75 px-3.5 text-xs font-bold text-ink shadow-2xs transition-colors hover:border-brass"
             >
-              <FileSpreadsheet className="size-4 text-burgundy" />
+              <FileSpreadsheet className="size-4 text-brass-deep" />
               Bulk CSV Import
             </button>
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-burgundy px-4 text-xs font-bold text-cream shadow-xs transition-colors hover:bg-burgundy/90"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-ink px-4 text-xs font-bold text-cream shadow-xs transition-colors hover:bg-ink-soft"
             >
               <Plus className="size-4" />
               Add Award
@@ -564,7 +564,7 @@ function AdminCatalogPage() {
       />
 
       {source === "bundled" ? (
-        <p className="rounded-2xl border border-brass/40 bg-white px-4 py-3 text-sm text-ink-soft shadow-2xs">
+        <p className="surface-card rounded-2xl border border-brass/40 px-4 py-3 text-sm text-ink-soft shadow-2xs">
           Serving bundled catalog locally until PostgreSQL catalog connection is active.
         </p>
       ) : null}
@@ -579,14 +579,14 @@ function AdminCatalogPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search awards, SKU, slug…"
-            className="min-h-[42px] w-full rounded-xl border border-line/75 bg-white pr-4 pl-10 text-sm text-ink shadow-2xs outline-none focus:border-brass"
+            className="surface-card min-h-[42px] w-full rounded-xl border border-line/75 pr-4 pl-10 text-sm text-ink shadow-2xs outline-none focus:border-brass"
           />
         </div>
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
           aria-label="Filter by award category"
-          className="min-h-[42px] flex-1 rounded-xl border border-line/75 bg-white px-3 text-xs font-medium text-ink shadow-2xs outline-none focus:border-brass sm:flex-none sm:text-sm"
+          className="surface-card min-h-[42px] flex-1 rounded-xl border border-line/75 px-3 text-xs font-medium text-ink shadow-2xs outline-none focus:border-brass sm:flex-none sm:text-sm"
         >
           <option value="all">All Categories</option>
           {types.map((t) => (
@@ -599,7 +599,7 @@ function AdminCatalogPage() {
           value={occasionFilter}
           onChange={(e) => setOccasionFilter(e.target.value)}
           aria-label="Filter by occasion"
-          className="min-h-[42px] flex-1 rounded-xl border border-line/75 bg-white px-3 text-xs font-medium text-ink shadow-2xs outline-none focus:border-brass sm:flex-none sm:text-sm"
+          className="surface-card min-h-[42px] flex-1 rounded-xl border border-line/75 px-3 text-xs font-medium text-ink shadow-2xs outline-none focus:border-brass sm:flex-none sm:text-sm"
         >
           <option value="all">All Occasions</option>
           {occasions.map((o) => (
@@ -612,7 +612,7 @@ function AdminCatalogPage() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as "all" | "published" | "draft")}
           aria-label="Filter by publish status"
-          className="min-h-[42px] rounded-xl border border-line/75 bg-white px-3 text-xs font-medium text-ink shadow-2xs outline-none focus:border-brass sm:text-sm"
+          className="surface-card min-h-[42px] rounded-xl border border-line/75 px-3 text-xs font-medium text-ink shadow-2xs outline-none focus:border-brass sm:text-sm"
         >
           <option value="all">All Status</option>
           <option value="published">Published</option>
@@ -622,7 +622,7 @@ function AdminCatalogPage() {
           value={stockFilter}
           onChange={(e) => setStockFilter(e.target.value as "all" | "ready" | "made")}
           aria-label="Filter by blank stock"
-          className="min-h-[42px] rounded-xl border border-line/75 bg-white px-3 text-xs font-medium text-ink shadow-2xs outline-none focus:border-brass sm:text-sm"
+          className="surface-card min-h-[42px] rounded-xl border border-line/75 px-3 text-xs font-medium text-ink shadow-2xs outline-none focus:border-brass sm:text-sm"
         >
           <option value="all">Any Stock</option>
           <option value="ready">Stocked Blanks</option>
@@ -678,12 +678,12 @@ function AdminCatalogPage() {
           {[1, 2, 3, 4, 5, 6].map((idx) => (
             <div
               key={idx}
-              className="h-72 animate-pulse rounded-2xl border border-line/50 bg-white"
+              className="surface-card h-72 animate-pulse rounded-2xl border border-line/50"
             />
           ))}
         </div>
       ) : visibleProducts.length === 0 ? (
-        <div className="rounded-2xl border border-line/65 bg-white py-14 text-center shadow-2xs">
+        <div className="surface-card rounded-2xl border border-line/65 py-14 text-center shadow-2xs">
           <Package className="mx-auto mb-3 size-12 text-line" />
           <p className="font-display text-xl text-ink">No matching awards</p>
           <p className="mt-1 text-sm text-stone">
@@ -705,7 +705,7 @@ function AdminCatalogPage() {
               return (
                 <div
                   key={p.slug}
-                  className="space-y-3 rounded-2xl border border-line/65 bg-white p-4 shadow-2xs"
+                  className="surface-card space-y-3 rounded-2xl border border-line/65 p-4 shadow-2xs"
                 >
                   <div className="flex items-start gap-3">
                     <input
@@ -788,7 +788,7 @@ function AdminCatalogPage() {
                           [p.slug]: { ...row, isPublished: e.target.value === "published" },
                         }))
                       }
-                      className="min-h-10 rounded-xl border border-line/75 bg-white px-2.5 text-xs"
+                      className="surface-card min-h-10 rounded-xl border border-line/75 px-2.5 text-xs text-ink"
                     >
                       <option value="published">Published</option>
                       <option value="draft">Draft</option>
@@ -816,10 +816,10 @@ function AdminCatalogPage() {
           </div>
 
           {/* Desktop Quick-Edit Table */}
-          <div className="hidden overflow-x-auto rounded-2xl border border-line/65 bg-white shadow-2xs md:block">
+          <div className="surface-card hidden overflow-x-auto rounded-2xl border border-line/65 shadow-2xs md:block">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-line/60 bg-[#fbf7ef] text-left text-[11px] font-bold tracking-wider text-stone uppercase">
+                <tr className="surface-soft border-b border-line/60 text-left text-[11px] font-bold tracking-wider text-stone uppercase">
                   <th className="w-10 px-3 py-3">
                     <input
                       type="checkbox"
@@ -888,7 +888,7 @@ function AdminCatalogPage() {
                               [p.slug]: { ...row, type: e.target.value as Product["type"] },
                             }))
                           }
-                          className="w-full rounded-lg border border-line/75 bg-white px-2 py-1 text-xs"
+                          className="surface-card w-full rounded-lg border border-line/75 px-2 py-1 text-xs text-ink"
                         >
                           {types.map((t) => (
                             <option key={t.id} value={t.id}>
@@ -934,7 +934,7 @@ function AdminCatalogPage() {
                               [p.slug]: { ...row, isPublished: e.target.value === "published" },
                             }))
                           }
-                          className="rounded-lg border border-line/75 bg-white px-2 py-1 text-xs"
+                          className="surface-card rounded-lg border border-line/75 px-2 py-1 text-xs text-ink"
                         >
                           <option value="published">Published</option>
                           <option value="draft">Draft</option>
@@ -1000,7 +1000,7 @@ function AdminCatalogPage() {
           {visibleProducts.map((product) => (
             <div
               key={product.slug}
-              className="overflow-hidden rounded-2xl border border-line/65 bg-white transition-shadow hover:shadow-md"
+              className="surface-card overflow-hidden rounded-2xl border border-line/65 transition-shadow hover:shadow-md"
             >
               <div className="relative aspect-[4/3] border-b border-line/40 bg-white">
                 <input
@@ -1047,7 +1047,7 @@ function AdminCatalogPage() {
               <div className="p-4">
                 <h3 className="truncate font-semibold text-sm text-ink">{product.name}</h3>
                 <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-lg font-bold text-[#8A6216] tabular-nums">
+                  <span className="text-lg font-bold text-brass-deep tabular-nums">
                     {kes(product.prices[0])}
                   </span>
                   <span className="text-xs text-stone tabular-nums">
@@ -1061,7 +1061,7 @@ function AdminCatalogPage() {
                   <span className="rounded-full border border-line/50 bg-paper px-2 py-0.5 text-[10px] font-medium text-ink-soft">
                     {typeLabel(product.type)}
                   </span>
-                  <span className="rounded-full bg-[#fbf7ef] px-2 py-0.5 text-[10px] text-brass-deep">
+                  <span className="surface-soft rounded-full px-2 py-0.5 text-[10px] text-brass-deep">
                     {materialLabel(product.material)}
                   </span>
                 </div>
@@ -1101,7 +1101,7 @@ function AdminCatalogPage() {
             if (e.target === e.currentTarget && !saving) setDraft(null);
           }}
         >
-          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-line/60 bg-white shadow-2xl">
+          <div className="surface-card flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-line/60 shadow-2xl">
             {/* Modal Header */}
             <div className="flex shrink-0 items-center justify-between border-b border-line/60 px-5 py-4">
               <div className="flex items-center gap-3">
@@ -1142,7 +1142,7 @@ function AdminCatalogPage() {
                     className={cn(
                       "flex items-center gap-1.5 border-b-2 px-3.5 py-3 text-sm font-medium whitespace-nowrap transition-colors",
                       active
-                        ? "border-burgundy font-semibold text-burgundy"
+                        ? "border-brass-deep font-semibold text-brass-deep"
                         : "border-transparent text-stone hover:text-ink",
                     )}
                   >
@@ -1215,7 +1215,7 @@ function AdminCatalogPage() {
                       <select
                         value={draft.isPublished ? "published" : "draft"}
                         onChange={(e) => updateDraft("isPublished", e.target.value === "published")}
-                        className={cn(fieldCls, "mt-1 bg-white")}
+                        className={cn(fieldCls, "mt-1")}
                       >
                         <option value="published">Published (Live in shop)</option>
                         <option value="draft">Draft (Hidden from customers)</option>
@@ -1262,7 +1262,7 @@ function AdminCatalogPage() {
                             className={cn(
                               "rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors",
                               checked
-                                ? "border-burgundy bg-burgundy text-cream"
+                                ? "border-ink bg-ink text-cream"
                                 : "border-line/70 bg-paper/60 text-ink hover:border-brass",
                             )}
                           >
@@ -1333,7 +1333,7 @@ function AdminCatalogPage() {
                       {draft.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="inline-flex items-center gap-1 rounded-full bg-burgundy/10 px-2.5 py-1 text-xs font-medium text-burgundy"
+                          className="surface-soft inline-flex items-center gap-1 rounded-full border border-line/65 px-2.5 py-1 text-xs font-medium text-brass-deep"
                         >
                           {tag}
                           <button
@@ -1379,7 +1379,7 @@ function AdminCatalogPage() {
                       onClick={() =>
                         updateDraft("prices", autoBreakPrices(Number(draft.prices[0])))
                       }
-                      className="min-h-[42px] rounded-xl border border-brass/50 bg-[#fbf7ef] px-4 text-xs font-semibold text-brass-deep hover:bg-brass/15"
+                      className="surface-soft min-h-[42px] rounded-xl border border-brass/50 px-4 text-xs font-semibold text-brass-deep hover:bg-brass/15"
                     >
                       Auto-fill Bulk Tiers (-8% to -30%)
                     </button>
@@ -1414,7 +1414,7 @@ function AdminCatalogPage() {
                   <div className="rounded-2xl border border-line/60 bg-paper p-4">
                     <p className="text-xs font-medium text-stone">Storefront Price Preview</p>
                     <div className="mt-1 flex items-baseline gap-3">
-                      <span className="text-2xl font-bold text-[#8A6216] tabular-nums">
+                      <span className="text-2xl font-bold text-brass-deep tabular-nums">
                         {kes(Number(draft.prices[0]) || 0)}
                       </span>
                       <span className="text-xs font-medium text-stone">
@@ -1427,7 +1427,7 @@ function AdminCatalogPage() {
 
               {activeTab === "media" ? (
                 <>
-                  <div className="rounded-2xl border border-brass/35 bg-[#fbf7ef] px-4 py-3 text-xs leading-relaxed text-ink-soft">
+                  <div className="surface-soft rounded-2xl border border-brass/35 px-4 py-3 text-xs leading-relaxed text-ink-soft">
                     <strong className="text-ink">Standard Award Image Spec:</strong> Square (1080 ×
                     1080 px) or crisp portrait studio shot with clean breathing room around base
                     &amp; top crest. Uploaded photos auto-convert to WebP in Supabase Storage.
@@ -1456,7 +1456,7 @@ function AdminCatalogPage() {
                         onChange={(e) =>
                           updateDraft("material", e.target.value as Product["material"])
                         }
-                        className={cn(fieldCls, "mt-1 bg-white")}
+                        className={cn(fieldCls, "mt-1")}
                       >
                         {materials.map((m) => (
                           <option key={m.id} value={m.id}>
@@ -1497,7 +1497,7 @@ function AdminCatalogPage() {
                       <select
                         value={String(draft.lines)}
                         onChange={(e) => updateDraft("lines", Number(e.target.value) as 2 | 3)}
-                        className={cn(fieldCls, "mt-1 bg-white")}
+                        className={cn(fieldCls, "mt-1")}
                       >
                         <option value="2">2 lines (compact plate)</option>
                         <option value="3">3 lines (standard crest)</option>
@@ -1644,7 +1644,7 @@ function AdminCatalogPage() {
                             ink: e.target.value as Product["plate"]["ink"],
                           })
                         }
-                        className={cn(fieldCls, "mt-1 bg-white")}
+                        className={cn(fieldCls, "mt-1")}
                       >
                         <option value="ink">Dark ink (clear / light base)</option>
                         <option value="paper">Light frosted ink (dark wood / slate)</option>
@@ -1675,7 +1675,7 @@ function AdminCatalogPage() {
                       <select
                         value={draft.templateSlug ?? ""}
                         onChange={(e) => updateDraft("templateSlug", e.target.value || undefined)}
-                        className={cn(fieldCls, "mt-1 bg-white")}
+                        className={cn(fieldCls, "mt-1")}
                       >
                         <option value="">None (use uploaded photos)</option>
                         {publicProducts.map((item) => (
@@ -1717,7 +1717,7 @@ function AdminCatalogPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line/60 bg-white px-5 py-4">
+            <div className="surface-card flex shrink-0 items-center justify-between gap-3 border-t border-line/60 px-5 py-4">
               {draft.targetSlug ? (
                 confirmDeleteSlug === draft.targetSlug ? (
                   <div className="flex items-center gap-2">
@@ -1764,7 +1764,7 @@ function AdminCatalogPage() {
                   type="button"
                   disabled={saving || !draft.name.trim() || !draft.sku.trim()}
                   onClick={() => void saveModal()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-burgundy px-5 py-2.5 text-sm font-semibold text-cream transition-colors hover:bg-burgundy/90 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl bg-ink px-5 py-2.5 text-sm font-semibold text-cream transition-colors hover:bg-ink-soft disabled:opacity-50"
                 >
                   {saving ? (
                     <Loader2 className="size-4 animate-spin" />
@@ -1786,7 +1786,7 @@ function AdminCatalogPage() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm rounded-3xl border border-line/60 bg-white p-6 shadow-2xl">
+          <div className="surface-card w-full max-w-sm rounded-3xl border border-line/60 p-6 shadow-2xl">
             <h3 className="font-display text-lg font-semibold text-ink">Remove award?</h3>
             <p className="mt-1.5 text-sm text-stone">
               Only awards with no customer order history can be deleted permanently.
