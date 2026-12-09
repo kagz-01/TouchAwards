@@ -34,7 +34,7 @@ function CheckoutPage() {
     kra: "",
     place: draft.place,
     town: draft.town,
-    eventDate: draft.eventDate,
+    eventDate: "",
     note: "",
   });
   const [deliverySlots, setDeliverySlots] = useState<
@@ -45,8 +45,6 @@ function CheckoutPage() {
   const [deliverySlotsError, setDeliverySlotsError] = useState("");
   const [deliverySlotsRevision, setDeliverySlotsRevision] = useState(0);
   const [spell, setSpell] = useState(false);
-  const [ack, setAck] = useState(false);
-  const [noDate, setNoDate] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -100,7 +98,6 @@ function CheckoutPage() {
     deliveryFeeKes,
   );
   const eta = readyDate(priced.slowest || 2, contact.place);
-  const miss = Boolean(contact.eventDate) && new Date(`${contact.eventDate}T12:00:00`) < eta;
 
   if (!ready) {
     return <p className="mx-auto max-w-3xl px-4 py-16 text-sm text-stone">Opening checkout…</p>;
@@ -117,10 +114,6 @@ function CheckoutPage() {
     );
   }
 
-  const eventOk = noDate || Boolean(contact.eventDate);
-  const missNow =
-    Boolean(contact.eventDate) &&
-    new Date(`${contact.eventDate}T12:00:00`) < readyDate(priced.slowest || 2, contact.place);
   const deliveryLabel =
     contact.place === "pickup"
       ? "Collect at Park Towers"
@@ -137,10 +130,6 @@ function CheckoutPage() {
       toast.error("Add a valid email address for your Paystack receipt and order updates.");
       return;
     }
-    if (!eventOk) {
-      toast.error("Add the event date, or say it is not fixed.");
-      return;
-    }
     if (contact.place !== "pickup" && !selectedDeliverySlot) {
       toast.error("Choose an available delivery window before continuing.");
       return;
@@ -149,19 +138,15 @@ function CheckoutPage() {
       toast.error("Confirm you have re-read every name.");
       return;
     }
-    if (missNow && !ack) {
-      toast.error("The date is earlier than we can promise. Acknowledge that, or change the date.");
-      return;
-    }
     setBusy(true);
     try {
       const checkout = await startCheckout({
         data: {
           lines: sanitizeLinesForServer(lines),
-          contact: { ...contact, email: contact.email.trim() },
+          contact: { ...contact, eventDate: "", email: contact.email.trim() },
           code: draft.code,
           deliverySlotId: selectedDeliverySlot?.id,
-          acknowledgedTiming: ack,
+          acknowledgedTiming: false,
         },
       });
       window.location.assign(checkout.authorizationUrl);
@@ -290,17 +275,8 @@ function CheckoutPage() {
         </section>
 
         <section className="mt-5 rounded-2xl border border-line bg-cream p-4 sm:p-5">
-          <h2 className="font-display text-xl">2. Event date &amp; delivery</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field label="Event date">
-              <TextInput
-                type="date"
-                className="rounded-xl"
-                value={contact.eventDate}
-                disabled={noDate}
-                onChange={(e) => set("eventDate", e.target.value)}
-              />
-            </Field>
+          <h2 className="font-display text-xl">2. Delivery method</h2>
+          <div className="mt-4">
             <Field label="Delivery method">
               <select
                 value={contact.place}
@@ -319,18 +295,6 @@ function CheckoutPage() {
               </select>
             </Field>
           </div>
-          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-            <input
-              type="checkbox"
-              className="accent-(--color-brass)"
-              checked={noDate}
-              onChange={(e) => {
-                setNoDate(e.target.checked);
-                if (e.target.checked) set("eventDate", "");
-              }}
-            />
-            The date is not fixed. Deliver when ready.
-          </label>
 
           {contact.place === "upcountry" ? (
             <div className="mt-3">
@@ -454,20 +418,6 @@ function CheckoutPage() {
                 engraved.
               </span>
             </label>
-            {missNow ? (
-              <label className="flex cursor-pointer items-start gap-2.5 text-brass-deep">
-                <input
-                  type="checkbox"
-                  className="mt-1 accent-(--color-brass)"
-                  checked={ack}
-                  onChange={(e) => setAck(e.target.checked)}
-                />
-                <span>
-                  This event is before {formatDay(readyDate(priced.slowest || 2, contact.place))}. I
-                  understand the piece may miss the ceremony.
-                </span>
-              </label>
-            ) : null}
           </div>
 
           <Button
@@ -554,15 +504,11 @@ function CheckoutPage() {
             })}
           </ul>
           <p className="mt-4 text-sm text-ink-soft">
-            Ready about {formatDay(eta)} if you approve today
-            {miss ? " — your saved event date is sooner." : "."}
+            Ready about {formatDay(eta)} if you approve today.
           </p>
           <p className="mt-2 text-sm text-ink-soft">
             {deliveryLabel}
-            {selectedDeliverySlot ? ` · ${selectedDeliverySlot.name}` : ""} ·{" "}
-            {contact.eventDate
-              ? `Event ${formatDay(new Date(`${contact.eventDate}T12:00:00`))}`
-              : "No fixed event date"}
+            {selectedDeliverySlot ? ` · ${selectedDeliverySlot.name}` : ""}
           </p>
           <dl className="mt-4 grid gap-1 text-sm">
             <div className="flex justify-between">

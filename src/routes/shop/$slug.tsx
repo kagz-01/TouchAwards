@@ -1,20 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  CalendarCheck2,
-  Check,
-  PenTool,
-  Scale,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { Check, PenTool, Scale, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import LiveCustomizer, { type CustomizationSavedDetail } from "@/components/LiveCustomizer";
 import { AwardPreview } from "@/components/preview";
 import { ProductCard } from "@/components/product-card";
 import { BackLink, Button } from "@/components/ui";
-import { BRAND, waLink } from "@/lib/brand";
+import { BRAND } from "@/lib/brand";
 import { getBrandingMethod } from "@/lib/branding";
 import {
   ADDONS,
@@ -74,7 +66,6 @@ function ProductPage() {
   const [sizeId, setSizeId] = useState("classic");
   const [addons, setAddons] = useState<AddonId[]>([]);
   const [place, setPlace] = useState<PlaceId>(draft.place);
-  const [eventDate, setEventDate] = useState(draft.eventDate);
   const [town, setTown] = useState(draft.town);
   const [engraving, setEngraving] = useState(blankEngraving);
   const [namesText, setNamesText] = useState("");
@@ -84,9 +75,8 @@ function ProductPage() {
 
   useEffect(() => {
     setPlace(draft.place);
-    setEventDate(draft.eventDate);
     setTown(draft.town);
-  }, [draft.place, draft.eventDate, draft.town]);
+  }, [draft.place, draft.town]);
 
   useEffect(() => {
     setPhoto(0);
@@ -153,8 +143,6 @@ function ProductPage() {
   const total = (unit + addonEach) * orderQty;
   const activePriceBreak = [...QTY_BREAKS].reverse().find((quantity) => orderQty >= quantity) ?? 1;
   const eta = readyDate(selectedProduct.lead, place);
-  const event = eventDate ? new Date(`${eventDate}T12:00:00`) : null;
-  const misses = event ? event < eta : false;
   const shownName = names.length ? names[Math.min(nameIndex, names.length - 1)] : undefined;
   const gallery = selectedProduct.gallery.length
     ? selectedProduct.gallery
@@ -216,7 +204,7 @@ function ProductPage() {
       names,
       addons,
     });
-    setDraft({ eventDate, place, town: place === "upcountry" ? town : "Nairobi" });
+    setDraft({ place, town: place === "upcountry" ? town : "Nairobi" });
     toast.success(
       `${selectedProduct.name} added to your cart. Nothing is engraved before proof approval.`,
       {
@@ -629,14 +617,11 @@ function ProductPage() {
 
           <div className="mt-6 border-t border-line pt-5">
             <p className="text-xs font-medium tracking-widest text-brass uppercase">
-              Step 3 · Event date, delivery &amp; extras
+              Step 3 · Delivery &amp; presentation
             </p>
-            <h2 className="mt-1 font-display text-2xl">Plan timing &amp; presentation</h2>
-            <p className="mt-1 mb-4 text-sm text-ink-soft">
-              Check your event date before checkout so there are no last-minute surprises.
-            </p>
+            <h2 className="mt-1 font-display text-2xl">Delivery destination &amp; extras</h2>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-medium text-ink">
               Deliver to
               <select
@@ -649,17 +634,8 @@ function ProductPage() {
                 <option value="pickup">Collect at Park Towers</option>
               </select>
             </label>
-            <label className="text-sm font-medium text-ink">
-              Event date
-              <input
-                type="date"
-                value={eventDate}
-                onChange={(e) => setEventDate(e.target.value)}
-                className="mt-1 min-h-11 w-full rounded-xl border border-line bg-cream px-3 font-normal"
-              />
-            </label>
             {place === "upcountry" ? (
-              <label className="text-sm font-medium text-ink sm:col-span-2">
+              <label className="text-sm font-medium text-ink">
                 Town / County
                 <input
                   type="text"
@@ -672,50 +648,12 @@ function ProductPage() {
             ) : null}
           </div>
 
-          <div
-            className={cn(
-              "mt-4 rounded-xl border p-3.5 text-sm",
-              misses ? "border-brass bg-paper text-ink" : "border-line bg-paper text-ink",
-            )}
-          >
-            <div className="flex items-start gap-2.5">
-              {misses ? (
-                <AlertTriangle
-                  className="mt-0.5 size-4 shrink-0 text-brass-deep"
-                  aria-hidden="true"
-                />
-              ) : (
-                <CalendarCheck2
-                  className="mt-0.5 size-4 shrink-0 text-brass-deep"
-                  aria-hidden="true"
-                />
-              )}
-              <div>
-                <p>
-                  If you approve a proof today, ready by{" "}
-                  <strong className="font-semibold">{formatDay(eta)}</strong>.
-                </p>
-                {misses ? (
-                  <p className="mt-1.5 text-xs leading-relaxed text-brass-deep">
-                    Your event date is sooner than our standard turnaround. Choose a stocked blank,
-                    collect at Park Towers, or{" "}
-                    <a
-                      href={waLink(
-                        `Hi TouchAwards, I need ${selectedProduct.name} (${orderQty} pcs) by ${eventDate}. Can we make it?`,
-                      )}
-                      className="underline underline-offset-2"
-                    >
-                      check rush availability on WhatsApp
-                    </a>{" "}
-                    before paying.
-                  </p>
-                ) : event ? (
-                  <p className="mt-1 text-xs text-ink-soft">
-                    On track for your {formatDay(event)} event when proof is approved promptly.
-                  </p>
-                ) : null}
-              </div>
-            </div>
+          <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-line bg-paper p-3.5 text-sm text-ink">
+            <Truck className="size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+            <p>
+              Estimated ready by <strong className="font-semibold">{formatDay(eta)}</strong> (
+              {selectedProduct.lead}d after proof approval).
+            </p>
           </div>
 
           <div className="mt-5 grid gap-2">

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarCheck2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ProductCard } from "@/components/product-card";
 import { BackLink, CeremonialRule, Eyebrow } from "@/components/ui";
 import { useScrollRevealRef } from "@/lib/motion";
@@ -7,8 +7,6 @@ import { canonicalUrl } from "@/lib/seo";
 import { ARTICLES, QTY_BANDS, WORDING, filterProducts, sortProducts } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import { getPublicCatalog } from "@/lib/catalog/functions";
-import { useShop } from "@/lib/store";
-import { readyDate } from "@/lib/utils";
 
 const GUIDE: Record<string, string> = {
   corporate: "choose-an-employee-award",
@@ -46,8 +44,6 @@ export const Route = createFileRoute("/occasion/$slug")({
 function OccasionPage() {
   const occasion = Route.useLoaderData();
   const { products } = useCatalog();
-  const draft = useShop((s) => s.draft);
-  const setDraft = useShop((s) => s.setDraft);
   const gridRef = useScrollRevealRef<HTMLDivElement>();
   if (!occasion) {
     return (
@@ -61,10 +57,6 @@ function OccasionPage() {
   }
 
   const occasionProducts = sortProducts(filterProducts({ occasion: occasion.id }, products));
-  const event = draft.eventDate ? new Date(`${draft.eventDate}T12:00:00`) : null;
-  const onTimeCount = event
-    ? occasionProducts.filter((product) => readyDate(product.lead, draft.place) <= event).length
-    : occasionProducts.length;
   const guide = ARTICLES.find((article) => article.slug === GUIDE[occasion.id]);
   const lines = occasion.subs.flatMap((sub) => {
     const block = WORDING[sub.id];
@@ -96,26 +88,21 @@ function OccasionPage() {
               {occasion.title}
             </h1>
             <p className="mt-4 max-w-md text-[#fff8eb]/82">{occasion.lede}</p>
-            <div className="mt-6 max-w-md rounded-2xl border border-white/20 bg-white/6 p-4 backdrop-blur-md">
-              <label className="flex flex-col gap-1.5 font-mono text-[11px] tracking-wider text-[#f2d58e] uppercase sm:flex-row sm:items-center sm:justify-between">
-                <span className="inline-flex items-center gap-1.5">
-                  <CalendarCheck2 className="size-3.5" aria-hidden="true" />
-                  Check against your event date
-                </span>
-                <input
-                  type="date"
-                  value={draft.eventDate}
-                  onChange={(e) => setDraft({ eventDate: e.target.value })}
-                  className="min-h-10 rounded-lg border border-white/25 bg-[#16090b] px-2.5 font-sans text-sm font-normal normal-case text-[#fff8eb] scheme-dark"
-                />
-              </label>
-              <p className="mt-2 text-xs text-[#fff8eb]/80">
-                {event
-                  ? onTimeCount > 0
-                    ? `${onTimeCount} of ${occasionProducts.length} pieces can be delivered on time if proof is approved today.`
-                    : "Tight deadline — choose a stocked blank or message us on WhatsApp before paying."
-                  : "Set your ceremony date once; we will carry it through the studio and checkout."}
-              </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link
+                to="/shop"
+                search={{ occasion: occasion.id }}
+                className="brass-sheen inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#c79a32] px-5 text-sm font-semibold text-[#230c0f] hover:bg-[#d8ab43]"
+              >
+                Shop {occasion.short} ({occasionProducts.length})
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+              <Link
+                to="/custom"
+                className="inline-flex min-h-11 items-center rounded-xl border border-white/20 bg-white/6 px-4 text-sm font-medium text-[#fff8eb] hover:border-[#e5bf68]"
+              >
+                Open Live Studio
+              </Link>
             </div>
           </div>
         </div>

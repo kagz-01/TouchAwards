@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   Award,
-  CalendarClock,
   CheckCircle2,
+  Clock,
   MoveHorizontal,
   Pause,
   Play,
@@ -14,9 +14,9 @@ import {
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { AwardPreview } from "@/components/preview";
 import { CeremonialMarquee } from "@/components/ui";
-import { unitPrice, type PlaceId, type Product } from "@/lib/catalog";
+import { unitPrice, type Product } from "@/lib/catalog";
 import { usePointerGlowRef } from "@/lib/motion";
-import { cn, formatDay, kes, readyDate } from "@/lib/utils";
+import { cn, kes } from "@/lib/utils";
 
 function GalleryTrophyTile({
   product,
@@ -274,26 +274,22 @@ const SPECIMEN_PRESETS = [
   {
     id: "gala",
     label: "Corporate Gala",
-    method: "Deep Crystal Sandblast",
-    lines: ["WAIRIMU KARIUKI", "Sales Leadership Award", "Nairobi · 2026"] as [
-      string,
-      string,
-      string,
-    ],
+    method: "Deep Crystal Etch",
+    lines: ["WAIRIMU KARIUKI", "Sales Leadership", "2026"] as [string, string, string],
     tag: "Boxed & sealed",
   },
   {
     id: "graduation",
     label: "Honours & School",
     method: "Brushed Brass Plate",
-    lines: ["BRIAN OCHIENG", "First Class Honours", "Class of 2026"] as [string, string, string],
+    lines: ["BRIAN OCHIENG", "First Honours", "2026"] as [string, string, string],
     tag: "Archival etch",
   },
   {
     id: "sports",
     label: "Championship Cup",
-    method: "Laser Metal Etching",
-    lines: ["WESTLANDS UNITED", "Tournament Champions", "2026 Finals"] as [string, string, string],
+    method: "Laser Plate Etching",
+    lines: ["WESTLANDS FC", "Champions", "2026"] as [string, string, string],
     tag: "Stage ready",
   },
 ] as const;
@@ -301,9 +297,15 @@ const SPECIMEN_PRESETS = [
 export function BeforeAfterEngraveSlider({ products }: { products: Product[] }) {
   const specimens = useMemo(() => {
     const preferred = [
-      products.find((p) => p.material === "crystal") ?? products[0],
-      products.find((p) => p.material === "metal") ?? products[1],
-      products.find((p) => p.material === "wood") ?? products[2],
+      products.find((p) => p.slug === "orbital-round-crystal-award") ??
+        products.find((p) => p.material === "crystal") ??
+        products[0],
+      products.find((p) => p.slug === "un868-prestige-crystal-award") ??
+        products.find((p) => p.material === "mixed") ??
+        products[1],
+      products.find((p) => p.slug === "kny-14-valor-crystal-award") ??
+        products.find((p) => p.material === "wood") ??
+        products[2],
     ].filter((item, idx, arr): item is Product => Boolean(item) && arr.indexOf(item) === idx);
     return preferred.length ? preferred : products.slice(0, 3);
   }, [products]);
@@ -477,36 +479,38 @@ export function BeforeAfterEngraveSlider({ products }: { products: Product[] }) 
               onKeyDown={onSliderKeyDown}
               className="relative aspect-4/3 w-full cursor-ew-resize touch-none overflow-hidden rounded-2xl border border-line/80 bg-paper-deep select-none"
             >
-              {/* Underlying layer: Raw Unengraved Blank */}
-              <div className="absolute inset-0 bg-[#efe4cf]/70">
-                <img
-                  src={activeProduct.image}
-                  alt={`Raw unengraved ${activeProduct.name}`}
-                  draggable={false}
-                  className="h-full w-full object-contain p-5 opacity-90 contrast-95 sm:p-8"
+              {/* Underlying layer: Raw Unengraved Blank (identical geometry to Proof layer) */}
+              <div className="absolute inset-0">
+                <AwardPreview
+                  product={activeProduct}
+                  engraving={{
+                    lines: ["", "", ""],
+                    font: "classic",
+                  }}
+                  backdrop="parchment"
+                  className="h-full w-full opacity-95 saturate-75"
                 />
-                <span className="absolute right-3 bottom-3 rounded-full border border-[#dfcfb7] bg-[#fffdf8]/95 px-3 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#5c4e48] uppercase shadow-xs">
+                <span className="absolute right-3 bottom-3 z-10 rounded-full border border-[#dfcfb7] bg-[#fffdf8]/95 px-3 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#5c4e48] uppercase shadow-xs">
                   Raw stock blank
                 </span>
               </div>
 
-              {/* Left clipped reveal: Proof-Approved & Etched Finish */}
+              {/* Left clipped reveal: Pixel-aligned Proof-Approved & Etched Finish */}
               <div
-                className="absolute inset-0 bg-linear-to-br from-[#230e11] via-[#341519] to-[#1a0a0c]"
+                className="absolute inset-0"
                 style={{ clipPath: `polygon(0 0, ${split}% 0, ${split}% 100%, 0 100%)` }}
               >
-                <div className="mx-auto flex h-full w-full max-w-md items-center justify-center p-4 sm:p-6">
-                  <AwardPreview
-                    product={activeProduct}
-                    engraving={{
-                      lines: preset.lines,
-                      font: "classic",
-                      logoScale: 1,
-                    }}
-                    className="h-full w-full rounded-xl bg-transparent shadow-none"
-                  />
-                </div>
-                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-[#e5bf68]/40 bg-[#1a0a0c]/90 px-3 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#f2d58e] uppercase shadow-sm">
+                <AwardPreview
+                  product={activeProduct}
+                  engraving={{
+                    lines: preset.lines,
+                    font: "classic",
+                    logoScale: 1,
+                  }}
+                  backdrop="parchment"
+                  className="h-full w-full contrast-105"
+                />
+                <span className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-[#e5bf68]/45 bg-[#1a0a0c]/92 px-3 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#f2d58e] uppercase shadow-sm">
                   <CheckCircle2 className="size-3.5 text-[#e5bf68]" aria-hidden="true" />
                   Proof approved · {preset.tag}
                 </span>
@@ -736,8 +740,7 @@ export function ProcessScrollAtelier({ products }: { products: Product[] }) {
 const SCENARIOS: {
   id: string;
   label: string;
-  leadDays: number;
-  place: PlaceId;
+  turnaround: string;
   pain: string;
   fix: string;
   qtyHint: string;
@@ -745,40 +748,32 @@ const SCENARIOS: {
   {
     id: "gala",
     label: "Corporate Gala (Nairobi)",
-    leadDays: 3,
-    place: "nairobi",
-    pain: "A winner’s surname gets spelt wrong on brass three hours before guests arrive.",
-    fix: "Digital proof locks spelling first. Same-city courier or Park Towers collection hits the deadline.",
+    turnaround: "2–3 working days",
+    pain: "A winner’s surname gets spelt wrong on brass right before guests arrive.",
+    fix: "Digital proof locks spelling first. Same-city courier or Park Towers collection delivers safely.",
     qtyHint: "12–40 crystal & metal pieces",
   },
   {
     id: "school",
     label: "School Prize-Giving",
-    leadDays: 4,
-    place: "pickup",
-    pain: "Forty students share three coaches’ notebooks—sizes and plaques end up mismatched.",
-    fix: "Paste your full Excel/WhatsApp roster once in /bulk so one unified trophy family scales cleanly.",
+    turnaround: "3–4 working days",
+    pain: "Forty students share three notebooks—sizes and plaques end up mismatched.",
+    fix: "Paste your full roster once in /bulk so one unified trophy family scales cleanly.",
     qtyHint: "30–150 tiered awards & plaques",
   },
   {
     id: "upcountry",
     label: "Upcountry Tournament",
-    leadDays: 3,
-    place: "upcountry",
+    turnaround: "3–5 working days",
     pain: "Glass awards chip inside ordinary courier parcels en route to Eldoret, Kisumu, or Mombasa.",
-    fix: "Individual foam-fitted presentation boxes dispatched early with real transit buffer built in.",
+    fix: "Individual foam-fitted presentation boxes dispatched early with transit protection built in.",
     qtyHint: "Podium cups + participation medals",
   },
 ];
 
 export function CeremonyDeadlineBand() {
   const [selectedId, setSelectedId] = useState(SCENARIOS[0].id);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
   const scenario = SCENARIOS.find((s) => s.id === selectedId) ?? SCENARIOS[0];
-  const readyBy = mounted ? readyDate(scenario.leadDays, scenario.place) : null;
-  const readyLabel = readyBy ? formatDay(readyBy) : `${scenario.leadDays} working days`;
   const cardRef = usePointerGlowRef<HTMLDivElement>();
 
   return (
@@ -790,13 +785,13 @@ export function CeremonyDeadlineBand() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <p className="font-mono text-xs tracking-[0.2em] text-brass-deep uppercase">
-              Built for ceremony pressure
+              Workshop reliability
             </p>
             <h2 className="mt-2 font-display text-3xl leading-tight sm:text-4xl">
-              Your event date sets the workshop schedule.
+              Clear turnaround before you order.
             </h2>
             <p className="mt-2 text-sm text-ink-soft sm:text-base">
-              Pick a ceremony scenario to see how lead days, proof sign-off, and dispatch line up.
+              Pick a ceremony scenario to see typical production speed, proof checks, and packing.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -838,18 +833,18 @@ export function CeremonyDeadlineBand() {
           <div className="flex flex-col justify-between rounded-2xl bg-[#1b0d0f] p-5 text-[#fff8eb]">
             <div>
               <div className="flex items-center justify-between text-xs text-[#f2d58e]">
-                <span className="font-mono uppercase">Ready if proofed today</span>
-                <CalendarClock className="size-4" aria-hidden="true" />
+                <span className="font-mono uppercase">Production turnaround</span>
+                <Clock className="size-4" aria-hidden="true" />
               </div>
-              <p className="mt-2 font-display text-2xl text-[#fff8eb]">{readyLabel}</p>
+              <p className="mt-2 font-display text-2xl text-[#fff8eb]">{scenario.turnaround}</p>
               <p className="mt-1 font-mono text-xs text-[#fff8eb]/70">{scenario.qtyHint}</p>
             </div>
             <Link
               to="/shop"
+              search={{ ready: "1" }}
               className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#f2d58e] hover:underline"
             >
-              {readyBy ? `Filter awards ready by ${readyLabel}` : "Browse ready-to-engrave awards"}{" "}
-              <Award className="size-3.5" aria-hidden="true" />
+              Browse express-ready awards <Award className="size-3.5" aria-hidden="true" />
             </Link>
           </div>
         </div>

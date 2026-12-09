@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CalendarCheck2, Check, Search, SlidersHorizontal, X } from "lucide-react";
+import { Check, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ProductCard } from "@/components/product-card";
 import { canonicalUrl } from "@/lib/seo";
@@ -13,8 +13,6 @@ import {
   type ShopQuery,
 } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
-import { useShop } from "@/lib/store";
-import { formatDay, readyDate } from "@/lib/utils";
 
 const KEYS = [
   "q",
@@ -57,8 +55,6 @@ function ShopPage() {
   const search = Route.useSearch();
   const { products, occasions } = useCatalog();
   const navigate = useNavigate({ from: "/shop/" });
-  const draftShop = useShop((s) => s.draft);
-  const setShopDraft = useShop((s) => s.setDraft);
   const list = sortProducts(filterProducts(search, products), search.sort);
   const occasion = occasions.find((item) => item.id === search.occasion);
   const [query, setQuery] = useState(search.q ?? "");
@@ -68,13 +64,6 @@ function ShopPage() {
   );
   const [quickFilterOpen, setQuickFilterOpen] = useState(false);
   const [draft, setDraft] = useState<ShopQuery>(search);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const savedEvent =
-    mounted && draftShop.eventDate ? new Date(`${draftShop.eventDate}T12:00:00`) : null;
-  const onTimeInList = savedEvent
-    ? list.filter((product) => readyDate(product.lead, draftShop.place) <= savedEvent).length
-    : 0;
 
   useEffect(() => {
     if (!filterOpen && !quickFilterOpen) return;
@@ -190,50 +179,35 @@ function ShopPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/18 bg-white/6 p-3.5 text-[#fff8eb] backdrop-blur-md sm:min-w-76">
-              <label className="flex flex-col gap-1.5 text-[11px] font-mono tracking-[0.14em] text-[#f2d58e] uppercase">
-                <span className="inline-flex items-center gap-1.5">
-                  <CalendarCheck2 className="size-3.5" aria-hidden="true" />
-                  Event date check
-                </span>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="date"
-                    value={mounted ? draftShop.eventDate : ""}
-                    onChange={(event) => setShopDraft({ eventDate: event.target.value })}
-                    className="min-h-10 flex-1 rounded-lg border border-white/25 bg-[#16090b] px-2.5 text-sm font-sans font-normal normal-case text-[#fff8eb] scheme-dark"
-                  />
-                  {savedEvent ? (
-                    <button
-                      type="button"
-                      onClick={() => setShopDraft({ eventDate: "" })}
-                      className="min-h-10 rounded-lg border border-white/20 px-2.5 text-xs font-sans normal-case text-[#fff8eb]/80 hover:border-[#e5bf68]"
-                    >
-                      Clear
-                    </button>
-                  ) : null}
-                </div>
-              </label>
-              <p className="mt-2 font-sans text-xs text-[#fff8eb]/80">
-                {savedEvent ? (
-                  <>
-                    <strong className="font-semibold text-[#f2d58e]">{onTimeInList}</strong> of{" "}
-                    {list.length} shown {list.length === 1 ? "piece" : "pieces"} arrive by{" "}
-                    {formatDay(savedEvent)} after proof.
-                  </>
-                ) : (
-                  "Set your event date to highlight awards that finish engraving on time."
-                )}
-              </p>
-              {savedEvent && search.sort !== "fast" ? (
-                <button
-                  type="button"
-                  onClick={() => patch({ sort: "fast" })}
-                  className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-[#e5bf68]/45 bg-[#c79a32] px-3 font-sans text-xs font-semibold text-[#230c0f] hover:bg-[#d8ab43]"
-                >
-                  Sort fastest first
-                </button>
-              ) : null}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => patch({ ready: search.ready === "1" ? "" : "1" })}
+                className={
+                  search.ready === "1"
+                    ? "min-h-10 rounded-xl border border-[#e5bf68] bg-[#c79a32] px-3.5 text-xs font-semibold text-[#230c0f]"
+                    : "min-h-10 rounded-xl border border-white/20 bg-white/6 px-3.5 text-xs font-medium text-[#fff8eb] hover:border-[#e5bf68]"
+                }
+              >
+                Express stock blanks
+              </button>
+              <button
+                type="button"
+                onClick={() => patch({ sort: search.sort === "fast" ? "" : "fast" })}
+                className={
+                  search.sort === "fast"
+                    ? "min-h-10 rounded-xl border border-[#e5bf68] bg-[#c79a32] px-3.5 text-xs font-semibold text-[#230c0f]"
+                    : "min-h-10 rounded-xl border border-white/20 bg-white/6 px-3.5 text-xs font-medium text-[#fff8eb] hover:border-[#e5bf68]"
+                }
+              >
+                Fastest turnaround
+              </button>
+              <Link
+                to="/custom"
+                className="inline-flex min-h-10 items-center rounded-xl border border-white/20 bg-white/6 px-3.5 text-xs font-medium text-[#f2d58e] hover:border-[#e5bf68]"
+              >
+                Open Live Studio →
+              </Link>
             </div>
           </div>
 

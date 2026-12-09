@@ -287,7 +287,7 @@ export const PRODUCTS: Product[] = [
     sized: trio,
     lines: 2,
     catalogTags: ["award", "corporate", "crystal", "engraving", "recognition", "trophy"],
-    plate: { top: "28%", left: "39%", width: "22%", height: "28%", ink: "ink" },
+    plate: { top: "26%", left: "37%", width: "22%", height: "26%", ink: "ink" },
   }),
   item({
     legacySlug: "harambee",
@@ -362,7 +362,7 @@ export const PRODUCTS: Product[] = [
     lines: 3,
     family: "shield",
     catalogTags: ["award", "corporate", "crystal", "engraving", "recognition", "trophy"],
-    plate: { top: "46%", left: "36%", width: "28%", height: "22%", ink: "ink" },
+    plate: { top: "45%", left: "39%", width: "21%", height: "22%", ink: "ink" },
   }),
   item({
     legacySlug: "star-plaque",
@@ -612,7 +612,7 @@ export const PRODUCTS: Product[] = [
     lines: 2,
     family: "laurel",
     catalogTags: ["award", "corporate", "crystal", "engraving", "recognition", "trophy"],
-    plate: { top: "28%", left: "40%", width: "20%", height: "18%", ink: "ink" },
+    plate: { top: "25%", left: "36%", width: "26%", height: "32%", ink: "ink" },
   }),
   item({
     legacySlug: "current",

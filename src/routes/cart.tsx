@@ -87,7 +87,6 @@ function CartPage() {
     "TouchAwards custom award request",
   )}&body=${encodeURIComponent(summary)}`;
   const eta = readyDate(priced.slowest || 2, draft.place);
-  const miss = draft.eventDate ? new Date(`${draft.eventDate}T12:00:00`) < eta : false;
   const rateKnown = CODES[draft.code.trim().toUpperCase()] != null;
 
   if (!ready) {
@@ -175,20 +174,6 @@ function CartPage() {
             <h2 className="font-display text-2xl">Order summary</h2>
 
             <div className="mt-5 grid gap-4 border-b border-line pb-5">
-              <Field
-                label="Event date"
-                hint={
-                  draft.eventDate
-                    ? "Used to check whether delivery is possible."
-                    : "Add the date for a clearer estimate."
-                }
-              >
-                <TextInput
-                  type="date"
-                  value={draft.eventDate}
-                  onChange={(e) => setDraft({ eventDate: e.target.value })}
-                />
-              </Field>
               <Field label="Delivery">
                 <select
                   value={draft.place}
@@ -214,15 +199,10 @@ function CartPage() {
               <div className="flex gap-3">
                 <Truck className="mt-0.5 size-4 shrink-0 text-brass-deep" />
                 <div>
-                  <p className="text-xs font-medium text-ink">Estimated readiness</p>
+                  <p className="text-xs font-medium text-ink">Estimated dispatch</p>
                   <p className="mt-1 text-sm text-ink-soft">{formatDay(eta)}</p>
                 </div>
               </div>
-              {miss ? (
-                <p className="mt-3 text-xs text-brass-deep">
-                  This is before the estimated date. Checkout will ask you to acknowledge the risk.
-                </p>
-              ) : null}
             </div>
 
             <div className="mt-5">
@@ -331,14 +311,8 @@ function CartPage() {
         <div className="sticky-bar-glass fixed inset-x-0 bottom-0 z-40 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
           <div className="mx-auto flex max-w-md items-center gap-3">
             <div className="min-w-0 flex-1">
-              <p
-                className={
-                  miss
-                    ? "font-mono text-xs font-medium text-brass-deep"
-                    : "font-mono text-xs text-stone"
-                }
-              >
-                {miss ? `Ready ${formatDay(eta)} · check date` : `Ready ${formatDay(eta)}`}
+              <p className="font-mono text-xs text-stone">
+                Ready {formatDay(eta)}
               </p>
               <p className="font-display text-xl tabular-nums">{kes(priced.total)}</p>
             </div>

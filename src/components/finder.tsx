@@ -1,11 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
 import * as Select from "@radix-ui/react-select";
-import { ArrowRight, CalendarCheck2, Check, ChevronDown } from "lucide-react";
+import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { BUDGETS, QTY_BANDS, filterProducts } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
-import { useShop } from "@/lib/store";
-import { readyDate } from "@/lib/utils";
 import { Button } from "@/components/ui";
 
 type FinderOption = {
@@ -81,8 +79,6 @@ function FinderSelect({
 export function Finder() {
   const { products, occasions } = useCatalog();
   const navigate = useNavigate();
-  const draft = useShop((s) => s.draft);
-  const setDraft = useShop((s) => s.setDraft);
   const [occasion, setOccasion] = useState<string>(occasions[0]?.id ?? "");
   const [qty, setQty] = useState<string>(QTY_BANDS[0].id);
   const [budget, setBudget] = useState<string>("any");
@@ -91,10 +87,6 @@ export function Finder() {
   const query = { occasion, qty, budget: selectedBudget, ready: readyOnly ? "1" : undefined };
   const matches = filterProducts(query, products);
   const matchCount = matches.length;
-  const event = draft.eventDate ? new Date(`${draft.eventDate}T12:00:00`) : null;
-  const onTimeCount = event
-    ? matches.filter((product) => readyDate(product.lead, draft.place) <= event).length
-    : matchCount;
 
   const occasionOptions = occasions.map((item) => ({
     value: item.id,
@@ -134,12 +126,11 @@ export function Finder() {
             qty,
             budget: selectedBudget,
             ...(readyOnly ? { ready: "1" } : {}),
-            ...(event && onTimeCount > 0 ? { sort: "fast" } : {}),
           },
         });
       }}
     >
-      <div className="grid gap-3 sm:gap-4 md:grid-cols-[1.05fr_1.15fr_1.15fr_1fr_auto] md:items-end">
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-[1.1fr_1.1fr_1.1fr_auto] md:items-end">
         <FinderSelect
           id="finder-occasion"
           label="Occasion"
@@ -161,21 +152,6 @@ export function Finder() {
           options={budgetOptions}
           onValueChange={setBudget}
         />
-        <div className="min-w-0">
-          <label
-            htmlFor="finder-event-date"
-            className="mb-2 block text-[0.68rem] font-semibold tracking-[0.16em] text-stone uppercase"
-          >
-            Event date (optional)
-          </label>
-          <input
-            id="finder-event-date"
-            type="date"
-            value={draft.eventDate}
-            onChange={(e) => setDraft({ eventDate: e.target.value })}
-            className="min-h-12 w-full rounded-xl border border-line bg-paper/90 px-3.5 text-sm font-medium text-ink shadow-sm transition-colors hover:border-brass focus:border-brass focus:outline-none focus:ring-2 focus:ring-brass/40 sm:min-h-14"
-          />
-        </div>
         <div className="grid gap-2 md:min-w-44">
           <span
             aria-live="polite"
@@ -183,9 +159,7 @@ export function Finder() {
           >
             {matchCount === 0
               ? "No awards match yet"
-              : event
-                ? `${onTimeCount} of ${matchCount} can make your date`
-                : `${matchCount} ${matchCount === 1 ? "award" : "awards"} match`}
+              : `${matchCount} ${matchCount === 1 ? "award" : "awards"} match`}
           </span>
           <Button
             type="submit"
@@ -208,16 +182,7 @@ export function Finder() {
           />
           <span>Show stocked blanks only (fastest turnaround after proof)</span>
         </label>
-        {event ? (
-          <span className="inline-flex items-center gap-1.5 text-brass-deep">
-            <CalendarCheck2 className="size-3.5" aria-hidden="true" />
-            {onTimeCount > 0
-              ? `${onTimeCount} matching ${onTimeCount === 1 ? "piece fits" : "pieces fit"} ${draft.eventDate} in Nairobi.`
-              : "Tight timeline — tick stocked blanks or contact us on WhatsApp first."}
-          </span>
-        ) : (
-          <span className="text-stone">Nothing is engraved until you approve a proof.</span>
-        )}
+        <span className="text-stone">Nothing is engraved until you approve a proof.</span>
       </div>
     </form>
   );
