@@ -101,6 +101,12 @@ export const adminStatusSchema = z.object({
   status: z.enum(["proof", "change", "approved", "production", "check", "out", "delivered"]),
 });
 
+export const adminReversalSchema = z.object({
+  orderId: z.string().uuid(),
+  status: z.enum(["cancelled", "refunded"]),
+  reason: z.string().trim().max(300).default(""),
+});
+
 export const adminOrderListSchema = z.object({
   offset: z.number().int().min(0).max(1_000_000).default(0),
   limit: z.number().int().min(1).max(100).default(50),
@@ -116,6 +122,8 @@ export const adminOrderListSchema = z.object({
       "check",
       "out",
       "delivered",
+      "cancelled",
+      "refunded",
     ])
     .default("all"),
   query: z.string().trim().max(120).default(""),

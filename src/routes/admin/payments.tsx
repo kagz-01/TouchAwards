@@ -3,9 +3,12 @@ import {
   ArrowRight,
   CalendarClock,
   ExternalLink,
+  Landmark,
   MessageCircle,
   RefreshCw,
+  RotateCcw,
   Search,
+  XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -16,8 +19,10 @@ import { waLink } from "@/lib/brand";
 import { ADDONS, SIZES, getProduct } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import {
+  getAdminPaystackSummary,
   listAdminPayments,
   resendAdminPaymentNotice,
+  reverseAdminOrder,
   setAdminOrderStatus,
   verifyAdminOrderPayment,
 } from "@/lib/payments/admin-functions";
@@ -27,9 +32,12 @@ import { cn, kes } from "@/lib/utils";
 
 type AdminStatus = Exclude<OrderStatus, "received">;
 type AdminPayment = Awaited<ReturnType<typeof listAdminPayments>>["records"][number];
+type PaystackSummary = Awaited<ReturnType<typeof getAdminPaystackSummary>>;
 const PAGE_SIZE = 100;
 
-const primaryNextAction: Partial<Record<OrderStatus, { status: AdminStatus; label: string }>> = {
+const primaryNextAction: Partial<
+  Record<AdminPayment["fulfillment_status"], { status: AdminStatus; label: string }>
+> = {
   proof: { status: "approved", label: "Approve proof" },
   change: { status: "approved", label: "Approve proof" },
   approved: { status: "production", label: "Start production" },
@@ -38,7 +46,7 @@ const primaryNextAction: Partial<Record<OrderStatus, { status: AdminStatus; labe
   out: { status: "delivered", label: "Confirm delivered" },
 };
 
-const nextStatuses: Partial<Record<OrderStatus, AdminStatus[]>> = {
+const nextStatuses: Partial<Record<AdminPayment["fulfillment_status"], AdminStatus[]>> = {
   proof: ["change", "approved"],
   change: ["proof", "approved"],
   approved: ["production"],
@@ -60,6 +68,8 @@ const statusLabels: Record<string, string> = {
   check: "Quality check",
   out: "Out for delivery",
   delivered: "Delivered",
+  cancelled: "Cancelled",
+  refunded: "Refunded",
 };
 
 const validFilterIds = new Set<string>(queueFilters.map((option) => option.id));
@@ -89,6 +99,12 @@ function AdminPaymentsPage() {
   const navigate = useNavigate({ from: "/admin/payments" });
   const { products } = useCatalog();
   const [payments, setPayments] = useState<AdminPayment[]>([]);
+  const [paystackSummary, setPaystackSummary] = useState<PaystackSummary | null>(null);
+  const [settlementsOpen, setSettlementsOpen] = useState(false);
+  const [confirmReverseId, setConfirmReverseId] = useState<{
+    id: string;
+    mode: "cancelled" | "refunded";
+  } | null>(null);
   const [totalCount, setTotalCount] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -114,11 +130,15 @@ function AdminPaymentsPage() {
       }
       setError("");
       try {
-        const result = await listAdminPayments({
-          data: { offset, limit: PAGE_SIZE, filter, query },
-        });
+        const [result, summary] = await Promise.all([
+          listAdminPayments({
+            data: { offset, limit: PAGE_SIZE, filter, query },
+          }),
+          append ? Promise.resolve(null) : getAdminPaystackSummary().catch(() => null),
+        ]);
         if (currentRequestId !== requestId.current) return;
         setPayments((current) => (append ? [...current, ...result.records] : result.records));
+        if (summary) setPaystackSummary(summary);
         setTotalCount(result.totalCount);
         setHasMore(result.hasMore);
       } catch (reason) {
@@ -193,15 +213,114 @@ function AdminPaymentsPage() {
     }
   }
 
+  async function handleReverse(orderId: string, mode: "cancelled" | "refunded") {
+    setBusyOrder(orderId);
+    try {
+      await reverseAdminOrder({ data: { orderId, status: mode, reason: "" } });
+      toast.success(mode === "refunded" ? "Order marked refunded." : "Order cancelled.");
+      setConfirmReverseId(null);
+      await refresh();
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "Could not reverse order.");
+    } finally {
+      setBusyOrder("");
+    }
+  }
+
   return (
     <div className="grid gap-5">
       <AdminPageHeader
         eyebrow="Touch Line Ltd · order desk"
         title="Orders & fulfilment"
-        subtitle="Paystack-locked order pipeline: verify receipts, approve proofs, advance workshop QC, and dispatch."
+        subtitle="Paystack-locked order pipeline: verify receipts, view merchant balance & settlements, approve proofs, and handle reversals."
         onRefresh={() => void refresh()}
         refreshing={loading}
       />
+
+      {paystackSummary ? (
+        <section className="rounded-2xl border border-brass/30 bg-ink p-4 text-cream shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="grid size-9 place-items-center rounded-xl bg-white/10 text-brass">
+                <Landmark className="size-4" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-brass">
+                  <span>Paystack Ledger</span>
+                  {paystackSummary.configured ? (
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px]">
+                      {paystackSummary.isLiveKey ? "LIVE" : "TEST"}
+                    </span>
+                  ) : null}
+                </p>
+                <div className="mt-0.5 flex flex-wrap items-center gap-4 text-sm">
+                  <span>
+                    Balance:{" "}
+                    <strong className="font-semibold text-brass tabular-nums">
+                      {paystackSummary.balances.length
+                        ? paystackSummary.balances
+                            .map((b) => `${b.currency} ${b.balanceKes.toLocaleString()}`)
+                            .join(" · ")
+                        : paystackSummary.configured
+                          ? "KES 0"
+                          : "Unconfigured"}
+                    </strong>
+                  </span>
+                  <span className="text-cream/80">
+                    Confirmed:{" "}
+                    <strong className="tabular-nums">
+                      {paystackSummary.reconciliation.confirmedCount}
+                    </strong>{" "}
+                    ({kes(paystackSummary.reconciliation.confirmedKes)})
+                  </span>
+                  <span className="text-amber-300">
+                    Awaiting pay:{" "}
+                    <strong className="tabular-nums">
+                      {paystackSummary.reconciliation.pendingCount}
+                    </strong>{" "}
+                    ({kes(paystackSummary.reconciliation.pendingKes)})
+                  </span>
+                </div>
+              </div>
+            </div>
+            {paystackSummary.settlements.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setSettlementsOpen((open) => !open)}
+                className="min-h-9 rounded-xl border border-white/20 bg-white/6 px-3 font-mono text-xs text-cream hover:border-brass"
+              >
+                {settlementsOpen
+                  ? "Hide bank settlements"
+                  : `Bank settlements (${paystackSummary.settlements.length})`}
+              </button>
+            ) : null}
+          </div>
+
+          {settlementsOpen && paystackSummary.settlements.length > 0 ? (
+            <div className="mt-3 grid gap-2 border-t border-white/12 pt-3 sm:grid-cols-3">
+              {paystackSummary.settlements.map((s) => (
+                <div
+                  key={s.id}
+                  className="flex items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3 py-2 text-xs"
+                >
+                  <div>
+                    <p className="font-mono text-[11px] text-brass">#{s.id}</p>
+                    <p className="text-cream/75">
+                      {s.settlementDate
+                        ? new Date(s.settlementDate).toLocaleDateString("en-KE")
+                        : "Scheduled"}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold tabular-nums">{kes(s.totalKes)}</p>
+                    <p className="font-mono text-[10px] uppercase text-emerald-300">{s.status}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <AdminErrorBanner error={error} />
 
@@ -419,6 +538,61 @@ function AdminPaymentsPage() {
                     >
                       Retry email
                     </Button>
+                  ) : null}
+                  {payment.fulfillment_status !== "cancelled" &&
+                  payment.fulfillment_status !== "refunded" ? (
+                    confirmReverseId?.id === payment.id ? (
+                      <div className="flex items-center gap-1.5 rounded-xl border border-red-300 bg-red-50 px-2.5 py-1 text-xs text-red-900">
+                        <span>
+                          Confirm {confirmReverseId.mode === "refunded" ? "refund" : "cancel"}?
+                        </span>
+                        <button
+                          type="button"
+                          disabled={busyOrder === payment.id}
+                          onClick={() => void handleReverse(payment.id, confirmReverseId.mode)}
+                          className="rounded bg-red-700 px-2 py-0.5 font-semibold text-white hover:bg-red-800"
+                        >
+                          Yes
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmReverseId(null)}
+                          className="px-1 text-stone hover:text-ink"
+                        >
+                          No
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        {payment.payment_status === "success" ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="rounded-xl px-2.5 text-xs text-amber-800 hover:bg-amber-50"
+                            disabled={busyOrder === payment.id}
+                            onClick={() =>
+                              setConfirmReverseId({ id: payment.id, mode: "refunded" })
+                            }
+                          >
+                            <RotateCcw className="size-3.5" aria-hidden="true" />
+                            Mark refunded
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="rounded-xl px-2.5 text-xs text-red-700 hover:bg-red-50"
+                            disabled={busyOrder === payment.id}
+                            onClick={() =>
+                              setConfirmReverseId({ id: payment.id, mode: "cancelled" })
+                            }
+                          >
+                            <XCircle className="size-3.5" aria-hidden="true" />
+                            Cancel
+                          </Button>
+                        )}
+                      </>
+                    )
                   ) : null}
                 </div>
               </div>

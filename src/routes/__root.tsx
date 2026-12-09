@@ -5,11 +5,13 @@ import {
   Scripts,
   useRouterState,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { AuthProvider } from "@/lib/auth/provider";
 import { getPublicCatalog } from "@/lib/catalog/functions";
 import { CatalogProvider } from "@/lib/catalog/context";
 import { getPublicSiteContent } from "@/lib/content/functions";
 import { SiteContentProvider } from "@/lib/content/context";
+import { trackTelemetryEvent } from "@/lib/telemetry";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { SiteShell } from "@/components/shell";
 import appCss from "../styles.css?url";
@@ -71,9 +73,16 @@ export const Route = createRootRoute({
 
 function RootDocument() {
   const { catalog, content } = Route.useLoaderData();
-  const isAdmin = useRouterState({
-    select: (state) => state.location.pathname.startsWith("/admin"),
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
   });
+  const isAdmin = pathname.startsWith("/admin");
+
+  useEffect(() => {
+    if (!isAdmin) {
+      trackTelemetryEvent({ eventType: "page_view", path: pathname });
+    }
+  }, [pathname, isAdmin]);
 
   return (
     <html lang="en" className="antialiased" suppressHydrationWarning>

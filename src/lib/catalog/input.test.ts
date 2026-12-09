@@ -50,6 +50,28 @@ test("catalog updates keep existing slugs stable for order history", () => {
 test("new catalog products require a valid template and five safe KES price breaks", () => {
   assert.equal(adminCatalogProductSchema.safeParse(productInput()).success, true);
   assert.equal(
+    adminCatalogProductSchema.safeParse(
+      productInput({
+        templateSlug: undefined,
+        image:
+          "https://example.supabase.co/storage/v1/object/public/catalog-media/products/award.webp",
+        gallery: [
+          "https://example.supabase.co/storage/v1/object/public/catalog-media/products/award.webp",
+        ],
+      }),
+    ).success,
+    true,
+  );
+  assert.equal(
+    adminCatalogProductSchema.safeParse(
+      productInput({
+        templateSlug: undefined,
+        image: "http://insecure.example.com/award.webp",
+      }),
+    ).success,
+    false,
+  );
+  assert.equal(
     adminCatalogProductSchema.safeParse(productInput({ templateSlug: undefined })).success,
     false,
   );

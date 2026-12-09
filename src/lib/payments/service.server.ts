@@ -13,6 +13,7 @@ import { buildPaystackMetadata, toMinorUnits, verifyPaystackSignature } from "./
 import {
   adminOrderLookupSchema,
   adminOrderListSchema,
+  adminReversalSchema,
   adminStatusSchema,
   checkoutInputSchema,
   customerOrderLookupSchema,
@@ -52,7 +53,7 @@ type AdminPaymentRow = {
   delivery_slot_name: string;
   currency: "KES";
   payment_status: "initializing" | "pending" | "success" | "failed";
-  fulfillment_status: OrderStatus | "awaiting_payment";
+  fulfillment_status: OrderStatus | "awaiting_payment" | "cancelled" | "refunded";
   proof_note: string;
   created_at: string;
   paid_at: string | null;
@@ -87,7 +88,7 @@ type StoredOrder = {
   amount_due_kes: number;
   amount_paid_kes: number;
   payment_status: "initializing" | "pending" | "success" | "failed";
-  fulfillment_status: OrderStatus | "awaiting_payment";
+  fulfillment_status: OrderStatus | "awaiting_payment" | "cancelled" | "refunded";
   proof_note: string;
   created_at: string;
   paid_at: string | null;
@@ -204,7 +205,12 @@ function customerOrder(order: StoredOrder): Order {
       : "Paystack payment confirmed",
     total: order.total_kes,
     dueNow: order.amount_due_kes,
-    status: order.fulfillment_status === "awaiting_payment" ? "received" : order.fulfillment_status,
+    status:
+      order.fulfillment_status === "awaiting_payment" ||
+      order.fulfillment_status === "cancelled" ||
+      order.fulfillment_status === "refunded"
+        ? "received"
+        : order.fulfillment_status,
     proofNote: order.proof_note,
     paymentReference: order.payment_reference,
     paymentStatus: order.payment_status,
@@ -1251,4 +1257,161 @@ export async function verifyAdminPaystackPayment(raw: unknown, adminEmail: Admin
     channel: updated.channel,
     providerStatus: updated.provider_status,
   };
+}
+
+/** Fetches live Paystack merchant wallet balance, bank settlements & order reconciliation counts. */
+export async function getAdminPaystackSettlements(adminActor: AdminActor) {
+  assertPaymentAdmin(adminActor, "You are not allowed to view Paystack settlements.");
+  const secret = (env("PAYSTACK_SECRET_KEY") ?? "").trim();
+  const sql = await getSql();
+
+  const [orderSummary] = await sql.query<{
+    pending_count: number;
+    pending_kes: number;
+    confirmed_count: number;
+    confirmed_kes: number;
+  }>(
+    `SELECT
+       count(*) FILTER (WHERE payment_status <> 'success' AND fulfillment_status NOT IN ('cancelled', 'refunded'))::int AS pending_count,
+       COALESCE(sum(amount_due_kes) FILTER (WHERE payment_status <> 'success' AND fulfillment_status NOT IN ('cancelled', 'refunded')), 0)::int AS pending_kes,
+       count(*) FILTER (WHERE payment_status = 'success' AND fulfillment_status NOT IN ('cancelled', 'refunded'))::int AS confirmed_count,
+       COALESCE(sum(amount_paid_kes) FILTER (WHERE payment_status = 'success' AND fulfillment_status NOT IN ('cancelled', 'refunded')), 0)::int AS confirmed_kes
+     FROM store_orders`,
+  );
+
+  if (!secret) {
+    return {
+      configured: false,
+      isLiveKey: false,
+      balances: [] as { currency: string; balanceKes: number }[],
+      settlements: [] as {
+        id: number;
+        totalKes: number;
+        status: string;
+        settlementDate: string;
+      }[],
+      reconciliation: {
+        pendingCount: orderSummary?.pending_count ?? 0,
+        pendingKes: orderSummary?.pending_kes ?? 0,
+        confirmedCount: orderSummary?.confirmed_count ?? 0,
+        confirmedKes: orderSummary?.confirmed_kes ?? 0,
+      },
+    };
+  }
+
+  let balances: { currency: string; balanceKes: number }[] = [];
+  let settlements: { id: number; totalKes: number; status: string; settlementDate: string }[] = [];
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const [balRes, setRes] = await Promise.all([
+      fetch("https://api.paystack.co/balance", {
+        headers: { authorization: `Bearer ${secret}` },
+        signal: controller.signal,
+      }),
+      fetch("https://api.paystack.co/settlement?perPage=6", {
+        headers: { authorization: `Bearer ${secret}` },
+        signal: controller.signal,
+      }),
+    ]);
+    clearTimeout(timer);
+
+    if (balRes.ok) {
+      const balJson = (await balRes.json()) as PaystackResponse<
+        Array<{ currency?: string; balance?: number }>
+      >;
+      if (balJson.status && Array.isArray(balJson.data)) {
+        balances = balJson.data.map((b) => ({
+          currency: b.currency || "KES",
+          balanceKes: Math.round(Number(b.balance ?? 0) / 100),
+        }));
+      }
+    }
+    if (setRes.ok) {
+      const setJson = (await setRes.json()) as PaystackResponse<
+        Array<{
+          id?: number;
+          total_amount?: number;
+          status?: string;
+          settlement_date?: string;
+        }>
+      >;
+      if (setJson.status && Array.isArray(setJson.data)) {
+        settlements = setJson.data.map((s) => ({
+          id: Number(s.id ?? 0),
+          totalKes: Math.round(Number(s.total_amount ?? 0) / 100),
+          status: s.status || "pending",
+          settlementDate: s.settlement_date || "",
+        }));
+      }
+    }
+  } catch {
+    // Graceful fallback when sandboxed / offline
+  }
+
+  return {
+    configured: true,
+    isLiveKey: secret.startsWith("sk_live_"),
+    balances,
+    settlements,
+    reconciliation: {
+      pendingCount: orderSummary?.pending_count ?? 0,
+      pendingKes: orderSummary?.pending_kes ?? 0,
+      confirmedCount: orderSummary?.confirmed_count ?? 0,
+      confirmedKes: orderSummary?.confirmed_kes ?? 0,
+    },
+  };
+}
+
+/** Cancels or marks an order refunded cleanly with immutable order-event audit logging. */
+export async function reverseAdminOrderStatus(raw: unknown, adminActor: AdminActor) {
+  const actorLabel = assertPaymentAdmin(adminActor, "You are not allowed to reverse orders.");
+  const input = adminReversalSchema.parse(raw);
+  const sql = await getSql();
+  const [order] = await sql.query<{
+    id: string;
+    payment_status: string;
+    fulfillment_status: string;
+  }>(`SELECT id, payment_status, fulfillment_status FROM store_orders WHERE id = $1`, [
+    input.orderId,
+  ]);
+
+  if (!order) throw new PaymentError("Order not found.", 404);
+  if (order.fulfillment_status === "cancelled" || order.fulfillment_status === "refunded") {
+    throw new PaymentError(`Order is already marked ${order.fulfillment_status}.`, 409);
+  }
+  if (input.status === "refunded" && order.payment_status !== "success") {
+    throw new PaymentError(
+      "Only paid orders can be marked refunded. Use Cancel for unpaid orders.",
+      409,
+    );
+  }
+
+  await sql.query(
+    `WITH updated_order AS (
+       UPDATE store_orders
+       SET fulfillment_status = $2, updated_at = now()
+       WHERE id = $1
+       RETURNING id
+     )
+     INSERT INTO store_order_events (order_id, event_type, actor, details)
+     SELECT id, $3, 'admin',
+       jsonb_build_object(
+         'from', $4::text,
+         'to', $2::text,
+         'reason', $5::text,
+         'admin_email', $6::text
+       )
+     FROM updated_order`,
+    [
+      input.orderId,
+      input.status,
+      input.status === "refunded" ? "admin_order_refunded" : "admin_order_cancelled",
+      order.fulfillment_status,
+      input.reason,
+      actorLabel,
+    ],
+  );
+
+  return { status: input.status };
 }

@@ -1,7 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Download } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { OrdersTrendChart, ProductionFunnel } from "@/components/admin-charts";
 import { AdminErrorBanner, AdminKpiCard, AdminPageHeader } from "@/components/admin-ui";
 import { Button } from "@/components/ui";
+import { getProduct } from "@/lib/catalog";
+import { useCatalog } from "@/lib/catalog/context";
 import {
   getDefaultAnalyticsRange,
   getNairobiToday,
@@ -52,6 +56,7 @@ function formatRangeDate(value: string) {
 }
 
 function AdminAnalyticsPage() {
+  const { products } = useCatalog();
   const [range, setRange] = useState<AnalyticsRange>(getDefaultAnalyticsRange);
   const [activeDays, setActiveDays] = useState<7 | 30 | 90 | null>(30);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
@@ -111,14 +116,87 @@ function AdminAnalyticsPage() {
     (analytics.ordersInRange > 0 || analytics.paidOrders > 0 || analytics.quoteRequests.total > 0),
   );
 
+  function exportAnalyticsCsv() {
+    if (!analytics) return;
+    const rows: string[][] = [
+      ["Section", "Metric", "Value", "Detail"],
+      [
+        "Range",
+        "Window",
+        `${analytics.range.startDate} to ${analytics.range.endDate}`,
+        analytics.range.timeZone,
+      ],
+      ["Paid", "Paid orders", String(analytics.paidOrders), ""],
+      ["Paid", "Paid revenue KES", String(analytics.paidRevenueKes), "KES"],
+      ["Orders", "Created in range", String(analytics.ordersInRange), ""],
+      ["Quotes", "Total requests", String(analytics.quoteRequests.total), ""],
+      ...analytics.dailySeries.map((day) => [
+        "Daily",
+        day.date,
+        `${day.orders} orders (${day.paidOrders} paid)`,
+        `KES ${day.revenueKes}`,
+      ]),
+      ...analytics.topAwards.map((award) => [
+        "Top Awards",
+        getProduct(award.slug, products)?.name ?? award.slug,
+        `${award.units} pcs (${award.orderCount} orders)`,
+        `KES ${award.revenueKes}`,
+      ]),
+    ];
+    const csv = rows
+      .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `touchawards-analytics-${analytics.range.startDate}-to-${analytics.range.endDate}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const funnelSteps = analytics
+    ? [
+        { step: "Orders created", count: analytics.ordersInRange },
+        {
+          step: "Paystack confirmed",
+          count: Math.max(0, analytics.ordersInRange - analytics.payments.attention),
+        },
+        {
+          step: "Proof approved / Workshop",
+          count:
+            analytics.fulfillment.approved +
+            analytics.fulfillment.production +
+            analytics.fulfillment.check +
+            analytics.fulfillment.out +
+            analytics.fulfillment.delivered,
+        },
+        {
+          step: "Dispatched / Delivered",
+          count: analytics.fulfillment.out + analytics.fulfillment.delivered,
+        },
+      ]
+    : [];
+
   return (
     <div className="grid gap-5">
       <AdminPageHeader
         eyebrow="Touch Line Ltd · operations"
         title="Operational analytics"
-        subtitle="Bounded summary of paid revenue, payment follow-up, fulfilment stages, and quote requests."
+        subtitle="Bounded summary of paid revenue, payment follow-up, fulfilment stages, quote requests, and top ordered awards."
         onRefresh={() => void loadRange(range)}
         refreshing={loading}
+        actions={
+          <button
+            type="button"
+            disabled={!analytics}
+            onClick={exportAnalyticsCsv}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-cream px-3.5 text-xs font-semibold text-ink hover:border-brass disabled:opacity-50"
+          >
+            <Download className="size-3.5 text-brass-deep" />
+            Export CSV
+          </button>
+        }
       />
 
       <section
@@ -221,6 +299,62 @@ function AdminAnalyticsPage() {
               hint="Paid during this range"
             />
           </section>
+
+          <section aria-label="Visual trends" className="grid gap-5 xl:grid-cols-3">
+            <div className="rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border) xl:col-span-2">
+              <h2 className="mb-1 font-display text-xl">Daily orders &amp; quotes</h2>
+              <p className="mb-3 text-xs text-ink-soft">
+                First-party trend across {formatRangeDate(analytics.range.startDate)} –{" "}
+                {formatRangeDate(analytics.range.endDate)}
+              </p>
+              <OrdersTrendChart data={analytics.dailySeries} />
+            </div>
+            <div className="rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border)">
+              <h2 className="mb-1 font-display text-xl">Fulfilment funnel</h2>
+              <p className="mb-4 text-xs text-ink-soft">Progression across active stages</p>
+              <ProductionFunnel steps={funnelSteps} />
+            </div>
+          </section>
+
+          {analytics.topAwards.length > 0 ? (
+            <section aria-labelledby="top-awards-heading">
+              <SectionHeading
+                id="top-awards-heading"
+                title="Top ordered awards"
+                detail="Ranked by order value in selected range"
+              />
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {analytics.topAwards.map((item) => {
+                  const product = getProduct(item.slug, products);
+                  return (
+                    <div
+                      key={item.slug}
+                      className="flex items-center gap-3 rounded-2xl border border-line bg-cream p-3.5 shadow-(--shadow-border)"
+                    >
+                      {product?.image ? (
+                        <img
+                          src={product.image}
+                          alt=""
+                          className="size-12 shrink-0 rounded-xl bg-paper object-contain p-1"
+                        />
+                      ) : null}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium text-ink">
+                          {product?.name ?? item.slug}
+                        </p>
+                        <p className="font-mono text-xs text-stone">
+                          {item.units} pcs · {item.orderCount} orders
+                        </p>
+                      </div>
+                      <span className="font-mono text-sm font-semibold tabular-nums text-ink">
+                        {kes(item.revenueKes)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
 
           <section aria-labelledby="payment-status-heading" className="mt-3">
             <SectionHeading

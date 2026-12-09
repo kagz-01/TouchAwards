@@ -2,6 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { ArrowUp } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AdminImageUploader } from "@/components/admin-image-uploader";
 import { AdminErrorBanner, AdminPageHeader } from "@/components/admin-ui";
 import { Button } from "@/components/ui";
 import { useCatalog } from "@/lib/catalog/context";
@@ -238,18 +239,15 @@ function AdminCategoriesPage() {
                     onChange={(event) => updateDraft({ lede: event.target.value })}
                   />
                 </label>
-                <label className="grid gap-1.5 text-sm sm:col-span-2">
-                  Category image path
-                  <input
-                    className={fieldClass}
-                    value={draft.image}
-                    maxLength={240}
-                    onChange={(event) => updateDraft({ image: event.target.value })}
+                <div className="grid gap-2 sm:col-span-2">
+                  <span className="text-sm font-medium text-ink">Category image</span>
+                  <AdminImageUploader
+                    primaryUrl={draft.image}
+                    galleryUrls={draft.image ? [draft.image] : []}
+                    folder="categories"
+                    onChange={(nextPrimary) => updateDraft({ image: nextPrimary })}
                   />
-                  <span className="text-xs text-stone">
-                    Use an existing image under /products/.
-                  </span>
-                </label>
+                </div>
                 <label className="grid gap-1.5 text-sm sm:col-span-2">
                   Subcategories
                   <textarea

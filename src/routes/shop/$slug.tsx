@@ -22,6 +22,7 @@ import { getPublicCatalog } from "@/lib/catalog/functions";
 import { useCatalog } from "@/lib/catalog/context";
 import { applyStudioDetailToEngraving, blankEngraving, useShop, useShopReady } from "@/lib/store";
 import { canonicalUrl, serializeJsonLd } from "@/lib/seo";
+import { trackTelemetryEvent } from "@/lib/telemetry";
 import { cn, formatDay, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/shop/$slug")({
@@ -88,6 +89,13 @@ function ProductPage() {
     setStudioOpen(false);
     if (window.location.hash === "#engrave") {
       document.getElementById("engrave")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (product?.slug) {
+      trackTelemetryEvent({
+        eventType: "product_view",
+        path: `/shop/${product.slug}`,
+        productSlug: product.slug,
+      });
     }
   }, [product?.slug]);
 

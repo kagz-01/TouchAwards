@@ -8,10 +8,16 @@ export type AdminQueuePayment = {
   contact: OrderContact;
   lines: CartLine[];
   payment_status: PaymentStatus;
-  fulfillment_status: OrderStatus | "awaiting_payment";
+  fulfillment_status: OrderStatus | "awaiting_payment" | "cancelled" | "refunded";
 };
 
-export type QueueFilter = "all" | "payment_attention" | "failed" | Exclude<OrderStatus, "received">;
+export type QueueFilter =
+  | "all"
+  | "payment_attention"
+  | "failed"
+  | "cancelled"
+  | "refunded"
+  | Exclude<OrderStatus, "received">;
 
 export const queueFilters: { id: QueueFilter; label: string }[] = [
   { id: "all", label: "All orders" },
@@ -24,6 +30,8 @@ export const queueFilters: { id: QueueFilter; label: string }[] = [
   { id: "check", label: "Quality check" },
   { id: "out", label: "Out for delivery" },
   { id: "delivered", label: "Delivered" },
+  { id: "cancelled", label: "Cancelled" },
+  { id: "refunded", label: "Refunded" },
 ];
 
 export function matchesFilter(payment: AdminQueuePayment, filter: QueueFilter) {

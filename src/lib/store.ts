@@ -140,6 +140,17 @@ export const useShop = create<ShopState>()(
       addLine: (line) => {
         const id = uid("LN");
         set({ cart: [...get().cart, { ...line, id }] });
+        if (typeof window !== "undefined") {
+          void import("@/lib/telemetry")
+            .then(({ trackTelemetryEvent }) =>
+              trackTelemetryEvent({
+                eventType: "cart_add",
+                productSlug: line.slug,
+                meta: { qty: line.names.length > 1 ? line.names.length : line.qty },
+              }),
+            )
+            .catch(() => {});
+        }
         return id;
       },
       updateLine: (id, patch) =>

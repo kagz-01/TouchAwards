@@ -9,8 +9,20 @@ const slugSchema = z
 
 const imagePathSchema = z
   .string()
-  .regex(/^\/products\/[A-Za-z0-9._/-]+$/)
-  .refine((value) => !value.split("/").includes(".."));
+  .trim()
+  .min(2)
+  .max(600)
+  .refine((value) => {
+    if (value.startsWith("/products/")) {
+      return /^\/products\/[A-Za-z0-9._/-]+$/.test(value) && !value.split("/").includes("..");
+    }
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === "https:" && !parsed.username && !parsed.password;
+    } catch {
+      return false;
+    }
+  }, "Use a /products/... path or a valid https:// image URL.");
 
 const occasionIdSchema = z.enum(["corporate", "school", "sports", "community", "personal"]);
 const occasionSubSchema = z.object({
@@ -119,6 +131,8 @@ export const adminCatalogProductSchema = z
       .max(40)
       .regex(/^[A-Za-z0-9-]+$/),
     name: z.string().trim().min(2).max(120),
+    image: imagePathSchema.optional(),
+    gallery: z.array(imagePathSchema).min(1).max(12).optional(),
     blurb: z.string().trim().min(5).max(400),
     story: z.string().trim().min(10).max(1200),
     ideal: z.string().trim().min(3).max(300),
@@ -136,7 +150,10 @@ export const adminCatalogProductSchema = z
       z.number().int().min(1).max(10_000_000),
       z.number().int().min(1).max(10_000_000),
     ]),
+    cm: z.string().trim().min(1).max(40).optional(),
     lead: z.number().int().min(1).max(90),
+    lines: z.union([z.literal(2), z.literal(3)]).optional(),
+    plate: productDataSchema.shape.plate.optional(),
     ready: z.boolean(),
     kenyan: z.boolean(),
     best: z.boolean(),
@@ -151,10 +168,10 @@ export const adminCatalogProductSchema = z
         path: ["slug"],
       });
     }
-    if (!input.targetSlug && !input.templateSlug) {
+    if (!input.targetSlug && !input.templateSlug && !input.image) {
       context.addIssue({
         code: "custom",
-        message: "Choose an existing award as the starting design for a new product.",
+        message: "Choose a starter award or upload a product photo for this new award.",
         path: ["templateSlug"],
       });
     }

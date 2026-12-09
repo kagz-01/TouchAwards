@@ -10,6 +10,7 @@ import { getCheckoutDeliverySlots } from "@/lib/delivery/functions";
 import { effectiveQty, priceCart, priceCheckoutTotals } from "@/lib/pricing";
 import { startCheckout } from "@/lib/payments/functions";
 import { sanitizeLinesForServer, useShop, useShopReady, type OrderContact } from "@/lib/store";
+import { trackTelemetryEvent } from "@/lib/telemetry";
 import { formatDay, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/checkout")({
@@ -97,6 +98,20 @@ function CheckoutPage() {
     priced,
     deliveryFeeKes,
   );
+  useEffect(() => {
+    if (!ready || lines.length === 0) return;
+    trackTelemetryEvent({
+      eventType: "checkout_start",
+      path: "/checkout",
+      meta: {
+        itemsCount: lines.reduce((sum, l) => sum + effectiveQty(l), 0),
+        totalKes: checkoutDueNow,
+      },
+    });
+    // Track once when checkout hydrates with cart items
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
   const eta = readyDate(priced.slowest || 2, contact.place);
 
   if (!ready) {

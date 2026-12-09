@@ -6,7 +6,12 @@ import {
   deliverySlotSchema,
 } from "@/lib/delivery/input";
 import { quoteOfferSchema, quoteStatusSchema } from "@/lib/quotes/input";
-import { adminOrderListSchema, adminOrderLookupSchema, adminStatusSchema } from "./input";
+import {
+  adminOrderListSchema,
+  adminOrderLookupSchema,
+  adminReversalSchema,
+  adminStatusSchema,
+} from "./input";
 
 export const listAdminPayments = createServerFn({ method: "GET" })
   .middleware([adminMiddleware])
@@ -106,4 +111,19 @@ export const verifyAdminOrderPayment = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { verifyAdminPaystackPayment } = await import("./service.server");
     return verifyAdminPaystackPayment(data, context.adminActor);
+  });
+
+export const getAdminPaystackSummary = createServerFn({ method: "GET" })
+  .middleware([adminMiddleware])
+  .handler(async ({ context }) => {
+    const { getAdminPaystackSettlements } = await import("./service.server");
+    return getAdminPaystackSettlements(context.adminActor);
+  });
+
+export const reverseAdminOrder = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(adminReversalSchema)
+  .handler(async ({ data, context }) => {
+    const { reverseAdminOrderStatus } = await import("./service.server");
+    return reverseAdminOrderStatus(data, context.adminActor);
   });

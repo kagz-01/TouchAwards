@@ -311,9 +311,7 @@ function CartPage() {
         <div className="sticky-bar-glass fixed inset-x-0 bottom-0 z-40 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
           <div className="mx-auto flex max-w-md items-center gap-3">
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-xs text-stone">
-                Ready {formatDay(eta)}
-              </p>
+              <p className="font-mono text-xs text-stone">Ready {formatDay(eta)}</p>
               <p className="font-display text-xl tabular-nums">{kes(priced.total)}</p>
             </div>
             <Button
