@@ -58,7 +58,7 @@ function formatRangeDate(value: string) {
 function AdminAnalyticsPage() {
   const { products } = useCatalog();
   const [range, setRange] = useState<AnalyticsRange>(getDefaultAnalyticsRange);
-  const [activeDays, setActiveDays] = useState<7 | 30 | 90 | null>(30);
+  const [activeDays, setActiveDays] = useState<1 | 7 | 30 | 90 | null>(30);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -98,12 +98,12 @@ function AdminAnalyticsPage() {
     void loadRange(parsed.data);
   }
 
-  function applyPreset(days: 7 | 30 | 90) {
+  function applyPreset(days: 1 | 7 | 30 | 90) {
     const endDate = getNairobiToday();
-    const nextRange = {
-      startDate: shiftCalendarDate(endDate, 1 - days),
-      endDate,
-    };
+    const nextRange: AnalyticsRange =
+      days === 1
+        ? { startDate: endDate, endDate, hours: 24 }
+        : { startDate: shiftCalendarDate(endDate, 1 - days), endDate };
     setActiveDays(days);
     setRange(nextRange);
     void loadRange(nextRange);
@@ -240,7 +240,7 @@ function AdminAnalyticsPage() {
         </form>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="mr-1 text-xs text-ink-soft">Quick ranges:</span>
-          {([7, 30, 90] as const).map((days) => (
+          {([1, 7, 30, 90] as const).map((days) => (
             <button
               key={days}
               type="button"
@@ -248,13 +248,13 @@ function AdminAnalyticsPage() {
               aria-pressed={activeDays === days}
               onClick={() => applyPreset(days)}
               className={cn(
-                "min-h-10 rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass disabled:opacity-60 sm:text-sm",
+                "min-h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass disabled:opacity-60",
                 activeDays === days
-                  ? "border-ink bg-ink text-cream"
+                  ? "border-[#1b0d0f] bg-[#1b0d0f] text-white"
                   : "border-line bg-paper text-ink-soft hover:border-brass hover:text-ink",
               )}
             >
-              Last {days} days
+              {days === 1 ? "Last 24 hours" : `Last ${days} days`}
             </button>
           ))}
           <span className="text-xs text-stone">Max {MAX_ANALYTICS_RANGE_DAYS} days</span>

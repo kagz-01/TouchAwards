@@ -86,7 +86,7 @@ export function AdminSegmentedFilter<T extends string>({
   onChange: (next: T) => void;
 }) {
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto pb-1" role="group" aria-label={label}>
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
       {options.map((option) => {
         const active = value === option.id;
         return (
@@ -96,18 +96,18 @@ export function AdminSegmentedFilter<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(option.id)}
             className={cn(
-              "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass sm:text-sm",
+              "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass",
               active
-                ? "border-ink bg-ink text-cream shadow-xs"
-                : "border-line bg-cream text-ink-soft hover:border-brass hover:text-ink",
+                ? "border-[#1b0d0f] bg-[#1b0d0f] text-[#fffdf8] shadow-2xs"
+                : "border-line/85 bg-cream text-ink-soft hover:border-brass/70 hover:text-ink",
             )}
           >
             <span>{option.label}</span>
             {option.count !== undefined ? (
               <span
                 className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[11px] tabular-nums leading-none",
-                  active ? "bg-cream/15 text-cream" : "bg-paper-deep text-stone",
+                  "rounded-full px-1.5 py-0.5 text-[10px] tabular-nums leading-none",
+                  active ? "bg-white/18 text-white" : "bg-paper-deep text-stone",
                 )}
               >
                 {option.count}
@@ -132,16 +132,16 @@ export function AdminKpiCard({
   icon?: ReactNode;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:p-5">
+    <div className="min-w-0 rounded-2xl border border-line/85 bg-cream p-4 shadow-2xs transition-colors hover:border-brass/50 sm:p-5">
       <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-xs font-medium text-ink-soft sm:text-sm">{label}</p>
+        <p className="truncate text-xs font-medium text-ink-soft">{label}</p>
         {icon ? (
-          <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-line bg-paper text-brass-deep">
+          <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-line/70 bg-paper text-brass-deep">
             {icon}
           </span>
         ) : null}
       </div>
-      <p className="mt-2 break-words font-display text-2xl tabular-nums text-ink sm:text-3xl">
+      <p className="mt-2 break-words font-display text-2xl font-semibold tracking-tight tabular-nums text-ink sm:text-[28px]">
         {value}
       </p>
       {hint ? <p className="mt-1 truncate text-xs text-stone">{hint}</p> : null}

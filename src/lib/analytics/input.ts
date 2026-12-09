@@ -37,6 +37,7 @@ export const analyticsRangeSchema = z
   .object({
     startDate: z.string().refine(isCalendarDate, "Choose a valid start date."),
     endDate: z.string().refine(isCalendarDate, "Choose a valid end date."),
+    hours: z.number().int().min(1).max(24).optional(),
   })
   .superRefine(({ startDate, endDate }, context) => {
     if (startDate > endDate) {

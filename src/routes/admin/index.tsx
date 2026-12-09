@@ -36,7 +36,7 @@ import { cn, kes } from "@/lib/utils";
 type Overview = Awaited<ReturnType<typeof getAdminOrderOverview>>;
 type Analytics = Awaited<ReturnType<typeof getAdminAnalytics>>;
 type RecentOrder = Awaited<ReturnType<typeof listAdminPayments>>["records"][number];
-type RangeDays = 7 | 30 | 90;
+type RangeDays = 1 | 7 | 30 | 90;
 
 export const Route = createFileRoute("/admin/")({
   component: AdminHomePage,
@@ -50,24 +50,27 @@ export const Route = createFileRoute("/admin/")({
 
 function AdminHomePage() {
   const { products } = useCatalog();
-  const [rangeDays, setRangeDays] = useState<RangeDays>(30);
+  const [rangeDays, setRangeDays] = useState<RangeDays>(7);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const rangeLabel = rangeDays === 1 ? "24h" : `${rangeDays}d`;
 
   const refresh = useCallback(
     async (days: RangeDays = rangeDays) => {
       setLoading(true);
       setError("");
       const endDate = getNairobiToday();
-      const startDate = shiftCalendarDate(endDate, 1 - days);
+      const startDate = days === 1 ? endDate : shiftCalendarDate(endDate, 1 - days);
       try {
         const [summary, ordersPage, telemetry] = await Promise.all([
           getAdminOrderOverview(),
           listAdminPayments({ data: { offset: 0, limit: 5, filter: "all", query: "" } }),
-          getAdminAnalytics({ data: { startDate, endDate } }),
+          getAdminAnalytics({
+            data: days === 1 ? { startDate, endDate, hours: 24 } : { startDate, endDate },
+          }),
         ]);
         setOverview(summary);
         setRecentOrders(ordersPage.records);
@@ -99,9 +102,9 @@ function AdminHomePage() {
       ],
       ["Overview", "All-time orders", String(overview.total_orders), ""],
       ["Overview", "All-time paid KES", String(overview.paid_kes), "KES"],
-      ["Range Summary", `Orders (${rangeDays}d)`, String(analytics.ordersInRange), ""],
-      ["Range Summary", `Paid orders (${rangeDays}d)`, String(analytics.paidOrders), ""],
-      ["Range Summary", `Paid revenue (${rangeDays}d)`, String(analytics.paidRevenueKes), "KES"],
+      ["Range Summary", `Orders (${rangeLabel})`, String(analytics.ordersInRange), ""],
+      ["Range Summary", `Paid orders (${rangeLabel})`, String(analytics.paidOrders), ""],
+      ["Range Summary", `Paid revenue (${rangeLabel})`, String(analytics.paidRevenueKes), "KES"],
       ["Queues", "Payment follow-up", String(overview.payment_follow_up), ""],
       ["Queues", "Proof decisions", String(overview.proof_decisions), ""],
       ["Queues", "Production & QC", String(overview.production_and_qc), ""],
@@ -121,7 +124,7 @@ function AdminHomePage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `touchawards-command-hub-${rangeDays}d-${getNairobiToday()}.csv`;
+    link.download = `touchawards-command-hub-${rangeLabel}-${getNairobiToday()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -232,24 +235,17 @@ function AdminHomePage() {
           <>
             <Link
               to="/admin/content"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-cream px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brass"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line/85 bg-cream px-3.5 text-xs font-semibold text-ink shadow-2xs transition-colors hover:border-brass"
             >
               <FileText className="size-3.5 text-brass-deep" />
-              Site CMS
+              Storefront CMS
             </Link>
             <Link
               to="/admin/catalog"
-              className="brass-sheen inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brass px-3.5 text-xs font-bold text-[#230c0f] transition-colors hover:bg-[#d8ab43]"
+              className="brass-sheen inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brass px-4 text-xs font-bold text-[#230c0f] shadow-2xs transition-colors hover:bg-[#d8ab43]"
             >
               <Plus className="size-3.5" />
               Add Award
-            </Link>
-            <Link
-              to="/admin/payments"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-ink px-4 text-xs font-semibold text-cream transition-colors hover:bg-ink-soft"
-            >
-              <ClipboardList className="size-3.5 text-brass" />
-              Orders &amp; Verify
             </Link>
           </>
         }
@@ -260,9 +256,9 @@ function AdminHomePage() {
         <div
           role="tablist"
           aria-label="Analytics timeframe"
-          className="inline-flex items-center rounded-full border border-line bg-cream p-1 shadow-xs"
+          className="inline-flex items-center rounded-full border border-line/85 bg-cream p-1 shadow-2xs"
         >
-          {([7, 30, 90] as RangeDays[]).map((days) => (
+          {([1, 7, 30, 90] as RangeDays[]).map((days) => (
             <button
               key={days}
               type="button"
@@ -271,10 +267,10 @@ function AdminHomePage() {
               onClick={() => setRangeDays(days)}
               className={cn(
                 "min-h-8 rounded-full px-3.5 font-mono text-xs font-semibold transition-colors",
-                rangeDays === days ? "bg-ink text-cream" : "text-ink-soft hover:text-ink",
+                rangeDays === days ? "bg-[#1b0d0f] text-white" : "text-ink-soft hover:text-ink",
               )}
             >
-              {days}D
+              {days === 1 ? "24H" : `${days}D`}
             </button>
           ))}
         </div>
@@ -284,7 +280,7 @@ function AdminHomePage() {
             type="button"
             onClick={() => void refresh(rangeDays)}
             disabled={loading}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-line bg-cream px-3 text-xs font-semibold text-ink hover:border-brass disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-line/85 bg-cream px-3 text-xs font-semibold text-ink hover:border-brass disabled:opacity-50"
           >
             <RefreshCw className={cn("size-3.5", loading && "animate-spin text-brass-deep")} />
             Refresh
@@ -293,7 +289,7 @@ function AdminHomePage() {
             type="button"
             onClick={handleExportCsv}
             disabled={!overview || !analytics}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-line bg-cream px-3 text-xs font-semibold text-ink hover:border-brass disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-line/85 bg-cream px-3 text-xs font-semibold text-ink hover:border-brass disabled:opacity-50"
           >
             <Download className="size-3.5 text-brass-deep" />
             Export CSV
@@ -316,31 +312,33 @@ function AdminHomePage() {
 
       {!error && overview ? (
         <>
-          {/* Live Shoppers & Operations Pulse Strip */}
-          <div className="flex flex-col justify-between gap-2 rounded-2xl border border-brass/30 bg-ink px-4 py-3 text-cream shadow-sm sm:flex-row sm:items-center">
+          {/* Calm Live Shoppers & Operations Pulse Strip */}
+          <div className="flex flex-col justify-between gap-2 rounded-2xl border border-line/85 bg-cream px-4 py-3 text-ink shadow-2xs sm:flex-row sm:items-center">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="relative flex size-2.5 shrink-0">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex size-2.5 rounded-full bg-emerald-400" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                <span className="relative inline-flex size-2.5 rounded-full bg-emerald-600" />
               </span>
               <p className="text-xs font-semibold sm:text-sm">
                 {analytics?.telemetry.liveNow.activeSessions ?? 0} Active Shopper
                 {(analytics?.telemetry.liveNow.activeSessions ?? 0) === 1 ? "" : "s"} ·{" "}
-                {activeAttentionTotal} workflow{activeAttentionTotal === 1 ? "" : "s"} in queue
+                <span className="font-normal text-ink-soft">
+                  {activeAttentionTotal} workflow{activeAttentionTotal === 1 ? "" : "s"} in queue
+                </span>
               </p>
               {(analytics?.telemetry.liveNow.activeVisitors ?? []).slice(0, 3).map((visitor) => (
                 <span
                   key={visitor.sessionId}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/8 px-2 py-0.5 font-mono text-[10px] text-cream/90"
+                  className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2.5 py-0.5 font-mono text-[10px] text-ink-soft"
                 >
-                  <MapPin className="size-2.5 text-brass" aria-hidden="true" />
+                  <MapPin className="size-2.5 text-brass-deep" aria-hidden="true" />
                   {visitor.city || visitor.country || "Kenya"} · {visitor.path.slice(0, 18)}
                 </span>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-cream/80">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-stone">
               <span>
-                {analytics?.telemetry.funnel.visits ?? 0} visits ({rangeDays}d)
+                {analytics?.telemetry.funnel.visits ?? 0} visits ({rangeLabel})
               </span>
               <span>·</span>
               <span>{overview.payment_follow_up} pay check</span>
@@ -354,13 +352,13 @@ function AdminHomePage() {
           {/* 4-Card KPI Strip */}
           <section aria-label="Operations totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <AdminKpiCard
-              label={`Paid revenue (${rangeDays}d)`}
+              label={`Paid revenue (${rangeLabel})`}
               value={kes(analytics?.paidRevenueKes ?? 0)}
               hint={`All-time paid: ${kes(overview.paid_kes)}`}
               icon={<CreditCard className="size-4" />}
             />
             <AdminKpiCard
-              label={`Orders (${rangeDays}d)`}
+              label={`Orders (${rangeLabel})`}
               value={analytics?.ordersInRange ?? 0}
               hint={`${analytics?.paidOrders ?? 0} paid · ${overview.total_orders} all-time`}
               icon={<ClipboardList className="size-4" />}
@@ -372,7 +370,7 @@ function AdminHomePage() {
               icon={<Sparkles className="size-4" />}
             />
             <AdminKpiCard
-              label={`Quotes & reviews (${rangeDays}d)`}
+              label={`Quotes & reviews (${rangeLabel})`}
               value={analytics?.quoteRequests.total ?? 0}
               hint={`${overview.quote_follow_up} open quotes · ${analytics?.reviews.pending ?? 0} reviews`}
               icon={<MessageSquareText className="size-4" />}
@@ -381,12 +379,12 @@ function AdminHomePage() {
 
           {/* Trend Chart + Action Queue */}
           <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border)">
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-line/85 bg-cream p-5 shadow-2xs">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-xl">Orders, receipts &amp; quote requests</h2>
                   <p className="text-xs text-ink-soft">
-                    First-party daily database totals ({rangeDays}d · Africa/Nairobi)
+                    First-party daily database totals ({rangeLabel} · Africa/Nairobi)
                   </p>
                 </div>
                 <Link

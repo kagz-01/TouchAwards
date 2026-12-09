@@ -338,9 +338,9 @@ function AdminCatalogPage() {
             <button
               type="button"
               onClick={startBlankNew}
-              className="brass-sheen inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-ink px-4 text-xs font-semibold text-cream hover:bg-ink-soft"
+              className="brass-sheen inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brass px-4 text-xs font-bold text-[#230c0f] shadow-2xs hover:bg-[#d8ab43]"
             >
-              <Plus className="size-3.5 text-brass" />
+              <Plus className="size-3.5" />
               New award
             </button>
             <Link
@@ -382,8 +382,10 @@ function AdminCatalogPage() {
               />
             </div>
             {selectedSlugs.length > 0 ? (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-brass/40 bg-ink px-3.5 py-2.5 text-xs text-cream">
-                <span className="font-semibold text-brass">{selectedSlugs.length} selected</span>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-brass/50 bg-cream px-3.5 py-2.5 text-xs text-ink shadow-2xs">
+                <span className="font-semibold text-brass-deep">
+                  {selectedSlugs.length} selected
+                </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -397,14 +399,14 @@ function AdminCatalogPage() {
                     type="button"
                     disabled={saving}
                     onClick={() => void runBulkPublish(false)}
-                    className="rounded-lg border border-white/25 px-2.5 py-1 font-medium text-cream hover:border-brass"
+                    className="rounded-lg border border-line bg-paper px-2.5 py-1 font-medium text-ink hover:border-brass"
                   >
                     Hide
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedSlugs([])}
-                    className="px-1.5 text-cream/70 hover:text-cream"
+                    className="px-1.5 text-stone hover:text-ink"
                   >
                     Clear
                   </button>

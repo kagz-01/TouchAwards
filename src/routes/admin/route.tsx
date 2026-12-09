@@ -475,25 +475,25 @@ function AdminLayout() {
       <div className="flex h-full flex-col">
         <div
           className={cn(
-            "flex shrink-0 items-center border-b border-line/70",
+            "flex shrink-0 items-center border-b border-white/10",
             collapsed ? "flex-col justify-center gap-2 px-2 py-3.5" : "justify-between px-4 py-4",
           )}
         >
           <Link
             to="/admin"
             onClick={onCloseMobile}
-            className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-brass"
+            className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-[#e5bf68]"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink font-display text-sm font-semibold text-cream shadow-xs">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-[#712125] to-[#c79a32] font-display text-sm font-bold text-white shadow-xs">
               TA
             </span>
             {!collapsed ? (
               <span className="min-w-0">
-                <span className="block truncate font-display text-base leading-tight text-ink">
+                <span className="block truncate font-display text-base leading-tight text-white">
                   TouchAwards Desk
                 </span>
-                <span className="block truncate text-[10px] font-semibold tracking-[0.16em] text-brass-deep uppercase">
-                  Order Operations
+                <span className="block truncate text-[10px] font-semibold tracking-[0.16em] text-[#e5bf68]/90 uppercase">
+                  Admin Console
                 </span>
               </span>
             ) : null}
@@ -504,7 +504,7 @@ function AdminLayout() {
               type="button"
               onClick={onCloseMobile}
               aria-label="Close navigation"
-              className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-cream text-ink hover:border-brass"
+              className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/10 text-white hover:bg-white/15"
             >
               <X className="size-4" />
             </button>
@@ -518,7 +518,7 @@ function AdminLayout() {
               }}
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-cream text-ink-soft transition-colors hover:border-brass hover:text-ink"
+              className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/15 bg-white/5 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
             >
               {collapsed ? <PanelLeft className="size-4" /> : <PanelLeftClose className="size-4" />}
             </button>
@@ -532,16 +532,21 @@ function AdminLayout() {
             title="Command Hub"
             aria-current={isHome ? "page" : undefined}
             className={cn(
-              "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
+              "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-all",
               collapsed && "justify-center px-0",
-              isHome ? "bg-ink text-cream shadow-xs" : "text-ink hover:bg-paper-deep",
+              isHome
+                ? "bg-[#fbf7ef] text-[#1b0d0f] shadow-xs"
+                : "text-white/85 hover:bg-white/10 hover:text-white",
             )}
           >
-            <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
+            <LayoutDashboard
+              className={cn("size-4 shrink-0", isHome ? "text-[#712125]" : "text-[#e5bf68]")}
+              aria-hidden="true"
+            />
             {!collapsed ? <span className="truncate">Command Hub</span> : null}
           </Link>
 
-          <div className="mx-1 h-px bg-line/70" />
+          <div className="mx-1 h-px bg-white/10" />
 
           {NAV_GROUPS.map((group) => {
             const isOpen = Boolean(openGroups[group.id]);
@@ -568,13 +573,13 @@ function AdminLayout() {
                         className={cn(
                           "relative flex h-10 items-center justify-center rounded-xl transition-colors",
                           active
-                            ? "bg-ink text-cream"
-                            : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+                            ? "bg-[#712125] text-white"
+                            : "text-white/70 hover:bg-white/10 hover:text-white",
                         )}
                       >
                         <ItemIcon className="size-4" aria-hidden="true" />
                         {count > 0 ? (
-                          <span className="absolute top-1.5 right-2 size-2 rounded-full bg-brass" />
+                          <span className="absolute top-1.5 right-2 size-2 rounded-full bg-[#e5bf68]" />
                         ) : null}
                       </Link>
                     );
@@ -594,15 +599,17 @@ function AdminLayout() {
                   className={cn(
                     "flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold transition-colors",
                     groupActive && !isOpen
-                      ? "border border-brass/40 bg-paper-deep text-ink"
-                      : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+                      ? "bg-white/10 text-white"
+                      : isOpen
+                        ? "text-white"
+                        : "text-white/75 hover:bg-white/8 hover:text-white",
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
                     <GroupIcon
                       className={cn(
                         "size-4 shrink-0",
-                        groupActive || isOpen ? "text-brass-deep" : "text-stone",
+                        groupActive || isOpen ? "text-[#e5bf68]" : "text-white/55",
                       )}
                       aria-hidden="true"
                     />
@@ -610,20 +617,20 @@ function AdminLayout() {
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
                     {groupBadge > 0 && !isOpen ? (
-                      <span className="rounded-full bg-ink px-1.5 py-0.5 text-[10px] font-bold leading-none text-cream tabular-nums">
+                      <span className="rounded-full bg-[#712125] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white tabular-nums">
                         {groupBadge > 99 ? "99+" : groupBadge}
                       </span>
                     ) : null}
                     {isOpen ? (
-                      <ChevronDown className="size-3.5 text-stone" aria-hidden="true" />
+                      <ChevronDown className="size-3.5 text-white/60" aria-hidden="true" />
                     ) : (
-                      <ChevronRight className="size-3.5 text-stone" aria-hidden="true" />
+                      <ChevronRight className="size-3.5 text-white/50" aria-hidden="true" />
                     )}
                   </span>
                 </button>
 
                 {isOpen ? (
-                  <div className="ml-4 space-y-0.5 border-l border-line pl-2.5 pb-1">
+                  <div className="ml-4 space-y-0.5 border-l border-white/12 pl-2.5 pb-1">
                     {group.items.map((item) => {
                       const active = isActive(item.to);
                       const ItemIcon = item.icon;
@@ -637,15 +644,15 @@ function AdminLayout() {
                           className={cn(
                             "flex min-h-10 items-center justify-between gap-2 rounded-lg px-2.5 text-[13px] font-medium transition-colors",
                             active
-                              ? "bg-ink font-semibold text-cream shadow-2xs"
-                              : "text-ink-soft hover:bg-paper-deep hover:text-ink",
+                              ? "bg-[#712125] font-semibold text-white shadow-2xs"
+                              : "text-white/72 hover:bg-white/8 hover:text-white",
                           )}
                         >
                           <span className="flex min-w-0 items-center gap-2">
                             <ItemIcon
                               className={cn(
                                 "size-3.5 shrink-0",
-                                active ? "text-brass" : "text-stone",
+                                active ? "text-[#e5bf68]" : "text-white/50",
                               )}
                               aria-hidden="true"
                             />
@@ -655,7 +662,7 @@ function AdminLayout() {
                             <span
                               className={cn(
                                 "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums",
-                                active ? "bg-brass text-[#26090c]" : "bg-paper-deep text-ink",
+                                active ? "bg-white/20 text-white" : "bg-white/12 text-[#e5bf68]",
                               )}
                             >
                               {count > 99 ? "99+" : count}
@@ -671,31 +678,31 @@ function AdminLayout() {
           })}
         </nav>
 
-        <div className="shrink-0 space-y-1 border-t border-line/70 p-2.5">
+        <div className="shrink-0 space-y-1 border-t border-white/10 p-2.5">
           {installPrompt ? (
             <button
               type="button"
               onClick={() => void handleInstallDeskApp()}
               title="Install TouchAwards Desk app"
               className={cn(
-                "flex min-h-10 w-full items-center rounded-xl border border-brass/35 bg-paper text-xs font-semibold text-ink transition-colors hover:border-brass",
+                "flex min-h-10 w-full items-center rounded-xl border border-[#e5bf68]/35 bg-[#e5bf68]/10 text-xs font-semibold text-[#e5bf68] transition-colors hover:bg-[#e5bf68]/18",
                 collapsed ? "justify-center px-0" : "justify-between px-3",
               )}
             >
-              {!collapsed ? <span>Install Desk App</span> : null}
-              <Download className="size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+              {!collapsed ? <span>Install Admin App</span> : null}
+              <Download className="size-4 shrink-0" aria-hidden="true" />
             </button>
           ) : null}
           <Link
             to="/"
             title="Open live storefront"
             className={cn(
-              "flex min-h-10 items-center rounded-xl text-xs font-medium text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink",
+              "flex min-h-10 items-center rounded-xl text-xs font-medium text-white/72 transition-colors hover:bg-white/8 hover:text-white",
               collapsed ? "justify-center px-0" : "justify-between px-3",
             )}
           >
-            {!collapsed ? <span>Open storefront</span> : null}
-            <ArrowUpRight className="size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+            {!collapsed ? <span>Open Live Storefront</span> : null}
+            <ArrowUpRight className="size-4 shrink-0 text-[#e5bf68]" aria-hidden="true" />
           </Link>
           <button
             type="button"
@@ -703,12 +710,12 @@ function AdminLayout() {
             onClick={() => void handleSignOut()}
             title="Lock TouchAwards Desk"
             className={cn(
-              "flex min-h-10 w-full items-center rounded-xl text-xs font-medium text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink disabled:opacity-50",
+              "flex min-h-10 w-full items-center rounded-xl text-xs font-medium text-white/70 transition-colors hover:bg-white/8 hover:text-white disabled:opacity-50",
               collapsed ? "justify-center px-0" : "justify-between px-3",
             )}
           >
-            {!collapsed ? <span>{signingOut ? "Locking…" : "Lock Desk"}</span> : null}
-            <LogOut className="size-4 shrink-0 text-stone" aria-hidden="true" />
+            {!collapsed ? <span>{signingOut ? "Locking…" : "Sign Out"}</span> : null}
+            <LogOut className="size-4 shrink-0 text-white/55" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -737,10 +744,10 @@ function AdminLayout() {
     <div className="flex min-h-screen bg-paper text-ink">
       <Toaster position="top-center" />
 
-      {/* Desktop Collapsible Sidebar */}
+      {/* Desktop Collapsible Obsidian Sidebar */}
       <aside
         className={cn(
-          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-cream transition-all duration-200 lg:flex",
+          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-white/10 bg-[#1b0d0f] text-white transition-all duration-200 lg:flex",
           sidebarCollapsed ? "w-[72px]" : "w-64",
         )}
       >
@@ -760,7 +767,7 @@ function AdminLayout() {
             role="dialog"
             aria-modal="true"
             aria-label="Admin navigation"
-            className="relative z-10 h-full w-72 max-w-[85vw] border-r border-line bg-cream shadow-2xl"
+            className="relative z-10 h-full w-72 max-w-[85vw] border-r border-white/10 bg-[#1b0d0f] text-white shadow-2xl"
           >
             {renderSidebar(false, () => setMobileOpen(false))}
           </aside>

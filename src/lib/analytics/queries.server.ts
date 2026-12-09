@@ -57,9 +57,20 @@ export async function getAdminAnalytics(rawRange: unknown, adminEmail: AdminActo
   assertAdminEmail(adminEmail);
   const range = analyticsRangeSchema.parse(rawRange);
   const sql = await getSql();
-  const dateParams = [range.startDate, range.endDate];
-  const localStart = "($1::date::timestamp AT TIME ZONE 'Africa/Nairobi')";
-  const localEnd = "(($2::date + 1)::timestamp AT TIME ZONE 'Africa/Nairobi')";
+  const isRollingHours = typeof range.hours === "number" && range.hours > 0;
+  const dateParams = isRollingHours ? [range.hours] : [range.startDate, range.endDate];
+  const localStart = isRollingHours
+    ? "(now() - ($1::int * interval '1 hour'))"
+    : "($1::date::timestamp AT TIME ZONE 'Africa/Nairobi')";
+  const localEnd = isRollingHours
+    ? "now()"
+    : "(($2::date + 1)::timestamp AT TIME ZONE 'Africa/Nairobi')";
+  const bucketExpr = isRollingHours
+    ? "to_char(created_at AT TIME ZONE 'Africa/Nairobi', 'YYYY-MM-DD HH24')"
+    : "(created_at AT TIME ZONE 'Africa/Nairobi')::date::text";
+  const paidBucketExpr = isRollingHours
+    ? "to_char(paid_at AT TIME ZONE 'Africa/Nairobi', 'YYYY-MM-DD HH24')"
+    : "(paid_at AT TIME ZONE 'Africa/Nairobi')::date::text";
 
   const [
     paidRows,
@@ -107,7 +118,7 @@ export async function getAdminAnalytics(rawRange: unknown, adminEmail: AdminActo
       dateParams,
     ),
     sql.query<{ day: string; orders: number }>(
-      `SELECT (created_at AT TIME ZONE 'Africa/Nairobi')::date::text AS day,
+      `SELECT ${bucketExpr} AS day,
               count(*)::int AS orders
        FROM store_orders
        WHERE created_at >= ${localStart}
@@ -116,7 +127,7 @@ export async function getAdminAnalytics(rawRange: unknown, adminEmail: AdminActo
       dateParams,
     ),
     sql.query<{ day: string; paid_orders: number; revenue_kes: number }>(
-      `SELECT (paid_at AT TIME ZONE 'Africa/Nairobi')::date::text AS day,
+      `SELECT ${paidBucketExpr} AS day,
               count(*)::int AS paid_orders,
               COALESCE(sum(amount_paid_kes), 0)::int AS revenue_kes
        FROM store_orders
@@ -127,7 +138,7 @@ export async function getAdminAnalytics(rawRange: unknown, adminEmail: AdminActo
       dateParams,
     ),
     sql.query<{ day: string; quotes: number }>(
-      `SELECT (created_at AT TIME ZONE 'Africa/Nairobi')::date::text AS day,
+      `SELECT ${bucketExpr} AS day,
               count(*)::int AS quotes
        FROM store_quote_requests
        WHERE created_at >= ${localStart}
@@ -211,20 +222,41 @@ export async function getAdminAnalytics(rawRange: unknown, adminEmail: AdminActo
   );
   const quoteMap = new Map(dailyQuoteRows.map((r) => [r.day, r.quotes]));
   const dailySeries: DailyTrendPoint[] = [];
-  let cursor = range.startDate;
-  let guard = 0;
-  while (cursor <= range.endDate && guard < 400) {
-    const paid = paidMap.get(cursor);
-    dailySeries.push({
-      date: cursor,
-      label: formatDayLabel(cursor),
-      orders: orderMap.get(cursor) ?? 0,
-      paidOrders: paid?.paidOrders ?? 0,
-      revenueKes: paid?.revenueKes ?? 0,
-      quotes: quoteMap.get(cursor) ?? 0,
-    });
-    cursor = shiftCalendarDate(cursor, 1);
-    guard += 1;
+  if (isRollingHours && range.hours) {
+    const nowMs = Date.now() + 3 * 3600_000; // Africa/Nairobi is constant UTC+3
+    for (let offset = range.hours - 1; offset >= 0; offset -= 1) {
+      const d = new Date(nowMs - offset * 3600_000);
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+      const day = String(d.getUTCDate()).padStart(2, "0");
+      const hh = String(d.getUTCHours()).padStart(2, "0");
+      const key = `${y}-${m}-${day} ${hh}`;
+      const paid = paidMap.get(key);
+      dailySeries.push({
+        date: key,
+        label: `${hh}:00`,
+        orders: orderMap.get(key) ?? 0,
+        paidOrders: paid?.paidOrders ?? 0,
+        revenueKes: paid?.revenueKes ?? 0,
+        quotes: quoteMap.get(key) ?? 0,
+      });
+    }
+  } else {
+    let cursor = range.startDate;
+    let guard = 0;
+    while (cursor <= range.endDate && guard < 400) {
+      const paid = paidMap.get(cursor);
+      dailySeries.push({
+        date: cursor,
+        label: formatDayLabel(cursor),
+        orders: orderMap.get(cursor) ?? 0,
+        paidOrders: paid?.paidOrders ?? 0,
+        revenueKes: paid?.revenueKes ?? 0,
+        quotes: quoteMap.get(cursor) ?? 0,
+      });
+      cursor = shiftCalendarDate(cursor, 1);
+      guard += 1;
+    }
   }
 
   const awardMap = new Map<string, { units: number; orderCount: number; revenueKes: number }>();
