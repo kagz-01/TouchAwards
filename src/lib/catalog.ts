@@ -1521,6 +1521,8 @@ export type ShopQuery = {
   sort?: string;
   page?: string;
   per?: string;
+  bulkPick?: string;
+  selected?: string;
 };
 
 function matchesToken(product: Product, token: string) {

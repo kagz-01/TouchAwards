@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
+  ArrowRight,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -18,9 +19,11 @@ import {
   TYPES,
   filterProducts,
   sortProducts,
+  unitPrice,
   type ShopQuery,
 } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
+import { kes } from "@/lib/utils";
 
 const KEYS = [
   "q",
@@ -36,6 +39,8 @@ const KEYS = [
   "sort",
   "page",
   "per",
+  "bulkPick",
+  "selected",
 ] as const;
 
 export const Route = createFileRoute("/shop/")({
@@ -89,6 +94,8 @@ function ShopPage() {
   );
   const startIndex = (currentPage - 1) * pageSize;
   const visibleList = list.slice(startIndex, startIndex + pageSize);
+  const isBulkPick = search.bulkPick === "1";
+  const bulkChosen = isBulkPick ? products.find((p) => p.slug === search.selected) : undefined;
 
   useEffect(() => {
     if (!quickFilterOpen) return;
@@ -555,7 +562,16 @@ function ShopPage() {
             <>
               <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
                 {visibleList.map((product) => (
-                  <ProductCard key={product.slug} product={product} />
+                  <ProductCard
+                    key={product.slug}
+                    product={product}
+                    bulkSelected={isBulkPick && bulkChosen?.slug === product.slug}
+                    onBulkSelect={
+                      isBulkPick
+                        ? (picked) => patch({ selected: picked.slug, page: search.page })
+                        : undefined
+                    }
+                  />
                 ))}
               </div>
 
@@ -825,6 +841,69 @@ function ShopPage() {
                 </div>
               </>
             )}
+          </div>
+        </div>
+      ) : null}
+      {isBulkPick ? (
+        <div className="fixed inset-x-3 bottom-4 z-40 mx-auto max-w-2xl sm:inset-x-6">
+          <div className="hero-obsidian-stage flex items-center justify-between gap-3 rounded-2xl border border-[#e5bf68]/45 p-3 text-[#fff8eb] shadow-[0_18px_46px_rgb(15_6_8/45%)] backdrop-blur-md sm:px-4">
+            {bulkChosen ? (
+              <div className="flex min-w-0 items-center gap-3">
+                <img
+                  src={bulkChosen.image}
+                  alt={bulkChosen.name}
+                  className="size-12 shrink-0 rounded-xl bg-white object-contain p-1"
+                />
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] tracking-wider text-[#f2d58e] uppercase">
+                    Selected for Bulk Order
+                  </p>
+                  <p className="truncate font-display text-sm font-medium text-[#fff8eb] sm:text-base">
+                    {bulkChosen.name}
+                  </p>
+                  <p className="text-xs text-[#fff8eb]/70 tabular-nums">
+                    From {kes(unitPrice(bulkChosen, 5))} (5+ pcs)
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="min-w-0 pl-1">
+                <p className="font-mono text-[10px] tracking-wider text-[#f2d58e] uppercase">
+                  Bulk Order Mode
+                </p>
+                <p className="text-xs text-[#fff8eb]/85 sm:text-sm">
+                  Tap any award card to select it for your bulk order.
+                </p>
+              </div>
+            )}
+
+            <div className="flex shrink-0 items-center gap-2">
+              {bulkChosen ? (
+                <Link
+                  to="/bulk"
+                  search={{ slug: bulkChosen.slug, step: "2" }}
+                  className="brass-sheen inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#c79a32] px-4 text-xs font-bold text-[#230c0f] no-underline shadow-sm hover:bg-[#d8ab43] sm:text-sm"
+                >
+                  Continue Bulk Order
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              ) : (
+                <Link
+                  to="/bulk"
+                  className="inline-flex min-h-10 items-center rounded-xl border border-white/25 px-3 text-xs font-semibold text-[#fff8eb] no-underline hover:border-[#e5bf68]"
+                >
+                  Back to Bulk
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => patch({ bulkPick: "", selected: "" })}
+                aria-label="Exit bulk selection mode"
+                className="grid size-9 place-items-center rounded-xl border border-white/15 text-[#fff8eb]/70 hover:bg-white/10 hover:text-white"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
           </div>
         </div>
       ) : null}

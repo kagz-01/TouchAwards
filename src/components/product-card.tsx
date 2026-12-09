@@ -1,18 +1,22 @@
 import { Link } from "@tanstack/react-router";
-import { Pencil, Plus } from "lucide-react";
+import { Check, Pencil, Plus } from "lucide-react";
 import { unitPrice, type Product } from "@/lib/catalog";
-import { kes } from "@/lib/utils";
+import { cn, kes } from "@/lib/utils";
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  bulkSelected = false,
+  onBulkSelect,
+}: {
+  product: Product;
+  bulkSelected?: boolean;
+  onBulkSelect?: (product: Product) => void;
+}) {
   const singlePrice = unitPrice(product, 1, product.sized ? "classic" : undefined);
   const hoverImage = product.gallery.find((src) => src && src !== product.image);
 
-  return (
-    <Link
-      to="/shop/$slug"
-      params={{ slug: product.slug }}
-      className="surface-card group flex flex-col overflow-hidden rounded-2xl border border-line/65 no-underline shadow-[0_2px_10px_rgb(27_13_15/4%)] transition-all duration-300 hover:-translate-y-0.5 hover:border-brass/65 hover:shadow-[0_14px_34px_rgb(27_13_15/9%)]"
-    >
+  const cardInner = (
+    <>
       <div className="relative aspect-square w-full overflow-hidden bg-white">
         <img
           src={product.image}
@@ -30,6 +34,13 @@ export function ProductCard({ product }: { product: Product }) {
           />
         ) : null}
 
+        {bulkSelected ? (
+          <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-[#712125] px-2.5 py-1 text-[11px] font-semibold text-[#fffdf8] shadow-sm">
+            <Check className="size-3" aria-hidden="true" />
+            Selected
+          </span>
+        ) : null}
+
         {product.ready ? (
           <span className="absolute top-3 left-3 rounded-lg bg-[#c79a32] px-2.5 py-1 text-[11px] font-semibold text-[#230c0f] shadow-xs">
             Stocked blank
@@ -41,7 +52,7 @@ export function ProductCard({ product }: { product: Product }) {
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col justify-between border-t border-line/40 p-3.5 sm:p-4">
+      <div className="flex flex-1 flex-col justify-between border-t border-line/40 p-3.5 text-left sm:p-4">
         <h3 className="line-clamp-2 font-display text-[15px] leading-snug font-medium text-ink transition-colors group-hover:text-brass-deep sm:text-base">
           {product.name}
         </h3>
@@ -59,12 +70,41 @@ export function ProductCard({ product }: { product: Product }) {
 
           <span
             aria-hidden="true"
-            className="surface-soft grid size-9 shrink-0 place-items-center rounded-full border border-line/80 text-ink transition-all duration-300 group-hover:scale-105 group-hover:border-ink group-hover:bg-ink group-hover:text-cream sm:size-10"
+            className={cn(
+              "grid size-9 shrink-0 place-items-center rounded-full border transition-all duration-300 sm:size-10",
+              bulkSelected
+                ? "border-ink bg-ink text-cream"
+                : "surface-soft border-line/80 text-ink group-hover:scale-105 group-hover:border-ink group-hover:bg-ink group-hover:text-cream",
+            )}
           >
-            <Plus className="size-4" />
+            {bulkSelected ? <Check className="size-4" /> : <Plus className="size-4" />}
           </span>
         </div>
       </div>
+    </>
+  );
+
+  const cardClassName = cn(
+    "surface-card group flex flex-col overflow-hidden rounded-2xl border no-underline shadow-[0_2px_10px_rgb(27_13_15/4%)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgb(27_13_15/9%)]",
+    bulkSelected ? "border-ink ring-2 ring-ink/30" : "border-line/65 hover:border-brass/65",
+  );
+
+  if (onBulkSelect) {
+    return (
+      <button
+        type="button"
+        onClick={() => onBulkSelect(product)}
+        aria-pressed={bulkSelected}
+        className={cardClassName}
+      >
+        {cardInner}
+      </button>
+    );
+  }
+
+  return (
+    <Link to="/shop/$slug" params={{ slug: product.slug }} className={cardClassName}>
+      {cardInner}
     </Link>
   );
 }
