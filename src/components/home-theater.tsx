@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { AwardPreview } from "@/components/preview";
+import { DEFAULT_CRAFT_SHOWCASE, type CraftShowcaseItem } from "@/lib/content/defaults";
 import { CeremonialMarquee } from "@/components/ui";
 import { unitPrice, type Product } from "@/lib/catalog";
 import { usePointerGlowRef } from "@/lib/motion";
@@ -270,56 +271,30 @@ export function HeroGalleryStage({
   );
 }
 
-const SPECIMEN_PRESETS = [
-  {
-    id: "gala",
-    label: "Corporate Gala",
-    method: "Deep Crystal Etch",
-    lines: ["WAIRIMU KARIUKI", "Sales Leadership", "2026"] as [string, string, string],
-    tag: "Boxed & sealed",
-  },
-  {
-    id: "graduation",
-    label: "Honours & School",
-    method: "Brushed Brass Plate",
-    lines: ["BRIAN OCHIENG", "First Honours", "2026"] as [string, string, string],
-    tag: "Archival etch",
-  },
-  {
-    id: "sports",
-    label: "Championship Cup",
-    method: "Laser Plate Etching",
-    lines: ["WESTLANDS FC", "Champions", "2026"] as [string, string, string],
-    tag: "Stage ready",
-  },
-] as const;
-
-export function BeforeAfterEngraveSlider({ products }: { products: Product[] }) {
-  const specimens = useMemo(() => {
-    const preferred = [
-      products.find((p) => p.slug === "orbital-round-crystal-award") ??
-        products.find((p) => p.material === "crystal") ??
-        products[0],
-      products.find((p) => p.slug === "un868-prestige-crystal-award") ??
-        products.find((p) => p.material === "mixed") ??
-        products[1],
-      products.find((p) => p.slug === "kny-14-valor-crystal-award") ??
-        products.find((p) => p.material === "wood") ??
-        products[2],
-    ].filter((item, idx, arr): item is Product => Boolean(item) && arr.indexOf(item) === idx);
-    return preferred.length ? preferred : products.slice(0, 3);
-  }, [products]);
+export function BeforeAfterEngraveSlider({
+  products,
+  craftShowcase,
+}: {
+  products: Product[];
+  craftShowcase?: CraftShowcaseItem[];
+}) {
+  const specimens = useMemo(
+    () => (craftShowcase && craftShowcase.length > 0 ? craftShowcase : DEFAULT_CRAFT_SHOWCASE),
+    [craftShowcase],
+  );
 
   const [specimenIdx, setSpecimenIdx] = useState(0);
-  const [presetIdx, setPresetIdx] = useState(0);
-  const [split, setSplit] = useState(54);
+  const [split, setSplit] = useState(52);
   const [dragging, setDragging] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
 
-  const activeProduct = specimens[specimenIdx] ?? products[0];
-  const preset = SPECIMEN_PRESETS[presetIdx];
+  const activeSpecimen = specimens[Math.min(specimenIdx, specimens.length - 1)] ?? specimens[0];
+  const linkedProduct =
+    (activeSpecimen?.productSlug
+      ? products.find((p) => p.slug === activeSpecimen.productSlug)
+      : undefined) ?? products[0];
 
-  if (!activeProduct) return null;
+  if (!activeSpecimen) return null;
 
   function updateFromClientX(clientX: number) {
     const rect = viewportRef.current?.getBoundingClientRect();
@@ -377,42 +352,15 @@ export function BeforeAfterEngraveSlider({ products }: { products: Product[] }) 
                 const active = idx === specimenIdx;
                 return (
                   <button
-                    key={item.slug}
+                    key={item.id}
                     type="button"
                     onClick={() => setSpecimenIdx(idx)}
                     aria-pressed={active}
                     className={cn(
-                      "inline-flex min-h-10 items-center rounded-full border px-3.5 text-xs font-medium capitalize transition-colors sm:text-sm",
+                      "inline-flex min-h-10 items-center rounded-full border px-3.5 text-xs font-medium transition-colors sm:text-sm",
                       active
                         ? "border-ink bg-ink text-cream"
-                        : "border-line bg-cream text-ink hover:border-brass",
-                    )}
-                  >
-                    {item.material} · {item.name.split(" ").slice(0, 2).join(" ")}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-5">
-            <p className="mb-2 font-mono text-[11px] tracking-[0.16em] text-stone uppercase">
-              02 · Try ceremony wording
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {SPECIMEN_PRESETS.map((item, idx) => {
-                const active = idx === presetIdx;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setPresetIdx(idx)}
-                    aria-pressed={active}
-                    className={cn(
-                      "inline-flex min-h-10 items-center rounded-lg border px-3 text-xs font-medium transition-colors",
-                      active
-                        ? "border-brass bg-paper-deep text-ink"
-                        : "border-line bg-cream text-ink-soft hover:border-brass",
+                        : "surface-card border-line text-ink hover:border-brass",
                     )}
                   >
                     {item.label}
@@ -422,41 +370,56 @@ export function BeforeAfterEngraveSlider({ products }: { products: Product[] }) 
             </div>
           </div>
 
+          <div className="surface-card mt-5 rounded-2xl border border-line/70 p-4 shadow-2xs">
+            <p className="font-mono text-[10px] font-semibold tracking-widest text-stone uppercase">
+              02 · Branding method applied
+            </p>
+            <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-brass-deep">
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+              {activeSpecimen.method}
+            </p>
+            {activeSpecimen.caption ? (
+              <p className="mt-1 text-xs leading-relaxed text-ink-soft">{activeSpecimen.caption}</p>
+            ) : null}
+          </div>
+
           <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
             <Link
               to="/custom"
-              className="brass-sheen inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink px-5 text-sm font-medium text-cream transition-transform hover:-translate-y-0.5"
+              className="brass-sheen inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink px-5 text-sm font-medium text-cream no-underline transition-transform hover:-translate-y-0.5"
             >
               Personalise this piece <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
-            <Link
-              to="/shop/$slug"
-              params={{ slug: activeProduct.slug }}
-              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-cream px-4 text-sm font-medium text-ink hover:border-brass"
-            >
-              View specs ({activeProduct.cm})
-            </Link>
+            {linkedProduct ? (
+              <Link
+                to="/shop/$slug"
+                params={{ slug: linkedProduct.slug }}
+                className="surface-card inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-medium text-ink no-underline hover:border-brass"
+              >
+                View award ({linkedProduct.cm})
+              </Link>
+            ) : null}
           </div>
         </div>
 
         <div className="lg:col-span-7">
-          <div className="overflow-hidden rounded-3xl border border-line bg-cream p-3 shadow-(--shadow-border) sm:p-4">
+          <div className="surface-card overflow-hidden rounded-3xl border border-line/70 p-3 shadow-(--shadow-border) sm:p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
               <div className="flex items-center gap-2 font-mono text-[11px] text-stone">
                 <span className="inline-block size-2 rounded-full bg-brass" aria-hidden="true" />
-                <span>{preset.method}</span>
+                <span>{activeSpecimen.method}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 {[
-                  ["Blank", 14],
+                  ["Raw Blank", 12],
                   ["Split", 50],
-                  ["Finished", 88],
+                  ["Branded Finish", 88],
                 ].map(([label, pos]) => (
                   <button
                     key={label}
                     type="button"
                     onClick={() => setSplit(Number(pos))}
-                    className="rounded-full border border-line bg-paper px-2.5 py-1 font-mono text-[10px] font-medium text-ink hover:border-brass"
+                    className="surface-soft rounded-full border border-line px-2.5 py-1 font-mono text-[10px] font-medium text-ink hover:border-brass"
                   >
                     {label}
                   </button>
@@ -468,7 +431,7 @@ export function BeforeAfterEngraveSlider({ products }: { products: Product[] }) 
               ref={viewportRef}
               role="slider"
               tabIndex={0}
-              aria-label="Compare raw stock blank against engraved approved proof"
+              aria-label="Compare raw stock blank against branded award finish"
               aria-valuemin={4}
               aria-valuemax={96}
               aria-valuenow={Math.round(split)}
@@ -477,42 +440,35 @@ export function BeforeAfterEngraveSlider({ products }: { products: Product[] }) 
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerUp}
               onKeyDown={onSliderKeyDown}
-              className="relative aspect-4/3 w-full cursor-ew-resize touch-none overflow-hidden rounded-2xl border border-line/80 bg-paper-deep select-none"
+              className="relative aspect-4/3 w-full cursor-ew-resize touch-none overflow-hidden rounded-2xl border border-line/80 bg-white select-none"
             >
-              {/* Underlying layer: Raw Unengraved Blank (identical geometry to Proof layer) */}
+              {/* Right layer: Raw Unengraved Stock Blank Photo */}
               <div className="absolute inset-0">
-                <AwardPreview
-                  product={activeProduct}
-                  engraving={{
-                    lines: ["", "", ""],
-                    font: "classic",
-                  }}
-                  backdrop="parchment"
-                  className="h-full w-full opacity-95 saturate-75"
+                <img
+                  src={activeSpecimen.rawImage}
+                  alt={`${activeSpecimen.label} unbranded raw blank`}
+                  draggable={false}
+                  className="h-full w-full object-contain p-3 sm:p-5"
                 />
                 <span className="absolute right-3 bottom-3 z-10 rounded-full border border-[#dfcfb7] bg-[#fffdf8]/95 px-3 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#5c4e48] uppercase shadow-xs">
-                  Raw stock blank
+                  Raw blank
                 </span>
               </div>
 
-              {/* Left clipped reveal: Pixel-aligned Proof-Approved & Etched Finish */}
+              {/* Left clipped reveal: Real Branded / Logo Photo */}
               <div
-                className="absolute inset-0"
+                className="absolute inset-0 bg-white"
                 style={{ clipPath: `polygon(0 0, ${split}% 0, ${split}% 100%, 0 100%)` }}
               >
-                <AwardPreview
-                  product={activeProduct}
-                  engraving={{
-                    lines: preset.lines,
-                    font: "classic",
-                    logoScale: 1,
-                  }}
-                  backdrop="parchment"
-                  className="h-full w-full contrast-105"
+                <img
+                  src={activeSpecimen.brandedImage}
+                  alt={`${activeSpecimen.label} branded with ${activeSpecimen.method}`}
+                  draggable={false}
+                  className="h-full w-full object-contain p-3 sm:p-5"
                 />
                 <span className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-[#e5bf68]/45 bg-[#1a0a0c]/92 px-3 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#f2d58e] uppercase shadow-sm">
                   <CheckCircle2 className="size-3.5 text-[#e5bf68]" aria-hidden="true" />
-                  Proof approved · {preset.tag}
+                  {activeSpecimen.method}
                 </span>
               </div>
 

@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const { products, occasions } = useCatalog();
-  const { homeHero } = useSiteContent();
+  const { homeHero, craftShowcase } = useSiteContent();
   const sellers = products.filter((p) => p.best).slice(0, 4);
   const kenyan = products.filter((p) => p.kenyan).slice(0, 3);
   const finderRef = useScrollRevealRef<HTMLElement>();
@@ -66,7 +66,7 @@ function Home() {
 
       <CeremonialRule index="01" label="Craft & engraving" />
 
-      <BeforeAfterEngraveSlider products={products} />
+      <BeforeAfterEngraveSlider products={products} craftShowcase={craftShowcase} />
 
       <ProcessScrollAtelier products={products} />
 

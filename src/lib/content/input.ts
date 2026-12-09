@@ -1,4 +1,32 @@
 import { z } from "zod";
+import { DEFAULT_CRAFT_SHOWCASE } from "./defaults.ts";
+
+const craftShowcaseImageSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(600)
+  .refine((value) => {
+    if (value.startsWith("/products/")) {
+      return /^\/products\/[A-Za-z0-9._/-]+$/.test(value) && !value.split("/").includes("..");
+    }
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === "https:" && !parsed.username && !parsed.password;
+    } catch {
+      return false;
+    }
+  }, "Upload a photo or enter a valid /products/ or https:// image URL.");
+
+export const craftShowcaseItemSchema = z.object({
+  id: z.string().trim().min(1).max(60),
+  label: z.string().trim().min(2).max(60),
+  method: z.string().trim().min(2).max(60),
+  caption: z.string().trim().max(220).default(""),
+  rawImage: craftShowcaseImageSchema,
+  brandedImage: craftShowcaseImageSchema,
+  productSlug: z.string().trim().max(120).default(""),
+});
 
 export const storefrontContentSchema = z.object({
   announcement: z.object({
@@ -31,6 +59,7 @@ export const storefrontContentSchema = z.object({
       defaultDescription:
         "Order crystal trophies, wooden plaques, and engraved corporate or school awards across Kenya. Preview engraving before you pay.",
     }),
+  craftShowcase: z.array(craftShowcaseItemSchema).min(1).max(6).default(DEFAULT_CRAFT_SHOWCASE),
 });
 
 export const saveSiteContentSchema = z.object({

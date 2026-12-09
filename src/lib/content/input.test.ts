@@ -35,4 +35,24 @@ test("storefront content rejects blank or oversized copy", () => {
     }).success,
     false,
   );
+  assert.equal(
+    saveSiteContentSchema.safeParse({
+      content: {
+        ...DEFAULT_SITE_CONTENT,
+        craftShowcase: [
+          {
+            id: "uv-flag",
+            label: "Flag · Executive",
+            method: "Full Color UV",
+            caption: "Dual image showcase",
+            rawImage: "https://cdn.example.com/raw.webp",
+            brandedImage: "https://cdn.example.com/branded.webp",
+            productSlug: "africrest-crystal-award",
+          },
+        ],
+      },
+      publish: true,
+    }).success,
+    true,
+  );
 });

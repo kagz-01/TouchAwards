@@ -1,3 +1,43 @@
+export type CraftShowcaseItem = {
+  id: string;
+  label: string;
+  method: string;
+  caption: string;
+  rawImage: string;
+  brandedImage: string;
+  productSlug: string;
+};
+
+export const DEFAULT_CRAFT_SHOWCASE: CraftShowcaseItem[] = [
+  {
+    id: "crystal",
+    label: "Crystal · M568 Orbital",
+    method: "Deep Crystal Sandblast",
+    caption: "Optical bevelled crystal with frosted sub-surface logo and recipient lettering.",
+    rawImage: "/products/AWD-067-01.webp",
+    brandedImage: "/products/AWD-067-01.webp",
+    productSlug: "m568-orbital-crystal-award",
+  },
+  {
+    id: "africrest",
+    label: "Kenyan · AfriCrest",
+    method: "Full Color UV",
+    caption: "Vibrant edge-to-edge full-colour emblem paired with crisp title hierarchy.",
+    rawImage: "/products/AWD-193.webp",
+    brandedImage: "/products/AWD-193.webp",
+    productSlug: "africrest-crystal-award",
+  },
+  {
+    id: "hardwood",
+    label: "Hardwood · KNY-14 Valor",
+    method: "Gold Foil Stamp",
+    caption: "Architectural timber shield fitted with brushed gold metallic face.",
+    rawImage: "/products/AWD-279.webp",
+    brandedImage: "/products/AWD-279.webp",
+    productSlug: "kny-14-valor-crystal-award",
+  },
+];
+
 export const DEFAULT_SITE_CONTENT = {
   announcement: {
     mobile: "Proof before engraving",
@@ -19,6 +59,7 @@ export const DEFAULT_SITE_CONTENT = {
     defaultDescription:
       "Order crystal trophies, wooden plaques, and engraved corporate or school awards across Kenya. Preview engraving before you pay.",
   },
+  craftShowcase: DEFAULT_CRAFT_SHOWCASE,
 };
 
 export type StorefrontContent = typeof DEFAULT_SITE_CONTENT;

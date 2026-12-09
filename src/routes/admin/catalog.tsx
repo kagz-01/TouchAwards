@@ -12,7 +12,6 @@ import {
   LayoutGrid,
   Loader2,
   Package,
-  PenTool,
   Plus,
   Save,
   Search,
@@ -26,7 +25,6 @@ import { toast } from "sonner";
 import { AdminCsvImportModal } from "@/components/admin-csv-import";
 import { AdminImageUploader } from "@/components/admin-image-uploader";
 import { AdminErrorBanner, AdminPageHeader } from "@/components/admin-ui";
-import { AwardPreview } from "@/components/preview";
 import { useCatalog } from "@/lib/catalog/context";
 import {
   bulkSetAdminCatalogPublish,
@@ -39,7 +37,7 @@ import { materialLabel, typeLabel, type OccasionId, type Product } from "@/lib/c
 import { cn, kes } from "@/lib/utils";
 
 type PriceDraft = [string, string, string, string, string];
-type EditorTab = "basic" | "pricing" | "media" | "specs" | "plate" | "seo";
+type EditorTab = "basic" | "pricing" | "media" | "specs" | "seo";
 
 type CatalogDraft = {
   targetSlug?: string;
@@ -84,14 +82,7 @@ const MODAL_TABS: { key: EditorTab; label: string; icon: typeof Tag }[] = [
   { key: "pricing", label: "Pricing", icon: BarChart2 },
   { key: "media", label: "Media", icon: ImageIcon },
   { key: "specs", label: "Specs & Stock", icon: Package },
-  { key: "plate", label: "Plate Zone", icon: PenTool },
   { key: "seo", label: "SEO & Fit", icon: Globe },
-];
-
-const PLATE_PRESETS: { label: string; plate: Partial<Product["plate"]> }[] = [
-  { label: "Lower Plate", plate: { top: "68%", left: "30%", width: "40%", height: "22%" } },
-  { label: "Center Crest", plate: { top: "36%", left: "26%", width: "48%", height: "28%" } },
-  { label: "Wide Banner", plate: { top: "64%", left: "18%", width: "64%", height: "24%" } },
 ];
 
 function slugifyName(name: string) {
@@ -469,43 +460,6 @@ function AdminCatalogPage() {
       setSaving(false);
     }
   }
-
-  const previewProduct: Product | null = draft
-    ? {
-        slug: draft.slug || "preview-award",
-        sku: draft.sku || "SKU",
-        name: draft.name || "Untitled award",
-        image:
-          draft.image ||
-          publicProducts.find((p) => p.slug === draft.templateSlug)?.image ||
-          publicProducts[0]?.image ||
-          "/products/AWD-001.webp",
-        gallery: draft.gallery.length
-          ? draft.gallery
-          : [draft.image || publicProducts[0]?.image || "/products/AWD-001.webp"],
-        blurb: draft.blurb,
-        story: draft.story,
-        ideal: draft.ideal,
-        occasions: draft.occasions.length ? draft.occasions : ["corporate"],
-        subs: draft.tags,
-        type: draft.type,
-        material: draft.material,
-        prices: [
-          Number(draft.prices[0]) || 1000,
-          Number(draft.prices[1]) || 900,
-          Number(draft.prices[2]) || 850,
-          Number(draft.prices[3]) || 800,
-          Number(draft.prices[4]) || 750,
-        ],
-        cm: draft.cm || "about 20 cm",
-        lead: Number(draft.lead) || 3,
-        lines: draft.lines,
-        plate: draft.plate,
-        ready: draft.ready,
-        kenyan: draft.kenyan,
-        best: draft.best,
-      }
-    : null;
 
   return (
     <div className="grid gap-5">
@@ -1535,123 +1489,6 @@ function AdminCatalogPage() {
                     </label>
                   </div>
                 </>
-              ) : null}
-
-              {activeTab === "plate" ? (
-                <div className="grid gap-5 md:grid-cols-12 md:items-start">
-                  <div className="rounded-2xl border border-line/60 bg-paper p-3 md:col-span-6">
-                    <p className="mb-2 text-[11px] font-semibold tracking-wider text-stone uppercase">
-                      Live Plate Guide Preview
-                    </p>
-                    {previewProduct ? (
-                      <AwardPreview
-                        product={previewProduct}
-                        engraving={{
-                          lines: ["Wanjiku Kariuki", "Sales Excellence", "2026"],
-                          font: "classic",
-                          logoScale: 1,
-                        }}
-                        showGuide
-                        className="aspect-square rounded-xl border border-line/50"
-                      />
-                    ) : null}
-                  </div>
-                  <div className="space-y-4 md:col-span-6">
-                    <div>
-                      <p className="text-[11px] font-semibold tracking-wider text-stone uppercase">
-                        Quick Zone Presets
-                      </p>
-                      <div className="mt-1.5 flex flex-wrap gap-2">
-                        {PLATE_PRESETS.map((preset) => (
-                          <button
-                            key={preset.label}
-                            type="button"
-                            onClick={() =>
-                              updateDraft("plate", { ...draft.plate, ...preset.plate })
-                            }
-                            className="rounded-lg border border-line/75 bg-paper px-3 py-1.5 text-xs font-semibold text-ink hover:border-brass"
-                          >
-                            {preset.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[11px] font-semibold text-stone uppercase">
-                          Top (%)
-                        </label>
-                        <input
-                          type="text"
-                          value={draft.plate.top}
-                          onChange={(e) =>
-                            updateDraft("plate", { ...draft.plate, top: e.target.value })
-                          }
-                          className={cn(fieldCls, "mt-1 font-mono text-xs")}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-semibold text-stone uppercase">
-                          Left (%)
-                        </label>
-                        <input
-                          type="text"
-                          value={draft.plate.left}
-                          onChange={(e) =>
-                            updateDraft("plate", { ...draft.plate, left: e.target.value })
-                          }
-                          className={cn(fieldCls, "mt-1 font-mono text-xs")}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-semibold text-stone uppercase">
-                          Width (%)
-                        </label>
-                        <input
-                          type="text"
-                          value={draft.plate.width}
-                          onChange={(e) =>
-                            updateDraft("plate", { ...draft.plate, width: e.target.value })
-                          }
-                          className={cn(fieldCls, "mt-1 font-mono text-xs")}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-semibold text-stone uppercase">
-                          Height (%)
-                        </label>
-                        <input
-                          type="text"
-                          value={draft.plate.height ?? "22%"}
-                          onChange={(e) =>
-                            updateDraft("plate", { ...draft.plate, height: e.target.value })
-                          }
-                          className={cn(fieldCls, "mt-1 font-mono text-xs")}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-[11px] font-semibold text-stone uppercase">
-                        Preview Ink Contrast
-                      </label>
-                      <select
-                        value={draft.plate.ink}
-                        onChange={(e) =>
-                          updateDraft("plate", {
-                            ...draft.plate,
-                            ink: e.target.value as Product["plate"]["ink"],
-                          })
-                        }
-                        className={cn(fieldCls, "mt-1")}
-                      >
-                        <option value="ink">Dark ink (clear / light base)</option>
-                        <option value="paper">Light frosted ink (dark wood / slate)</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
               ) : null}
 
               {activeTab === "seo" ? (
