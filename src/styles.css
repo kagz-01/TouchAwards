@@ -6,6 +6,7 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-ink: #712125;
   --color-ink-soft: #7e6262;
+  --color-burgundy: #712125;
   --color-brand-burgundy: #712125;
   --color-brand-burgundy-hover: #5a171a;
   --color-paper: #fbf7ef;
@@ -258,23 +259,25 @@
   letter-spacing: 0.03em;
 }
 
-input,
-select,
-textarea {
-  color: var(--control-fg);
-  background-color: var(--control-bg);
-  caret-color: var(--control-fg);
-}
+@layer base {
+  input,
+  select,
+  textarea {
+    color: var(--control-fg);
+    background-color: var(--control-bg);
+    caret-color: var(--control-fg);
+  }
 
-input::placeholder,
-textarea::placeholder {
-  color: var(--control-placeholder);
-  opacity: 1;
-}
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--control-placeholder);
+    opacity: 1;
+  }
 
-option {
-  color: var(--control-fg);
-  background: var(--control-bg);
+  option {
+    color: var(--control-fg);
+    background: var(--control-bg);
+  }
 }
 
 .hero-stage {

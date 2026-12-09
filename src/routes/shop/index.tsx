@@ -155,55 +155,48 @@ function ShopPage() {
 
   return (
     <div>
-      <section className="hero-obsidian-stage relative overflow-hidden border-b border-[#e5bf68]/20 px-4 py-6 sm:px-6 sm:py-8">
-        <div
-          className="hero-obsidian-grid pointer-events-none absolute inset-0 opacity-45"
-          aria-hidden="true"
-        />
-        <div className="relative z-10 mx-auto max-w-7xl">
+      <section className="border-b border-line/60 bg-white/85 px-4 py-5 backdrop-blur-sm sm:px-6 sm:py-6">
+        <div className="mx-auto max-w-7xl">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="font-mono text-xs font-medium tracking-[0.2em] text-[#f2d58e] uppercase">
-                Trophies, plaques &amp; custom awards · {list.length} shown
+              <p className="font-mono text-[11px] font-semibold tracking-[0.18em] text-brass-deep uppercase">
+                Trophies, plaques, flags &amp; custom awards · {list.length} pieces
               </p>
-              <h1 className="mt-1.5 font-display text-3xl text-[#fff8eb] sm:text-4xl">
+              <h1 className="mt-1 font-display text-2xl font-semibold text-ink sm:text-4xl">
                 {occasion
                   ? occasion.title
                   : search.q
                     ? `Results for “${search.q}”`
-                    : "Find the right award"}
+                    : "Shop Awards & Trophies"}
               </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#fff8eb]/80">
-                Browse crystal, wood, and metal awards tailored for teams, schools, and ceremonies.
-              </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => patch({ ready: search.ready === "1" ? "" : "1" })}
                 className={
                   search.ready === "1"
-                    ? "min-h-10 rounded-xl border border-[#e5bf68] bg-[#c79a32] px-3.5 text-xs font-semibold text-[#230c0f]"
-                    : "min-h-10 rounded-xl border border-white/20 bg-white/6 px-3.5 text-xs font-medium text-[#fff8eb] hover:border-[#e5bf68]"
+                    ? "min-h-9 rounded-full border border-[#c79a32] bg-[#c79a32] px-3.5 text-xs font-semibold text-[#230c0f]"
+                    : "min-h-9 rounded-full border border-line/75 bg-white px-3.5 text-xs font-medium text-ink transition-colors hover:border-brass"
                 }
               >
-                Express stock blanks
+                Stocked blanks
               </button>
               <button
                 type="button"
                 onClick={() => patch({ sort: search.sort === "fast" ? "" : "fast" })}
                 className={
                   search.sort === "fast"
-                    ? "min-h-10 rounded-xl border border-[#e5bf68] bg-[#c79a32] px-3.5 text-xs font-semibold text-[#230c0f]"
-                    : "min-h-10 rounded-xl border border-white/20 bg-white/6 px-3.5 text-xs font-medium text-[#fff8eb] hover:border-[#e5bf68]"
+                    ? "min-h-9 rounded-full border border-[#c79a32] bg-[#c79a32] px-3.5 text-xs font-semibold text-[#230c0f]"
+                    : "min-h-9 rounded-full border border-line/75 bg-white px-3.5 text-xs font-medium text-ink transition-colors hover:border-brass"
                 }
               >
                 Fastest turnaround
               </button>
               <Link
                 to="/custom"
-                className="inline-flex min-h-10 items-center rounded-xl border border-white/20 bg-white/6 px-3.5 text-xs font-medium text-[#f2d58e] hover:border-[#e5bf68]"
+                className="inline-flex min-h-9 items-center rounded-full border border-burgundy/30 bg-burgundy/[0.04] px-3.5 text-xs font-semibold text-burgundy no-underline transition-colors hover:bg-burgundy/10"
               >
                 Open Live Studio →
               </Link>
@@ -211,28 +204,43 @@ function ShopPage() {
           </div>
 
           <form
-            className="mt-5"
+            className="mt-4"
             onSubmit={(event) => {
               event.preventDefault();
               patch({ q: query.trim() });
             }}
           >
-            <label className="relative block">
-              <span className="sr-only">Search awards</span>
-              <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-[#fff8eb]/55" />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search by award, occasion, material or name"
-                className="min-h-12 w-full rounded-xl border border-white/20 bg-[#140709]/85 py-2.5 pr-24 pl-12 text-base text-[#fff8eb] placeholder:text-[#fff8eb]/50 outline-none transition-colors focus:border-[#e5bf68]"
-              />
+            <div className="flex items-center gap-2 rounded-2xl border border-line/80 bg-[#fbf7ef]/80 p-1.5 pl-4 shadow-2xs transition-colors focus-within:border-brass focus-within:bg-white">
+              <Search className="size-4 shrink-0 text-stone" aria-hidden="true" />
+              <label className="min-w-0 flex-1">
+                <span className="sr-only">Search awards</span>
+                <input
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search by award, flag, lapel pin, occasion, material or SKU..."
+                  className="h-10 w-full bg-transparent text-sm text-ink placeholder:text-stone outline-none sm:text-base"
+                />
+              </label>
+              {query ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    if (search.q) patch({ q: "" });
+                  }}
+                  aria-label="Clear search"
+                  className="grid size-8 shrink-0 place-items-center rounded-lg text-stone hover:bg-line/30 hover:text-ink"
+                >
+                  <X className="size-4" />
+                </button>
+              ) : null}
               <button
                 type="submit"
-                className="brass-sheen absolute top-1/2 right-2 min-h-9 -translate-y-1/2 rounded-lg bg-[#c79a32] px-4 text-sm font-semibold text-[#230c0f] hover:bg-[#d8ab43]"
+                className="min-h-10 shrink-0 rounded-xl bg-burgundy px-5 text-sm font-semibold text-cream transition-colors hover:bg-burgundy/90"
               >
                 Search
               </button>
-            </label>
+            </div>
           </form>
         </div>
       </section>

@@ -381,13 +381,13 @@ function ProductPage() {
                     }
                   }}
                   aria-label={`Zoom or open lightbox for ${selectedProduct.name}`}
-                  className="group relative aspect-square w-full cursor-zoom-in overflow-hidden rounded-3xl border border-line/65 bg-white shadow-[0_6px_26px_rgb(27_13_15/5%)]"
+                  className="group relative aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-3xl border border-line/65 bg-white shadow-[0_6px_26px_rgb(27_13_15/5%)] sm:aspect-square"
                 >
                   <img
                     src={activeImage}
                     alt={selectedProduct.name}
                     style={isHovering ? zoomStyle : undefined}
-                    className="h-full w-full object-contain p-4 transition-transform duration-100 ease-out sm:p-6"
+                    className="h-full w-full object-contain p-2 transition-transform duration-100 ease-out sm:p-4"
                   />
 
                   <span className="pointer-events-none absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-xl bg-[#c79a32] px-3 py-1.5 text-xs font-semibold text-[#230c0f] shadow-xs">
