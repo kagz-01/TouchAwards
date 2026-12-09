@@ -29,7 +29,7 @@ import {
   ZoomIn,
   type LucideIcon,
 } from "lucide-react";
-import { fabric } from "fabric";
+import type { fabric } from "fabric";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import type { BrandingMethodId } from "@/lib/branding";
 import type { MaterialId } from "@/lib/catalog";
@@ -244,6 +244,7 @@ export default function LiveCustomizer({
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const fabricModRef = useRef<typeof fabric | null>(null);
   const [canvas, setCanvas] = useState<fabric.Canvas | null>(null);
   const [mounted, setMounted] = useState(false);
   const [safeZone, setSafeZone] = useState<fabric.Rect | null>(null);
@@ -302,166 +303,171 @@ export default function LiveCustomizer({
     let resizeObserver: ResizeObserver | null = null;
     let disposed = false;
 
-    const w = containerRef.current.clientWidth || 360;
-    const h = containerRef.current.clientHeight || 320;
+    void import("fabric").then(({ fabric: fabricLib }) => {
+      if (disposed || !canvasRef.current || !containerRef.current) return;
+      fabricModRef.current = fabricLib;
 
-    const c = new fabric.Canvas(canvasRef.current, {
-      width: w,
-      height: h,
-      preserveObjectStacking: true,
-      selection: true,
-      backgroundColor: "#FBF7EF",
-    });
-    canvasInstance = c;
+      const w = containerRef.current.clientWidth || 360;
+      const h = containerRef.current.clientHeight || 320;
 
-    const zone = getZoneRect("plate", w, h);
+      const c = new fabricLib.Canvas(canvasRef.current, {
+        width: w,
+        height: h,
+        preserveObjectStacking: true,
+        selection: true,
+        backgroundColor: "#FBF7EF",
+      });
+      canvasInstance = c;
 
-    const sz = new fabric.Rect({
-      left: w / 2,
-      top: zone.top,
-      originX: "center",
-      originY: "center",
-      width: zone.width,
-      height: zone.height,
-      fill: "rgba(199, 154, 50, 0.08)",
-      stroke: "#C79A32",
-      strokeWidth: 2,
-      strokeDashArray: [6, 4],
-      selectable: false,
-      evented: false,
-      name: "safeZone",
-    });
-    c.add(sz);
-    setSafeZone(sz);
+      const zone = getZoneRect("plate", w, h);
 
-    const szLabel = new fabric.Text(zone.label, {
-      left: w / 2 - zone.width / 2 + 4,
-      top: Math.max(4, zone.top - zone.height / 2 - 16),
-      fontSize: 10,
-      fontWeight: "700",
-      fill: "#712125",
-      fontFamily: "'Inter', sans-serif",
-      selectable: false,
-      evented: false,
-      name: "safeZoneLabel",
-      opacity: 0.9,
-    });
-    c.add(szLabel);
+      const sz = new fabricLib.Rect({
+        left: w / 2,
+        top: zone.top,
+        originX: "center",
+        originY: "center",
+        width: zone.width,
+        height: zone.height,
+        fill: "rgba(199, 154, 50, 0.08)",
+        stroke: "#C79A32",
+        strokeWidth: 2,
+        strokeDashArray: [6, 4],
+        selectable: false,
+        evented: false,
+        name: "safeZone",
+      });
+      c.add(sz);
+      setSafeZone(sz);
 
-    const starterText = new fabric.IText(starterLabelRef.current, {
-      left: w / 2,
-      top: zone.top,
-      originX: "center",
-      originY: "center",
-      fontFamily: FONTS[0].value,
-      fontSize: 26,
-      fontWeight: "bold",
-      fill: "#1B0D0F",
-      transparentCorners: false,
-      cornerColor: "#712125",
-      cornerSize: 14,
-      cornerStyle: "circle",
-      borderColor: "#712125",
-      borderScaleFactor: 2,
-    });
-    c.add(starterText);
-    c.setActiveObject(starterText);
-    setSelectedObject(starterText);
-    c.renderAll();
+      const szLabel = new fabricLib.Text(zone.label, {
+        left: w / 2 - zone.width / 2 + 4,
+        top: Math.max(4, zone.top - zone.height / 2 - 16),
+        fontSize: 10,
+        fontWeight: "700",
+        fill: "#712125",
+        fontFamily: "'Inter', sans-serif",
+        selectable: false,
+        evented: false,
+        name: "safeZoneLabel",
+        opacity: 0.9,
+      });
+      c.add(szLabel);
 
-    c.on("object:moving", (e) => {
-      const obj = e.target;
-      if (!obj || obj.name === "safeZone" || obj.name === "safeZoneLabel") return;
-      obj.setCoords();
-      const ob = obj.getBoundingRect();
-      const sb = sz.getBoundingRect();
-      if (ob.left < sb.left) obj.left = (obj.left ?? 0) + (sb.left - ob.left);
-      if (ob.top < sb.top) obj.top = (obj.top ?? 0) + (sb.top - ob.top);
-      obj.setCoords();
-      const ub = obj.getBoundingRect();
-      if (ub.left + ub.width > sb.left + sb.width) {
-        obj.left = (obj.left ?? 0) - (ub.left + ub.width - (sb.left + sb.width));
-      }
-      if (ub.top + ub.height > sb.top + sb.height) {
-        obj.top = (obj.top ?? 0) - (ub.top + ub.height - (sb.top + sb.height));
-      }
-    });
+      const starterText = new fabricLib.IText(starterLabelRef.current, {
+        left: w / 2,
+        top: zone.top,
+        originX: "center",
+        originY: "center",
+        fontFamily: FONTS[0].value,
+        fontSize: 26,
+        fontWeight: "bold",
+        fill: "#1B0D0F",
+        transparentCorners: false,
+        cornerColor: "#712125",
+        cornerSize: 14,
+        cornerStyle: "circle",
+        borderColor: "#712125",
+        borderScaleFactor: 2,
+      });
+      c.add(starterText);
+      c.setActiveObject(starterText);
+      setSelectedObject(starterText);
+      c.renderAll();
 
-    const syncSelection = (obj: fabric.Object | null) => {
-      setSelectedObject(obj);
-      if (!obj) return;
-      if (obj.type === "i-text" || obj.type === "text") {
-        const t = obj as fabric.IText;
-        setTextInput(t.text || "");
-        setSelectedFont(t.fontFamily || FONTS[0].value);
-        setFontSize(Math.round(t.fontSize || 26));
-        setTextColor((t.fill as string) || "#1B0D0F");
-        setIsBold(t.fontWeight === "bold" || t.fontWeight === "700" || t.fontWeight === "800");
-        setIsItalic(t.fontStyle === "italic");
-        setTextAlign((t.textAlign as "left" | "center" | "right") || "center");
-        setActiveTab("text");
-      } else if (obj.type === "image" || obj.type === "group") {
-        const currentW = obj.getScaledWidth();
-        const baseW = logoBaseWidthRef.current || currentW || 150;
-        setLogoScalePct(Math.max(20, Math.min(150, Math.round((currentW / baseW) * 100))));
-        setActiveTab("logo");
-      }
-    };
-
-    c.on("selection:created", (e) => syncSelection(e.selected?.[0] || null));
-    c.on("selection:updated", (e) => syncSelection(e.selected?.[0] || null));
-    c.on("selection:cleared", () => syncSelection(null));
-    c.on("text:changed", (e) => {
-      const t = e.target as fabric.IText;
-      if (t) setTextInput(t.text || "");
-    });
-
-    setCanvas(c);
-
-    resizeObserver = new ResizeObserver(() => {
-      if (!containerRef.current || !canvasInstance || disposed) return;
-      const nw = containerRef.current.clientWidth;
-      const nh = containerRef.current.clientHeight;
-      if (nw <= 0 || nh <= 0) return;
-
-      const prevW = canvasInstance.getWidth() || nw;
-      const prevH = canvasInstance.getHeight() || nh;
-      canvasInstance.setDimensions({ width: nw, height: nh });
-
-      const bg = canvasInstance.backgroundImage;
-      if (bg && typeof bg !== "string") {
-        const scale = Math.min((nw * 0.88) / (bg.width || 1), (nh * 0.88) / (bg.height || 1));
-        bg.set({ left: nw / 2, top: nh / 2, scaleX: scale, scaleY: scale });
-      }
-
-      if (guidePresetRef.current !== "custom") {
-        const nextZone = getZoneRect(guidePresetRef.current, nw, nh);
-        sz.set({
-          left: nw / 2,
-          top: nextZone.top,
-          width: nextZone.width,
-          height: nextZone.height,
-          scaleX: 1,
-          scaleY: 1,
-        });
-        sz.setCoords();
+      c.on("object:moving", (e) => {
+        const obj = e.target;
+        if (!obj || obj.name === "safeZone" || obj.name === "safeZoneLabel") return;
+        obj.setCoords();
+        const ob = obj.getBoundingRect();
         const sb = sz.getBoundingRect();
-        szLabel.set({ left: sb.left + 4, top: Math.max(4, sb.top - 16) });
-      }
+        if (ob.left < sb.left) obj.left = (obj.left ?? 0) + (sb.left - ob.left);
+        if (ob.top < sb.top) obj.top = (obj.top ?? 0) + (sb.top - ob.top);
+        obj.setCoords();
+        const ub = obj.getBoundingRect();
+        if (ub.left + ub.width > sb.left + sb.width) {
+          obj.left = (obj.left ?? 0) - (ub.left + ub.width - (sb.left + sb.width));
+        }
+        if (ub.top + ub.height > sb.top + sb.height) {
+          obj.top = (obj.top ?? 0) - (ub.top + ub.height - (sb.top + sb.height));
+        }
+      });
 
-      if (prevW > 0 && prevH > 0 && (prevW !== nw || prevH !== nh)) {
-        const rx = nw / prevW;
-        const ry = nh / prevH;
-        canvasInstance.getObjects().forEach((o) => {
-          if (o.name === "safeZone" || o.name === "safeZoneLabel") return;
-          o.set({ left: (o.left ?? 0) * rx, top: (o.top ?? 0) * ry });
-          o.setCoords();
-        });
-      }
+      const syncSelection = (obj: fabric.Object | null) => {
+        setSelectedObject(obj);
+        if (!obj) return;
+        if (obj.type === "i-text" || obj.type === "text") {
+          const t = obj as fabric.IText;
+          setTextInput(t.text || "");
+          setSelectedFont(t.fontFamily || FONTS[0].value);
+          setFontSize(Math.round(t.fontSize || 26));
+          setTextColor((t.fill as string) || "#1B0D0F");
+          setIsBold(t.fontWeight === "bold" || t.fontWeight === "700" || t.fontWeight === "800");
+          setIsItalic(t.fontStyle === "italic");
+          setTextAlign((t.textAlign as "left" | "center" | "right") || "center");
+          setActiveTab("text");
+        } else if (obj.type === "image" || obj.type === "group") {
+          const currentW = obj.getScaledWidth();
+          const baseW = logoBaseWidthRef.current || currentW || 150;
+          setLogoScalePct(Math.max(20, Math.min(150, Math.round((currentW / baseW) * 100))));
+          setActiveTab("logo");
+        }
+      };
 
-      canvasInstance.renderAll();
+      c.on("selection:created", (e) => syncSelection(e.selected?.[0] || null));
+      c.on("selection:updated", (e) => syncSelection(e.selected?.[0] || null));
+      c.on("selection:cleared", () => syncSelection(null));
+      c.on("text:changed", (e) => {
+        const t = e.target as fabric.IText;
+        if (t) setTextInput(t.text || "");
+      });
+
+      setCanvas(c);
+
+      resizeObserver = new ResizeObserver(() => {
+        if (!containerRef.current || !canvasInstance || disposed) return;
+        const nw = containerRef.current.clientWidth;
+        const nh = containerRef.current.clientHeight;
+        if (nw <= 0 || nh <= 0) return;
+
+        const prevW = canvasInstance.getWidth() || nw;
+        const prevH = canvasInstance.getHeight() || nh;
+        canvasInstance.setDimensions({ width: nw, height: nh });
+
+        const bg = canvasInstance.backgroundImage;
+        if (bg && typeof bg !== "string") {
+          const scale = Math.min((nw * 0.88) / (bg.width || 1), (nh * 0.88) / (bg.height || 1));
+          bg.set({ left: nw / 2, top: nh / 2, scaleX: scale, scaleY: scale });
+        }
+
+        if (guidePresetRef.current !== "custom") {
+          const nextZone = getZoneRect(guidePresetRef.current, nw, nh);
+          sz.set({
+            left: nw / 2,
+            top: nextZone.top,
+            width: nextZone.width,
+            height: nextZone.height,
+            scaleX: 1,
+            scaleY: 1,
+          });
+          sz.setCoords();
+          const sb = sz.getBoundingRect();
+          szLabel.set({ left: sb.left + 4, top: Math.max(4, sb.top - 16) });
+        }
+
+        if (prevW > 0 && prevH > 0 && (prevW !== nw || prevH !== nh)) {
+          const rx = nw / prevW;
+          const ry = nh / prevH;
+          canvasInstance.getObjects().forEach((o) => {
+            if (o.name === "safeZone" || o.name === "safeZoneLabel") return;
+            o.set({ left: (o.left ?? 0) * rx, top: (o.top ?? 0) * ry });
+            o.setCoords();
+          });
+        }
+
+        canvasInstance.renderAll();
+      });
+      resizeObserver.observe(containerRef.current);
     });
-    resizeObserver.observe(containerRef.current);
 
     return () => {
       disposed = true;
@@ -485,7 +491,7 @@ export default function LiveCustomizer({
         if (!res.ok || cancelled) return;
         const blob = await res.blob();
         const objectUrl = URL.createObjectURL(blob);
-        fabric.Image.fromURL(
+        fabricModRef.current?.Image.fromURL(
           objectUrl,
           (img) => {
             URL.revokeObjectURL(objectUrl);
@@ -545,9 +551,10 @@ export default function LiveCustomizer({
   // ─── TEXT CONTROLS ─────────────────────────────────────────────────────────
 
   const addNewText = (initial = "Citation Line") => {
-    if (!canvas || !safeZone) return;
+    const fabricLib = fabricModRef.current;
+    if (!canvas || !safeZone || !fabricLib) return;
     const sb = safeZone.getBoundingRect();
-    const t = new fabric.IText(initial, {
+    const t = new fabricLib.IText(initial, {
       left: sb.left + sb.width / 2,
       top: sb.top + sb.height / 2,
       originX: "center",
@@ -659,24 +666,25 @@ export default function LiveCustomizer({
   // ─── LOGO & IMAGE CONTROLS ─────────────────────────────────────────────────
 
   const applyBrandingFilter = (img: fabric.Image, method: string) => {
-    if (!img) return;
+    const fabricLib = fabricModRef.current;
+    if (!img || !fabricLib) return;
     const filters: fabric.IBaseFilter[] = [];
     if (method === "laser" || method === "sandblast") {
       filters.push(
-        new fabric.Image.filters.Grayscale(),
-        new fabric.Image.filters.Contrast({ contrast: 0.45 }),
+        new fabricLib.Image.filters.Grayscale(),
+        new fabricLib.Image.filters.Contrast({ contrast: 0.45 }),
       );
     } else if (method === "gold_foil") {
       filters.push(
-        new fabric.Image.filters.Sepia(),
-        new fabric.Image.filters.HueRotation({ rotation: 0.14 }),
-        new fabric.Image.filters.Brightness({ brightness: 0.18 }),
+        new fabricLib.Image.filters.Sepia(),
+        new fabricLib.Image.filters.HueRotation({ rotation: 0.14 }),
+        new fabricLib.Image.filters.Brightness({ brightness: 0.18 }),
       );
     } else if (method === "co2_laser") {
       filters.push(
-        new fabric.Image.filters.Grayscale(),
-        new fabric.Image.filters.Brightness({ brightness: -0.15 }),
-        new fabric.Image.filters.Contrast({ contrast: 0.35 }),
+        new fabricLib.Image.filters.Grayscale(),
+        new fabricLib.Image.filters.Brightness({ brightness: -0.15 }),
+        new fabricLib.Image.filters.Contrast({ contrast: 0.35 }),
       );
     }
     img.filters = filters;
@@ -684,7 +692,8 @@ export default function LiveCustomizer({
   };
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!canvas || !safeZone) return;
+    const fabricLib = fabricModRef.current;
+    if (!canvas || !safeZone || !fabricLib) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -699,8 +708,8 @@ export default function LiveCustomizer({
       logoBaseWidthRef.current = targetW;
 
       if (isSvg) {
-        fabric.loadSVGFromString(dataUrl, (objects, options) => {
-          const group = fabric.util.groupSVGElements(objects, options);
+        fabricLib.loadSVGFromString(dataUrl, (objects, options) => {
+          const group = fabricLib.util.groupSVGElements(objects, options);
           if ((group.width || 0) > targetW) group.scaleToWidth(targetW);
           group.set({
             left: sb.left + sb.width / 2,
@@ -722,7 +731,7 @@ export default function LiveCustomizer({
           setActiveTab("logo");
         });
       } else {
-        fabric.Image.fromURL(dataUrl, (img) => {
+        fabricLib.Image.fromURL(dataUrl, (img) => {
           if ((img.width || 0) > targetW) img.scaleToWidth(targetW);
           img.set({
             left: sb.left + sb.width / 2,

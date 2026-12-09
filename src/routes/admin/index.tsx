@@ -380,8 +380,8 @@ function AdminHomePage() {
           </section>
 
           {/* Trend Chart + Action Queue */}
-          <div className="grid gap-5 xl:grid-cols-3">
-            <div className="rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border) xl:col-span-2">
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border)">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display text-xl">Orders, receipts &amp; quote requests</h2>
@@ -399,7 +399,7 @@ function AdminHomePage() {
               <OrdersTrendChart data={analytics?.dailySeries ?? []} />
             </div>
 
-            <div className="flex flex-col rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border)">
+            <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border)">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="font-display text-xl">Needs approval &amp; action</h2>
                 <span className="rounded-full bg-paper-deep px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-ink uppercase">
