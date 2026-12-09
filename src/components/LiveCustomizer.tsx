@@ -21,7 +21,6 @@ import {
   Plus,
   RefreshCw,
   RotateCw,
-  ShieldCheck,
   Sparkles,
   Trash2,
   Type,
@@ -69,12 +68,17 @@ export interface CustomizationSavedDetail {
 
 interface LiveCustomizerProps {
   baseImage: string;
-  onClose: () => void;
+  onClose?: () => void;
+  mode?: "modal" | "embedded";
   productName?: string;
   materialType?: MaterialId | "default";
   initialLines?: string[];
   initialMethod?: string;
   initialBulkNames?: string[];
+  primaryLabel?: string;
+  headerRight?: React.ReactNode;
+  inspectorFooter?: React.ReactNode;
+  onBulkNamesChange?: (names: string[]) => void;
   onSaved?: (detail: CustomizationSavedDetail) => void;
 }
 
@@ -106,49 +110,49 @@ const BRANDING_METHODS: {
   id: string;
   brandingMethodId: BrandingMethodId;
   label: string;
-  sub: string;
+  tag: string;
+  swatch: string;
   Icon: LucideIcon;
-  badge: string;
 }[] = [
   {
     id: "laser",
     brandingMethodId: "laser-etch",
     label: "Laser Engraved",
-    sub: "Permanent precision crystal & metal etching with frosted clarity",
+    tag: "Clear Frost",
+    swatch: "#E2E8F0",
     Icon: Zap,
-    badge: "Default",
   },
   {
     id: "gold_foil",
     brandingMethodId: "laser-mark",
     label: "Gold Foil Stamp",
-    sub: "Luminous metallic brass & gold impression for prestigious honours",
+    tag: "Metallic Brass",
+    swatch: "#C79A32",
     Icon: Sparkles,
-    badge: "Luxury",
   },
   {
     id: "full_color",
     brandingMethodId: "uv-print",
     label: "Full Color UV",
-    sub: "Crisp high-resolution permanent crest & badge reproduction",
+    tag: "Crisp Colour",
+    swatch: "#712125",
     Icon: Palette,
-    badge: "Full Colour",
   },
   {
     id: "sandblast",
     brandingMethodId: "sandblast",
     label: "Sandblasted Frost",
-    sub: "Deep carved tactile frost for thick crystal & optical glass",
+    tag: "Deep Etch",
+    swatch: "#CBD5E1",
     Icon: Droplets,
-    badge: "Deep Etch",
   },
   {
     id: "co2_laser",
     brandingMethodId: "co2-laser",
     label: "CO₂ Hardwood Burn",
-    sub: "Rich tonal engraving tuned for plaques & walnut bases",
+    tag: "Tonal Burn",
+    swatch: "#5C3A21",
     Icon: Flame,
-    badge: "Wood",
   },
 ];
 
@@ -222,14 +226,22 @@ function getZoneRect(preset: "center" | "wide" | "plate" | "full", w: number, h:
 export default function LiveCustomizer({
   baseImage,
   onClose,
+  mode = "modal",
   productName = "Custom Award",
   materialType = "crystal",
   initialLines,
   initialMethod,
   initialBulkNames,
+  primaryLabel,
+  headerRight,
+  inspectorFooter,
+  onBulkNamesChange,
   onSaved,
 }: LiveCustomizerProps) {
   const starterLabel = initialLines?.find((l) => l.trim().length > 0)?.trim() || "Recipient Name";
+  const starterLabelRef = useRef(starterLabel);
+  starterLabelRef.current = starterLabel;
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [canvas, setCanvas] = useState<fabric.Canvas | null>(null);
@@ -240,6 +252,8 @@ export default function LiveCustomizer({
   const [guidePreset, setGuidePreset] = useState<"center" | "wide" | "plate" | "full" | "custom">(
     "plate",
   );
+  const guidePresetRef = useRef<"center" | "wide" | "plate" | "full" | "custom">("plate");
+  guidePresetRef.current = guidePreset;
 
   const [selectedObject, setSelectedObject] = useState<fabric.Object | null>(null);
   const [activeTab, setActiveTab] = useState<"text" | "logo" | "method" | "align" | "bulk">("text");
@@ -263,7 +277,11 @@ export default function LiveCustomizer({
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  useEscapeKey(onClose);
+  useEscapeKey(() => onClose?.(), mode === "modal");
+
+  useEffect(() => {
+    setBrandingMethod(resolveInitialMethod(initialMethod, materialType));
+  }, [initialMethod, materialType]);
 
   useEffect(() => {
     setMounted(true);
@@ -276,7 +294,7 @@ export default function LiveCustomizer({
     }
   }, []);
 
-  // ─── INITIALIZE FABRIC CANVAS ──────────────────────────────────────────────
+  // ─── INITIALIZE FABRIC CANVAS (ONCE ON MOUNT) ──────────────────────────────
   useEffect(() => {
     if (!mounted || !canvasRef.current || !containerRef.current) return;
 
@@ -284,183 +302,222 @@ export default function LiveCustomizer({
     let resizeObserver: ResizeObserver | null = null;
     let disposed = false;
 
-    const init = async () => {
-      if (!canvasRef.current || !containerRef.current) return;
-      const w = containerRef.current.clientWidth || 360;
-      const h = containerRef.current.clientHeight || 320;
+    const w = containerRef.current.clientWidth || 360;
+    const h = containerRef.current.clientHeight || 320;
 
-      const c = new fabric.Canvas(canvasRef.current, {
-        width: w,
-        height: h,
-        preserveObjectStacking: true,
-        selection: true,
-        backgroundColor: "#FFFFFF",
-      });
-      canvasInstance = c;
+    const c = new fabric.Canvas(canvasRef.current, {
+      width: w,
+      height: h,
+      preserveObjectStacking: true,
+      selection: true,
+      backgroundColor: "#FBF7EF",
+    });
+    canvasInstance = c;
 
-      const zone = getZoneRect("plate", w, h);
+    const zone = getZoneRect("plate", w, h);
 
-      const sz = new fabric.Rect({
-        left: w / 2,
-        top: zone.top,
-        originX: "center",
-        originY: "center",
-        width: zone.width,
-        height: zone.height,
-        fill: "rgba(199, 154, 50, 0.06)",
-        stroke: "#C79A32",
-        strokeWidth: 2,
-        strokeDashArray: [6, 4],
-        selectable: false,
-        evented: false,
-        name: "safeZone",
-      });
-      c.add(sz);
-      setSafeZone(sz);
+    const sz = new fabric.Rect({
+      left: w / 2,
+      top: zone.top,
+      originX: "center",
+      originY: "center",
+      width: zone.width,
+      height: zone.height,
+      fill: "rgba(199, 154, 50, 0.08)",
+      stroke: "#C79A32",
+      strokeWidth: 2,
+      strokeDashArray: [6, 4],
+      selectable: false,
+      evented: false,
+      name: "safeZone",
+    });
+    c.add(sz);
+    setSafeZone(sz);
 
-      const szLabel = new fabric.Text(zone.label, {
-        left: w / 2 - zone.width / 2 + 4,
-        top: Math.max(4, zone.top - zone.height / 2 - 16),
-        fontSize: 10,
-        fontWeight: "700",
-        fill: "#712125",
-        fontFamily: "'Inter', sans-serif",
-        selectable: false,
-        evented: false,
-        name: "safeZoneLabel",
-        opacity: 0.9,
-      });
-      c.add(szLabel);
+    const szLabel = new fabric.Text(zone.label, {
+      left: w / 2 - zone.width / 2 + 4,
+      top: Math.max(4, zone.top - zone.height / 2 - 16),
+      fontSize: 10,
+      fontWeight: "700",
+      fill: "#712125",
+      fontFamily: "'Inter', sans-serif",
+      selectable: false,
+      evented: false,
+      name: "safeZoneLabel",
+      opacity: 0.9,
+    });
+    c.add(szLabel);
 
-      if (baseImage) {
-        try {
-          const res = await fetch(baseImage);
-          if (res.ok && !disposed) {
-            const blob = await res.blob();
-            const objectUrl = URL.createObjectURL(blob);
-            fabric.Image.fromURL(
-              objectUrl,
-              (img) => {
-                URL.revokeObjectURL(objectUrl);
-                if (!img || !canvasInstance || disposed) return;
-                const scale = Math.min(
-                  (w * 0.92) / (img.width || 1),
-                  (h * 0.92) / (img.height || 1),
-                );
-                img.set({
-                  originX: "center",
-                  originY: "center",
-                  left: w / 2,
-                  top: h / 2,
-                  scaleX: scale,
-                  scaleY: scale,
-                  selectable: false,
-                  evented: false,
-                  name: "bgProduct",
-                });
-                canvasInstance.setBackgroundImage(
-                  img,
-                  canvasInstance.renderAll.bind(canvasInstance),
-                );
-              },
-              { crossOrigin: "anonymous" },
-            );
-          }
-        } catch {
-          // Neutral studio canvas remains usable if offline
-        }
+    const starterText = new fabric.IText(starterLabelRef.current, {
+      left: w / 2,
+      top: zone.top,
+      originX: "center",
+      originY: "center",
+      fontFamily: FONTS[0].value,
+      fontSize: 26,
+      fontWeight: "bold",
+      fill: "#1B0D0F",
+      transparentCorners: false,
+      cornerColor: "#712125",
+      cornerSize: 14,
+      cornerStyle: "circle",
+      borderColor: "#712125",
+      borderScaleFactor: 2,
+    });
+    c.add(starterText);
+    c.setActiveObject(starterText);
+    setSelectedObject(starterText);
+    c.renderAll();
+
+    c.on("object:moving", (e) => {
+      const obj = e.target;
+      if (!obj || obj.name === "safeZone" || obj.name === "safeZoneLabel") return;
+      obj.setCoords();
+      const ob = obj.getBoundingRect();
+      const sb = sz.getBoundingRect();
+      if (ob.left < sb.left) obj.left = (obj.left ?? 0) + (sb.left - ob.left);
+      if (ob.top < sb.top) obj.top = (obj.top ?? 0) + (sb.top - ob.top);
+      obj.setCoords();
+      const ub = obj.getBoundingRect();
+      if (ub.left + ub.width > sb.left + sb.width) {
+        obj.left = (obj.left ?? 0) - (ub.left + ub.width - (sb.left + sb.width));
       }
+      if (ub.top + ub.height > sb.top + sb.height) {
+        obj.top = (obj.top ?? 0) - (ub.top + ub.height - (sb.top + sb.height));
+      }
+    });
 
-      const starterText = new fabric.IText(starterLabel, {
-        left: w / 2,
-        top: zone.top,
-        originX: "center",
-        originY: "center",
-        fontFamily: FONTS[0].value,
-        fontSize: 26,
-        fontWeight: "bold",
-        fill: "#1B0D0F",
-        transparentCorners: false,
-        cornerColor: "#712125",
-        cornerSize: 14,
-        cornerStyle: "circle",
-        borderColor: "#712125",
-        borderScaleFactor: 2,
-      });
-      c.add(starterText);
-      c.setActiveObject(starterText);
-      setSelectedObject(starterText);
-      c.renderAll();
-
-      c.on("object:moving", (e) => {
-        const obj = e.target;
-        if (!obj || obj.name === "safeZone" || obj.name === "safeZoneLabel") return;
-        obj.setCoords();
-        const ob = obj.getBoundingRect();
-        const sb = sz.getBoundingRect();
-        if (ob.left < sb.left) obj.left = (obj.left ?? 0) + (sb.left - ob.left);
-        if (ob.top < sb.top) obj.top = (obj.top ?? 0) + (sb.top - ob.top);
-        obj.setCoords();
-        const ub = obj.getBoundingRect();
-        if (ub.left + ub.width > sb.left + sb.width) {
-          obj.left = (obj.left ?? 0) - (ub.left + ub.width - (sb.left + sb.width));
-        }
-        if (ub.top + ub.height > sb.top + sb.height) {
-          obj.top = (obj.top ?? 0) - (ub.top + ub.height - (sb.top + sb.height));
-        }
-      });
-
-      const syncSelection = (obj: fabric.Object | null) => {
-        setSelectedObject(obj);
-        if (!obj) return;
-        if (obj.type === "i-text" || obj.type === "text") {
-          const t = obj as fabric.IText;
-          setTextInput(t.text || "");
-          setSelectedFont(t.fontFamily || FONTS[0].value);
-          setFontSize(Math.round(t.fontSize || 26));
-          setTextColor((t.fill as string) || "#1B0D0F");
-          setIsBold(t.fontWeight === "bold" || t.fontWeight === "700" || t.fontWeight === "800");
-          setIsItalic(t.fontStyle === "italic");
-          setTextAlign((t.textAlign as "left" | "center" | "right") || "center");
-          setActiveTab("text");
-        } else if (obj.type === "image" || obj.type === "group") {
-          const currentW = obj.getScaledWidth();
-          const baseW = logoBaseWidthRef.current || currentW || 150;
-          setLogoScalePct(Math.max(20, Math.min(150, Math.round((currentW / baseW) * 100))));
-          setActiveTab("logo");
-        }
-      };
-
-      c.on("selection:created", (e) => syncSelection(e.selected?.[0] || null));
-      c.on("selection:updated", (e) => syncSelection(e.selected?.[0] || null));
-      c.on("selection:cleared", () => syncSelection(null));
-      c.on("text:changed", (e) => {
-        const t = e.target as fabric.IText;
-        if (t) setTextInput(t.text || "");
-      });
-
-      setCanvas(c);
-
-      resizeObserver = new ResizeObserver(() => {
-        if (!containerRef.current || !canvasInstance || disposed) return;
-        const nw = containerRef.current.clientWidth;
-        const nh = containerRef.current.clientHeight;
-        if (nw > 0 && nh > 0) {
-          canvasInstance.setDimensions({ width: nw, height: nh });
-          canvasInstance.renderAll();
-        }
-      });
-      resizeObserver.observe(containerRef.current);
+    const syncSelection = (obj: fabric.Object | null) => {
+      setSelectedObject(obj);
+      if (!obj) return;
+      if (obj.type === "i-text" || obj.type === "text") {
+        const t = obj as fabric.IText;
+        setTextInput(t.text || "");
+        setSelectedFont(t.fontFamily || FONTS[0].value);
+        setFontSize(Math.round(t.fontSize || 26));
+        setTextColor((t.fill as string) || "#1B0D0F");
+        setIsBold(t.fontWeight === "bold" || t.fontWeight === "700" || t.fontWeight === "800");
+        setIsItalic(t.fontStyle === "italic");
+        setTextAlign((t.textAlign as "left" | "center" | "right") || "center");
+        setActiveTab("text");
+      } else if (obj.type === "image" || obj.type === "group") {
+        const currentW = obj.getScaledWidth();
+        const baseW = logoBaseWidthRef.current || currentW || 150;
+        setLogoScalePct(Math.max(20, Math.min(150, Math.round((currentW / baseW) * 100))));
+        setActiveTab("logo");
+      }
     };
 
-    void init();
+    c.on("selection:created", (e) => syncSelection(e.selected?.[0] || null));
+    c.on("selection:updated", (e) => syncSelection(e.selected?.[0] || null));
+    c.on("selection:cleared", () => syncSelection(null));
+    c.on("text:changed", (e) => {
+      const t = e.target as fabric.IText;
+      if (t) setTextInput(t.text || "");
+    });
+
+    setCanvas(c);
+
+    resizeObserver = new ResizeObserver(() => {
+      if (!containerRef.current || !canvasInstance || disposed) return;
+      const nw = containerRef.current.clientWidth;
+      const nh = containerRef.current.clientHeight;
+      if (nw <= 0 || nh <= 0) return;
+
+      const prevW = canvasInstance.getWidth() || nw;
+      const prevH = canvasInstance.getHeight() || nh;
+      canvasInstance.setDimensions({ width: nw, height: nh });
+
+      const bg = canvasInstance.backgroundImage;
+      if (bg && typeof bg !== "string") {
+        const scale = Math.min((nw * 0.88) / (bg.width || 1), (nh * 0.88) / (bg.height || 1));
+        bg.set({ left: nw / 2, top: nh / 2, scaleX: scale, scaleY: scale });
+      }
+
+      if (guidePresetRef.current !== "custom") {
+        const nextZone = getZoneRect(guidePresetRef.current, nw, nh);
+        sz.set({
+          left: nw / 2,
+          top: nextZone.top,
+          width: nextZone.width,
+          height: nextZone.height,
+          scaleX: 1,
+          scaleY: 1,
+        });
+        sz.setCoords();
+        const sb = sz.getBoundingRect();
+        szLabel.set({ left: sb.left + 4, top: Math.max(4, sb.top - 16) });
+      }
+
+      if (prevW > 0 && prevH > 0 && (prevW !== nw || prevH !== nh)) {
+        const rx = nw / prevW;
+        const ry = nh / prevH;
+        canvasInstance.getObjects().forEach((o) => {
+          if (o.name === "safeZone" || o.name === "safeZoneLabel") return;
+          o.set({ left: (o.left ?? 0) * rx, top: (o.top ?? 0) * ry });
+          o.setCoords();
+        });
+      }
+
+      canvasInstance.renderAll();
+    });
+    resizeObserver.observe(containerRef.current);
 
     return () => {
       disposed = true;
       if (resizeObserver) resizeObserver.disconnect();
       if (canvasInstance) canvasInstance.dispose();
     };
-  }, [mounted, baseImage, starterLabel]);
+  }, [mounted]);
+
+  // ─── SWAP BASE TROPHY PHOTO WITHOUT RESETTING USER LAYERS ──────────────────
+  useEffect(() => {
+    if (!canvas) return;
+    let cancelled = false;
+
+    const loadBase = async () => {
+      if (!baseImage) {
+        canvas.setBackgroundImage(null as unknown as fabric.Image, canvas.renderAll.bind(canvas));
+        return;
+      }
+      try {
+        const res = await fetch(baseImage);
+        if (!res.ok || cancelled) return;
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        fabric.Image.fromURL(
+          objectUrl,
+          (img) => {
+            URL.revokeObjectURL(objectUrl);
+            if (!img || cancelled) return;
+            const w = canvas.getWidth() || 360;
+            const h = canvas.getHeight() || 320;
+            const scale = Math.min((w * 0.88) / (img.width || 1), (h * 0.88) / (img.height || 1));
+            img.set({
+              originX: "center",
+              originY: "center",
+              left: w / 2,
+              top: h / 2,
+              scaleX: scale,
+              scaleY: scale,
+              selectable: false,
+              evented: false,
+              name: "bgProduct",
+            });
+            canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas));
+          },
+          { crossOrigin: "anonymous" },
+        );
+      } catch {
+        // Offline / fallback canvas still renders user layers cleanly
+      }
+    };
+
+    void loadBase();
+    return () => {
+      cancelled = true;
+    };
+  }, [canvas, baseImage]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -712,13 +769,21 @@ export default function LiveCustomizer({
         applyBrandingFilter(o as fabric.Image, methodId);
       }
     });
-    if (methodId === "gold_foil") {
+    const methodInk: Record<string, string> = {
+      laser: "#334155",
+      sandblast: "#475569",
+      gold_foil: "#C79A32",
+      co2_laser: "#5C3A21",
+      full_color: "#1B0D0F",
+    };
+    const nextInk = methodInk[methodId];
+    if (nextInk) {
       canvas.getObjects().forEach((o) => {
         if (o.type === "i-text" || o.type === "text") {
-          (o as fabric.IText).set("fill", "#C79A32");
+          (o as fabric.IText).set("fill", nextInk);
         }
       });
-      setTextColor("#C79A32");
+      setTextColor(nextInk);
     }
     canvas.renderAll();
   };
@@ -910,7 +975,11 @@ export default function LiveCustomizer({
       onSaved?.(detail);
 
       setSaved(true);
-      window.setTimeout(onClose, 750);
+      if (mode === "modal" && onClose) {
+        window.setTimeout(onClose, 750);
+      } else {
+        window.setTimeout(() => setSaved(false), 1600);
+      }
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Could not save design. Please try again.");
     } finally {
@@ -1006,44 +1075,64 @@ export default function LiveCustomizer({
 
   if (!mounted) return null;
 
-  return createPortal(
+  const activeMethodMeta =
+    BRANDING_METHODS.find((m) => m.id === brandingMethod) ?? BRANDING_METHODS[0];
+  const parsedBulkNames = bulkNames.trim()
+    ? bulkNames
+        .split("\n")
+        .map((n) => n.split(",")[0]?.trim() ?? "")
+        .filter(Boolean)
+    : [];
+
+  const studioShell = (
     <div
-      className="fixed inset-0 z-200 flex flex-col overflow-hidden bg-[#12080a] font-sans text-[#fff8eb]"
-      role="dialog"
-      aria-modal="true"
+      className={
+        mode === "modal"
+          ? "fixed inset-0 z-200 flex flex-col overflow-hidden bg-[#12080a] font-sans text-[#fff8eb]"
+          : "flex min-h-160 flex-col overflow-hidden rounded-3xl border border-[#e5bf68]/30 bg-[#12080a] font-sans text-[#fff8eb] shadow-[0_24px_54px_rgb(20_8_10/32%)] lg:h-[calc(100svh-12.5rem)] lg:min-h-150 lg:max-h-205"
+      }
+      role={mode === "modal" ? "dialog" : undefined}
+      aria-modal={mode === "modal" ? "true" : undefined}
       aria-label={`Customize ${productName}`}
     >
       {/* ── TOP HEADER BAR ── */}
-      <header className="z-30 flex h-14 shrink-0 items-center justify-between border-b border-white/10 bg-[#1b0d0f] px-3 sm:px-5 md:h-16">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex min-h-10 min-w-10 items-center justify-center rounded-xl text-[#fff8eb]/75 transition-colors hover:bg-white/10 hover:text-white"
-            aria-label="Close customizer"
-          >
-            <X className="size-5" />
-          </button>
+      <header className="z-30 flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#1b0d0f] px-3 py-2 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {mode === "modal" && onClose ? (
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex min-h-10 min-w-10 items-center justify-center rounded-xl text-[#fff8eb]/75 transition-colors hover:bg-white/10 hover:text-white"
+              aria-label="Close customizer"
+            >
+              <X className="size-5" />
+            </button>
+          ) : null}
           <div className="min-w-0">
             <h1 className="truncate font-display text-sm font-semibold text-[#fff8eb] md:text-base">
               {productName}
             </h1>
             <p className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#e5bf68]">
-              <span className="size-1.5 animate-pulse rounded-full bg-[#e5bf68]" />
-              Live Award Studio
+              <span
+                className="size-2 rounded-full"
+                style={{ backgroundColor: activeMethodMeta.swatch }}
+              />
+              {activeMethodMeta.label}
+              {parsedBulkNames.length > 0 ? ` · ${parsedBulkNames.length} names` : ""}
             </p>
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {headerRight}
           {userObjects.length > 0 ? (
             <button
               type="button"
               onClick={clearCanvas}
-              className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-xs text-[#fff8eb]/75 transition-colors hover:bg-white/5 hover:text-red-400 sm:inline-flex"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs text-[#fff8eb]/75 transition-colors hover:bg-white/5 hover:text-red-400"
             >
               <RefreshCw className="size-3.5" />
-              Reset
+              <span className="hidden sm:inline">Reset</span>
             </button>
           ) : null}
           <button
@@ -1068,7 +1157,7 @@ export default function LiveCustomizer({
             ) : (
               <>
                 <Check className="size-4" />
-                <span>Save &amp; Apply</span>
+                <span>{primaryLabel ?? "Save & Apply"}</span>
               </>
             )}
           </button>
@@ -1078,7 +1167,11 @@ export default function LiveCustomizer({
       {/* ── MAIN WORKSPACE: STICKY CANVAS TOP ON MOBILE, SPLIT LEFT/RIGHT ON DESKTOP ── */}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
         {/* PRODUCT STAGE */}
-        <section className="relative flex h-[45vh] shrink-0 flex-col items-center justify-center overflow-hidden bg-linear-to-b from-[#1b0d0f] to-[#12080a] p-3 sm:p-6 md:h-auto md:flex-1">
+        <section
+          className={`relative flex shrink-0 flex-col items-center justify-center overflow-hidden bg-linear-to-b from-[#1b0d0f] to-[#12080a] p-3 sm:p-5 md:h-auto md:flex-1 ${
+            mode === "embedded" ? "h-85 sm:h-100" : "h-[45vh]"
+          }`}
+        >
           {/* Dynamic Print Zone Guide Bar */}
           <div className="z-20 mb-2.5 flex flex-wrap items-center justify-center gap-1.5">
             <span className="mr-1 font-mono text-[11px] font-semibold text-[#fff8eb]/70">
@@ -1127,7 +1220,7 @@ export default function LiveCustomizer({
 
           <div
             ref={containerRef}
-            className={`relative h-full max-h-75 w-full max-w-xs overflow-hidden rounded-2xl border border-[#e5bf68]/25 bg-white shadow-2xl sm:max-h-105 sm:max-w-md md:max-h-135 md:max-w-lg md:rounded-3xl lg:max-w-xl ${
+            className={`relative h-full max-h-75 w-full max-w-xs overflow-hidden rounded-2xl border border-[#e5bf68]/25 bg-[#fbf7ef] shadow-2xl sm:max-h-105 sm:max-w-md md:max-h-135 md:max-w-lg md:rounded-3xl lg:max-w-xl ${
               CANVAS_ASPECT[materialType] ?? CANVAS_ASPECT.default
             }`}
           >
@@ -1140,7 +1233,7 @@ export default function LiveCustomizer({
               {userObjects.length} layer{userObjects.length !== 1 ? "s" : ""}
             </span>
             <span className="text-white/30">•</span>
-            <span className="font-medium text-[#e5bf68]">Drag or pinch to resize</span>
+            <span className="font-medium text-[#e5bf68]">Drag canvas</span>
             {selectedObject && (
               <>
                 <span className="text-white/30">•</span>
@@ -1157,7 +1250,7 @@ export default function LiveCustomizer({
         </section>
 
         {/* INSPECTOR SHEET (BOTTOM ON MOBILE, RIGHT SIDEBAR ON DESKTOP) */}
-        <aside className="flex min-h-0 w-full flex-1 flex-col border-t border-white/10 bg-[#1b0d0f] md:w-[390px] md:flex-none md:border-t-0 md:border-l lg:w-[420px]">
+        <aside className="flex min-h-0 w-full flex-1 flex-col border-t border-white/10 bg-[#1b0d0f] md:w-96 md:flex-none md:border-t-0 md:border-l lg:w-105">
           {/* Thumb-Friendly Segmented Tabs */}
           <nav className="flex shrink-0 items-center gap-1 border-b border-white/10 bg-[#12080a]/80 p-1.5">
             {(
@@ -1191,16 +1284,15 @@ export default function LiveCustomizer({
             {activeTab === "text" && (
               <div className="space-y-5">
                 <div>
-                  <label className="mb-2 flex items-center justify-between text-xs font-bold text-[#fff8eb]">
-                    <span>Engraving Text</span>
-                    <span className="font-normal text-[#fff8eb]/60">Updates live</span>
+                  <label className="mb-2 block text-xs font-bold text-[#fff8eb]">
+                    Engraving Text
                   </label>
                   <div className="relative">
                     <input
                       type="text"
                       value={textInput}
                       onChange={(e) => handleTextChange(e.target.value)}
-                      placeholder="Type a recipient name, citation, or date…"
+                      placeholder="Winner name or citation"
                       className="w-full rounded-xl border border-white/15 bg-[#12080a] px-4 py-3 text-sm font-semibold text-[#fff8eb] placeholder:text-[#fff8eb]/40 outline-none focus:border-[#c79a32] focus:ring-1 focus:ring-[#c79a32]"
                     />
                     {textInput && (
@@ -1403,6 +1495,7 @@ export default function LiveCustomizer({
             {/* ── LOGO / PHOTO TAB ── */}
             {activeTab === "logo" && (
               <div className="space-y-5">
+                {/* Logo tab without assurance paragraph */}
                 <label className="group flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-white/20 bg-[#12080a] p-6 text-center transition-all hover:border-[#c79a32]">
                   <input
                     type="file"
@@ -1414,8 +1507,8 @@ export default function LiveCustomizer({
                     <ImageIcon className="size-6" />
                   </div>
                   <p className="text-sm font-bold text-[#fff8eb]">Upload Crest or Logo</p>
-                  <p className="mt-1 text-xs text-[#fff8eb]/60">
-                    PNG, JPG, WebP, or SVG — auto-fits inside print zone
+                  <p className="mt-1 font-mono text-[11px] text-[#fff8eb]/60">
+                    PNG · SVG · JPG · WebP
                   </p>
                 </label>
 
@@ -1467,70 +1560,55 @@ export default function LiveCustomizer({
                       </div>
                     </div>
                   )}
-
-                <div className="flex items-start gap-2.5 rounded-xl border border-[#e5bf68]/25 bg-[#c79a32]/10 p-3.5 text-xs text-[#f2d58e]">
-                  <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#e5bf68]" />
-                  <p className="leading-relaxed">
-                    Our Nairobi workshop verifies artwork sharpness and prepares a locked digital
-                    proof before engraving begins.
-                  </p>
-                </div>
               </div>
             )}
 
             {/* ── BRANDING FINISH TAB ── */}
             {activeTab === "method" && (
-              <div className="space-y-3">
-                <p className="text-xs text-[#fff8eb]/70">
-                  Choose the award marking process (Laser Engraved, Gold Foil Stamp &amp; Full Color
-                  UV):
-                </p>
-                <div className="space-y-2">
-                  {BRANDING_METHODS.map(({ id, label, sub, Icon, badge }) => {
-                    const isSelected = brandingMethod === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => handleBrandingMethodChange(id)}
-                        className={`flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition-all ${
-                          isSelected
-                            ? "border-[#c79a32] bg-[#712125]/35 ring-1 ring-[#c79a32]"
-                            : "border-white/10 bg-[#12080a]/70 hover:border-white/25"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/8 text-[#e5bf68]">
-                            <Icon className="size-4" />
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-bold text-[#fff8eb]">{label}</span>
-                              <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#f2d58e]">
-                                {badge}
-                              </span>
-                            </div>
-                            <p className="mt-0.5 text-xs text-[#fff8eb]/65">{sub}</p>
-                          </div>
+              <div className="space-y-2">
+                {BRANDING_METHODS.map(({ id, label, tag, swatch, Icon }) => {
+                  const isSelected = brandingMethod === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => handleBrandingMethodChange(id)}
+                      className={`flex min-h-12 w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all ${
+                        isSelected
+                          ? "border-[#c79a32] bg-[#712125]/35 ring-1 ring-[#c79a32]"
+                          : "border-white/10 bg-[#12080a]/70 hover:border-white/25"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/8 text-[#e5bf68]">
+                          <Icon className="size-4" />
                         </div>
-                        {isSelected && (
-                          <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#c79a32] text-[#230c0f]">
-                            <Check className="size-3.5" />
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-[#fff8eb]">{label}</span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#f2d58e]">
+                            <span
+                              className="size-1.5 rounded-full"
+                              style={{ backgroundColor: swatch }}
+                            />
+                            {tag}
+                          </span>
+                        </div>
+                      </div>
+                      {isSelected && (
+                        <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#c79a32] text-[#230c0f]">
+                          <Check className="size-3.5" />
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             {/* ── ALIGN & POSITION TAB ── */}
             {activeTab === "align" && (
               <div className="space-y-4">
-                <label className="block text-xs font-bold text-[#fff8eb]">
-                  1-Tap Print Zone Placement
-                </label>
+                <label className="block text-xs font-bold text-[#fff8eb]">Print Zone Snap</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -1544,7 +1622,7 @@ export default function LiveCustomizer({
                     onClick={() => snapAlignment("fit")}
                     className="flex min-h-10.5 items-center justify-center gap-2 rounded-xl border border-white/12 bg-white/5 p-3 text-xs font-semibold text-[#fff8eb] hover:bg-white/10"
                   >
-                    <ZoomIn className="size-4" /> Fit Print Zone
+                    <ZoomIn className="size-4" /> Fit Zone
                   </button>
                   <button
                     type="button"
@@ -1602,32 +1680,33 @@ export default function LiveCustomizer({
 
             {/* ── BULK NAMES TAB ── */}
             {activeTab === "bulk" && (
-              <div className="space-y-4">
-                <div className="rounded-2xl border border-[#e5bf68]/25 bg-[#c79a32]/10 p-4">
-                  <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-[#f2d58e]">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-[#fff8eb]">
                     <Building2 className="size-4 text-[#e5bf68]" />
-                    Ceremony Roster Engraving
-                  </p>
-                  <p className="text-xs leading-relaxed text-[#f2d58e]/85">
-                    Enter one recipient name per line. Your plate layout and crest stay identical
-                    while each trophy receives its own winner name.
-                  </p>
-                </div>
-                <div>
-                  <label className="mb-2 flex items-center justify-between text-xs font-bold text-[#fff8eb]">
-                    <span>Recipient Names</span>
-                    <span className="font-mono text-xs text-[#e5bf68]">
-                      {bulkNames.split("\n").filter((n) => n.trim()).length} awards
-                    </span>
+                    Recipient Roster
                   </label>
-                  <textarea
-                    value={bulkNames}
-                    onChange={(e) => setBulkNames(e.target.value)}
-                    placeholder={"Grace Wanjiku\nBrian Ochieng\nAmina Mohamed"}
-                    rows={6}
-                    className="w-full resize-none rounded-xl border border-white/15 bg-[#12080a] p-3 font-mono text-xs leading-relaxed text-[#fff8eb] placeholder:text-[#fff8eb]/40 outline-none focus:border-[#c79a32]"
-                  />
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-[11px] text-[#e5bf68]">
+                    {parsedBulkNames.length} {parsedBulkNames.length === 1 ? "award" : "awards"}
+                  </span>
                 </div>
+                <textarea
+                  value={bulkNames}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setBulkNames(nextVal);
+                    const nextParsed = nextVal.trim()
+                      ? nextVal
+                          .split("\n")
+                          .map((n) => n.split(",")[0]?.trim() ?? "")
+                          .filter(Boolean)
+                      : [];
+                    onBulkNamesChange?.(nextParsed);
+                  }}
+                  placeholder={"1 name per line:\nGrace Wanjiku\nBrian Ochieng\nAmina Mohamed"}
+                  rows={8}
+                  className="w-full resize-none rounded-xl border border-white/15 bg-[#12080a] p-3 font-mono text-xs leading-relaxed text-[#fff8eb] placeholder:text-[#fff8eb]/40 outline-none focus:border-[#c79a32]"
+                />
               </div>
             )}
           </div>
@@ -1637,9 +1716,16 @@ export default function LiveCustomizer({
               {saveError}
             </div>
           )}
+
+          {inspectorFooter ? (
+            <div className="shrink-0 border-t border-white/10 bg-[#12080a] p-3.5 md:p-4">
+              {inspectorFooter}
+            </div>
+          ) : null}
         </aside>
       </div>
-    </div>,
-    document.body,
+    </div>
   );
+
+  return mode === "modal" ? createPortal(studioShell, document.body) : studioShell;
 }

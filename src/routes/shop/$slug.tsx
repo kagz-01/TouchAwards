@@ -519,17 +519,17 @@ function ProductPage() {
           </section>
 
           <div id="engrave" className="mt-8 scroll-mt-24 border-t border-line pt-6">
-            <p className="text-xs font-medium tracking-widest text-brass uppercase">
-              Step 2 · Live Customization Studio
-            </p>
-            <h2 className="mt-1 font-display text-2xl">Design engraving, crest &amp; finish</h2>
-            <p className="mt-1 mb-4 text-sm text-ink-soft">
-              Place typography, scale your emblem inside the Lower Plate zone, choose{" "}
-              <strong className="font-medium text-ink">Laser Engraved</strong>,{" "}
-              <strong className="font-medium text-ink">Gold Foil Stamp</strong>, or{" "}
-              <strong className="font-medium text-ink">Full Color UV</strong>, and export your
-              high-res proof.
-            </p>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium tracking-widest text-brass uppercase">
+                  Step 2 · Customize
+                </p>
+                <h2 className="mt-0.5 font-display text-2xl">Artwork, text &amp; finish</h2>
+              </div>
+              <span className="rounded-full border border-line bg-cream px-2.5 py-1 font-mono text-[11px] text-stone">
+                Lower Plate
+              </span>
+            </div>
 
             <div className="hero-obsidian-stage rounded-2xl border border-[#e5bf68]/30 p-4 text-[#fff8eb] shadow-[0_18px_42px_rgb(20_8_10/22%)] sm:p-5">
               {engraving.customPreviewUrl ? (
@@ -537,12 +537,11 @@ function ProductPage() {
                   <img
                     src={engraving.customPreviewUrl}
                     alt={`Custom preview for ${selectedProduct.name}`}
-                    className="h-28 w-28 shrink-0 rounded-xl border border-[#e5bf68]/35 bg-white object-contain p-1"
+                    className="h-28 w-28 shrink-0 rounded-xl border border-[#e5bf68]/35 bg-[#fbf7ef] object-contain p-1"
                   />
                   <div className="min-w-0 flex-1">
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300 uppercase">
                       <Check className="size-3" aria-hidden="true" />
-                      Studio Design Saved ·{" "}
                       {engraving.customizationPayload?.customization_type ?? "Custom"}
                     </span>
                     <p className="mt-2 font-display text-lg text-[#fff8eb]">
@@ -565,24 +564,23 @@ function ProductPage() {
                         }}
                         className="inline-flex min-h-10 items-center rounded-xl border border-white/20 px-3 text-xs text-[#fff8eb]/80 hover:border-[#e5bf68]"
                       >
-                        Clear design
+                        Clear
                       </button>
                     </div>
                   </div>
                 </div>
               ) : (
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="flex items-center gap-1.5 font-mono text-[11px] tracking-[0.14em] text-[#f2d58e] uppercase">
-                      <Sparkles className="size-3.5" aria-hidden="true" />
-                      Interactive Canvas Studio
-                    </p>
-                    <p className="mt-1 font-display text-xl text-[#fff8eb]">
-                      Drag text, crest logos &amp; alignment on {product.name}
-                    </p>
-                    <p className="mt-1 text-xs text-[#fff8eb]/75">
-                      Opens with Lower Plate guide pre-positioned for trophies &amp; plaques.
-                    </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {["Laser Engraved", "Gold Foil Stamp", "Full Color UV"].map((method) => (
+                      <span
+                        key={method}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/6 px-3 py-1 font-mono text-[11px] text-[#f2d58e]"
+                      >
+                        <Sparkles className="size-3" aria-hidden="true" />
+                        {method}
+                      </span>
+                    ))}
                   </div>
                   <button
                     type="button"
@@ -590,7 +588,7 @@ function ProductPage() {
                     className="brass-sheen inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#c79a32] px-5 text-sm font-semibold text-[#230c0f] shadow-md hover:bg-[#d8ab43]"
                   >
                     <PenTool className="size-4" aria-hidden="true" />
-                    Customize in Studio
+                    Open Live Studio
                   </button>
                 </div>
               )}
