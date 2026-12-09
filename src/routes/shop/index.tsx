@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, Search, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { ProductCard } from "@/components/product-card";
 import { canonicalUrl } from "@/lib/seo";
 import {
@@ -63,6 +63,18 @@ function ShopPage() {
     "all",
   );
   const [quickFilterOpen, setQuickFilterOpen] = useState(false);
+  const filterBarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!quickFilterOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (filterBarRef.current && !filterBarRef.current.contains(event.target as Node)) {
+        setQuickFilterOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [quickFilterOpen]);
   const [draft, setDraft] = useState<ShopQuery>(search);
 
   useEffect(() => {
@@ -90,6 +102,10 @@ function ShopPage() {
   }
 
   function openFilters(mode: "all" | "occasion" | "type" | "material" | "budget" = "all") {
+    if (mode !== "all" && quickFilterOpen && filterMode === mode) {
+      setQuickFilterOpen(false);
+      return;
+    }
     setDraft(search);
     setFilterMode(mode);
     if (mode === "all") {
@@ -245,17 +261,22 @@ function ShopPage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-        <div className="relative">
+      <div
+        ref={filterBarRef}
+        className="surface-bar sticky top-[var(--site-header-height,61px)] z-30 border-b border-line/65 backdrop-blur-md transition-shadow"
+      >
+        <div className="relative mx-auto max-w-7xl px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-2">
             <div
               role="group"
               aria-label="Quick filters"
-              className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1"
+              className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5"
             >
               <FilterChip
                 label={occasion ? occasion.short : "Occasion"}
                 active={Boolean(search.occasion)}
+                hasDropdown
+                open={quickFilterOpen && filterMode === "occasion"}
                 onClick={() => openFilters("occasion")}
               />
               <FilterChip
@@ -265,6 +286,8 @@ function ShopPage() {
                     : "Award type"
                 }
                 active={Boolean(search.type)}
+                hasDropdown
+                open={quickFilterOpen && filterMode === "type"}
                 onClick={() => openFilters("type")}
               />
               <FilterChip
@@ -274,11 +297,15 @@ function ShopPage() {
                     : "Material"
                 }
                 active={Boolean(search.material)}
+                hasDropdown
+                open={quickFilterOpen && filterMode === "material"}
                 onClick={() => openFilters("material")}
               />
               <FilterChip
                 label={search.budget ? "Budget set" : "Budget"}
                 active={Boolean(search.budget)}
+                hasDropdown
+                open={quickFilterOpen && filterMode === "budget"}
                 onClick={() => openFilters("budget")}
               />
               <FilterChip
@@ -308,8 +335,8 @@ function ShopPage() {
           </div>
 
           {quickFilterOpen ? (
-            <div className="absolute top-full left-0 z-30 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-80">
-              <div className="crystal-glass overflow-hidden rounded-2xl border shadow-(--shadow-border-hover)">
+            <div className="absolute top-full left-4 z-30 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:left-6 sm:w-80">
+              <div className="surface-card overflow-hidden rounded-2xl border border-line shadow-xl">
                 <div className="flex items-center justify-between border-b border-line px-4 py-3">
                   <p className="font-display text-lg">
                     {filterMode === "occasion"
@@ -385,9 +412,11 @@ function ShopPage() {
             </div>
           ) : null}
         </div>
+      </div>
 
+      <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-6">
         {active.length > 0 ? (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mb-5 flex flex-wrap items-center gap-2">
             {active.map((item) => (
               <button
                 key={item.key}
@@ -410,7 +439,7 @@ function ShopPage() {
           </div>
         ) : null}
 
-        <div className="mt-6">
+        <div className="mt-2">
           <div className="mb-5 flex items-center justify-between gap-4">
             <p className="text-sm text-ink-soft">
               <span className="font-mono font-medium text-ink">{list.length}</span>{" "}
@@ -700,23 +729,40 @@ function QuickOption({
 function FilterChip({
   label,
   active,
+  hasDropdown = false,
+  open = false,
   onClick,
 }: {
   label: string;
   active: boolean;
+  hasDropdown?: boolean;
+  open?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-expanded={hasDropdown ? open : undefined}
       className={
         active
-          ? "inline-flex min-h-10 shrink-0 items-center rounded-full border border-ink bg-ink px-4 text-sm font-medium text-cream shadow-2xs"
-          : "surface-card inline-flex min-h-10 shrink-0 items-center rounded-full border border-line/75 px-4 text-sm font-medium text-ink shadow-2xs transition-colors hover:border-brass"
+          ? "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-ink bg-ink px-4 text-sm font-medium text-cream shadow-2xs"
+          : open
+            ? "surface-card inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-brass px-4 text-sm font-medium text-ink shadow-2xs"
+            : "surface-card inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line/75 px-4 text-sm font-medium text-ink shadow-2xs transition-colors hover:border-brass"
       }
     >
-      {label}
+      <span>{label}</span>
+      {hasDropdown ? (
+        <ChevronDown
+          className={
+            open
+              ? "size-3.5 rotate-180 opacity-100 transition-transform duration-200"
+              : "size-3.5 opacity-65 transition-transform duration-200"
+          }
+          aria-hidden="true"
+        />
+      ) : null}
     </button>
   );
 }
