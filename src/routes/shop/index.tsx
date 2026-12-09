@@ -1,5 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ProductCard } from "@/components/product-card";
 import { canonicalUrl } from "@/lib/seo";
@@ -26,6 +34,8 @@ const KEYS = [
   "kenyan",
   "bulk",
   "sort",
+  "page",
+  "per",
 ] as const;
 
 export const Route = createFileRoute("/shop/")({
@@ -64,6 +74,21 @@ function ShopPage() {
   );
   const [quickFilterOpen, setQuickFilterOpen] = useState(false);
   const filterBarRef = useRef<HTMLDivElement>(null);
+  const gridTopRef = useRef<HTMLDivElement>(null);
+
+  const pageSize =
+    search.per === "all"
+      ? Math.max(1, list.length)
+      : [12, 24, 48].includes(Number(search.per))
+        ? Number(search.per)
+        : 12;
+  const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+  const currentPage = Math.min(
+    totalPages,
+    Math.max(1, Number.parseInt(search.page ?? "1", 10) || 1),
+  );
+  const startIndex = (currentPage - 1) * pageSize;
+  const visibleList = list.slice(startIndex, startIndex + pageSize);
 
   useEffect(() => {
     if (!quickFilterOpen) return;
@@ -92,7 +117,24 @@ function ShopPage() {
   }, [filterOpen, quickFilterOpen]);
 
   function patch(next: Partial<ShopQuery>) {
-    void navigate({ search: (prev) => ({ ...prev, ...next }) });
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        ...next,
+        ...(next.page === undefined ? { page: undefined } : {}),
+      }),
+    });
+  }
+
+  function goToPage(nextPage: number) {
+    const clamped = Math.min(totalPages, Math.max(1, nextPage));
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        page: clamped <= 1 ? undefined : String(clamped),
+      }),
+    });
+    gridTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function clear() {
@@ -118,7 +160,7 @@ function ShopPage() {
   }
 
   function applyFilters() {
-    void navigate({ search: draft });
+    void navigate({ search: { ...draft, page: undefined } });
     setFilterOpen(false);
   }
 
@@ -439,25 +481,52 @@ function ShopPage() {
           </div>
         ) : null}
 
-        <div className="mt-2">
-          <div className="mb-5 flex items-center justify-between gap-4">
+        <div ref={gridTopRef} className="mt-2 scroll-mt-36">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-ink-soft">
-              <span className="font-mono font-medium text-ink">{list.length}</span>{" "}
-              {list.length === 1 ? "award" : "awards"}
+              {list.length === 0 ? (
+                <span>0 awards</span>
+              ) : (
+                <>
+                  Showing{" "}
+                  <span className="font-mono font-medium text-ink">
+                    {startIndex + 1}–{Math.min(list.length, startIndex + visibleList.length)}
+                  </span>{" "}
+                  of <span className="font-mono font-medium text-ink">{list.length}</span>{" "}
+                  {list.length === 1 ? "award" : "awards"}
+                </>
+              )}
             </p>
-            <label className="text-sm text-stone">
-              <span className="mr-2 hidden sm:inline">Sort</span>
-              <select
-                value={search.sort ?? "best"}
-                onChange={(event) => patch({ sort: event.target.value })}
-                className="surface-card min-h-10 rounded-xl border border-line/75 px-3 text-ink shadow-2xs"
-              >
-                <option value="best">Recommended</option>
-                <option value="price-asc">Price, low</option>
-                <option value="price-desc">Price, high</option>
-                <option value="fast">Fastest</option>
-              </select>
-            </label>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="text-sm text-stone">
+                <span className="mr-1.5 hidden sm:inline">Show</span>
+                <select
+                  value={search.per ?? "12"}
+                  onChange={(event) => patch({ per: event.target.value })}
+                  aria-label="Awards per page"
+                  className="surface-card min-h-10 rounded-xl border border-line/75 px-3 text-ink shadow-2xs"
+                >
+                  <option value="12">12 / page</option>
+                  <option value="24">24 / page</option>
+                  <option value="48">48 / page</option>
+                  <option value="all">Show all ({list.length})</option>
+                </select>
+              </label>
+              <label className="text-sm text-stone">
+                <span className="mr-1.5 hidden sm:inline">Sort</span>
+                <select
+                  value={search.sort ?? "best"}
+                  onChange={(event) => patch({ sort: event.target.value })}
+                  aria-label="Sort awards"
+                  className="surface-card min-h-10 rounded-xl border border-line/75 px-3 text-ink shadow-2xs"
+                >
+                  <option value="best">Recommended</option>
+                  <option value="price-asc">Price, low</option>
+                  <option value="price-desc">Price, high</option>
+                  <option value="fast">Fastest</option>
+                </select>
+              </label>
+            </div>
           </div>
           {list.length === 0 ? (
             <div className="rounded-2xl border border-line bg-cream p-8 shadow-(--shadow-border)">
@@ -483,11 +552,73 @@ function ShopPage() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-              {list.map((product) => (
-                <ProductCard key={product.slug} product={product} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+                {visibleList.map((product) => (
+                  <ProductCard key={product.slug} product={product} />
+                ))}
+              </div>
+
+              {totalPages > 1 ? (
+                <nav
+                  aria-label="Shop pages"
+                  className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-line/60 pt-6 sm:flex-row"
+                >
+                  <p className="text-xs font-medium text-stone sm:text-sm">
+                    Page <span className="font-mono text-ink">{currentPage}</span> of{" "}
+                    <span className="font-mono text-ink">{totalPages}</span> · Viewing{" "}
+                    <span className="font-mono text-ink">
+                      {startIndex + 1}–{Math.min(list.length, startIndex + visibleList.length)}
+                    </span>{" "}
+                    of {list.length} awards
+                  </p>
+
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                    <button
+                      type="button"
+                      disabled={currentPage <= 1}
+                      onClick={() => goToPage(currentPage - 1)}
+                      className="surface-card inline-flex min-h-10 items-center gap-1 rounded-xl border border-line/75 px-3 text-xs font-semibold text-ink shadow-2xs transition-colors hover:border-brass disabled:cursor-not-allowed disabled:opacity-45 sm:px-3.5 sm:text-sm"
+                    >
+                      <ChevronLeft className="size-4" aria-hidden="true" />
+                      Previous
+                    </button>
+
+                    {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+                      (pageNumber) => {
+                        const isCurrent = pageNumber === currentPage;
+                        return (
+                          <button
+                            key={pageNumber}
+                            type="button"
+                            onClick={() => goToPage(pageNumber)}
+                            aria-current={isCurrent ? "page" : undefined}
+                            aria-label={`Page ${pageNumber}`}
+                            className={
+                              isCurrent
+                                ? "inline-flex size-10 items-center justify-center rounded-xl border border-ink bg-ink font-mono text-sm font-semibold text-cream shadow-2xs"
+                                : "surface-card inline-flex size-10 items-center justify-center rounded-xl border border-line/75 font-mono text-sm font-medium text-ink shadow-2xs transition-colors hover:border-brass"
+                            }
+                          >
+                            {pageNumber}
+                          </button>
+                        );
+                      },
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={currentPage >= totalPages}
+                      onClick={() => goToPage(currentPage + 1)}
+                      className="surface-card inline-flex min-h-10 items-center gap-1 rounded-xl border border-line/75 px-3 text-xs font-semibold text-ink shadow-2xs transition-colors hover:border-brass disabled:cursor-not-allowed disabled:opacity-45 sm:px-3.5 sm:text-sm"
+                    >
+                      Next
+                      <ChevronRight className="size-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </nav>
+              ) : null}
+            </>
           )}
         </div>
       </div>

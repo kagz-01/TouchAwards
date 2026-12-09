@@ -1519,6 +1519,8 @@ export type ShopQuery = {
   kenyan?: string;
   bulk?: string;
   sort?: string;
+  page?: string;
+  per?: string;
 };
 
 function matchesToken(product: Product, token: string) {
