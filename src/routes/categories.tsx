@@ -259,6 +259,13 @@ function CategoriesPage() {
     trophy:
       products.find((product) => product.type === "trophy")?.image ?? "/products/AWD-067-01.webp",
     desk: products.find((product) => product.type === "desk")?.image ?? "/products/AWD-208.webp",
+    medals:
+      products.find((product) => product.type === "medals")?.image ?? "/products/AWD-064.webp",
+    lapels:
+      products.find((product) => product.type === "lapels")?.image ?? "/products/AWD-148.webp",
+    flags: products.find((product) => product.type === "flags")?.image ?? "/products/AWD-029.webp",
+    corporate:
+      products.find((product) => product.type === "corporate")?.image ?? "/products/AWD-279.webp",
   };
 
   const materialImages: Record<string, string> = {

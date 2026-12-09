@@ -1,5 +1,6 @@
 export type OccasionId = "corporate" | "school" | "sports" | "community" | "personal";
-export type TypeId = "crystal" | "plaque" | "trophy" | "desk";
+export type TypeId =
+  "crystal" | "plaque" | "trophy" | "desk" | "medals" | "lapels" | "flags" | "corporate";
 export type MaterialId = "crystal" | "glass" | "acrylic" | "wood" | "metal" | "marble" | "mixed";
 export type FontId = "classic" | "modern" | "caps";
 export type AddonId = "box" | "card" | "ribbon";
@@ -169,8 +170,12 @@ export type OccasionCategory = (typeof OCCASIONS)[number];
 export const TYPES: { id: TypeId; label: string }[] = [
   { id: "crystal", label: "Crystal & glass" },
   { id: "plaque", label: "Plaques & shields" },
-  { id: "trophy", label: "Trophies" },
+  { id: "trophy", label: "Cups & trophies" },
   { id: "desk", label: "Desk & executive" },
+  { id: "medals", label: "Medals & ribbons" },
+  { id: "lapels", label: "Lapel pins & badges" },
+  { id: "flags", label: "Flags, poles & banners" },
+  { id: "corporate", label: "Corporate gift sets" },
 ];
 
 export const MATERIALS: { id: MaterialId; label: string }[] = [
@@ -1537,8 +1542,21 @@ function matchesToken(product: Product, token: string) {
     staff: product.occasions.includes("corporate"),
     trophy: product.type === "trophy" || product.type === "crystal",
     trophies: product.type === "trophy",
-    medal: product.type === "plaque" || product.subs.includes("tournament"),
-    medals: product.type === "plaque",
+    medal:
+      product.type === "medals" || product.type === "plaque" || product.subs.includes("tournament"),
+    medals: product.type === "medals" || product.type === "plaque",
+    lapel: product.type === "lapels",
+    lapels: product.type === "lapels",
+    pin: product.type === "lapels",
+    pins: product.type === "lapels",
+    badge: product.type === "lapels",
+    badges: product.type === "lapels",
+    flag: product.type === "flags",
+    flags: product.type === "flags",
+    pole: product.type === "flags",
+    poles: product.type === "flags",
+    banner: product.type === "flags",
+    banners: product.type === "flags",
     kenya: Boolean(product.kenyan),
     kenyan: Boolean(product.kenyan),
     nairobi: true,

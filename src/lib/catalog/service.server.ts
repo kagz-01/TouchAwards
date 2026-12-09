@@ -714,7 +714,11 @@ export async function importCatalogFromCsv(rawCsv: string, adminActor: AdminActo
 
       const rawType = get("type").toLowerCase();
       const type: Product["type"] = (
-        ["crystal", "plaque", "trophy", "desk"].includes(rawType) ? rawType : "crystal"
+        ["crystal", "plaque", "trophy", "desk", "medals", "lapels", "flags", "corporate"].includes(
+          rawType,
+        )
+          ? rawType
+          : "crystal"
       ) as Product["type"];
 
       const rawMaterial = get("material").toLowerCase();

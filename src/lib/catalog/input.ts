@@ -90,7 +90,7 @@ export const productDataSchema = z.object({
   ideal: z.string().trim().min(3).max(300),
   occasions: z.array(z.enum(["corporate", "school", "sports", "community", "personal"])).min(1),
   subs: z.array(z.string().trim().min(1).max(40)).max(20),
-  type: z.enum(["crystal", "plaque", "trophy", "desk"]),
+  type: z.enum(["crystal", "plaque", "trophy", "desk", "medals", "lapels", "flags", "corporate"]),
   material: z.enum(["crystal", "glass", "acrylic", "wood", "metal", "marble", "mixed"]),
   prices: z.tuple([
     z.number().int().min(1).max(10_000_000),
@@ -141,7 +141,7 @@ export const adminCatalogProductSchema = z
       .min(1)
       .max(5),
     subs: z.array(z.string().trim().min(1).max(40)).max(20),
-    type: z.enum(["crystal", "plaque", "trophy", "desk"]),
+    type: z.enum(["crystal", "plaque", "trophy", "desk", "medals", "lapels", "flags", "corporate"]),
     material: z.enum(["crystal", "glass", "acrylic", "wood", "metal", "marble", "mixed"]),
     prices: z.tuple([
       z.number().int().min(1).max(10_000_000),
