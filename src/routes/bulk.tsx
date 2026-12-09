@@ -22,6 +22,9 @@ import { canonicalUrl } from "@/lib/seo";
 import { cn, kes } from "@/lib/utils";
 
 export const Route = createFileRoute("/bulk")({
+  validateSearch: (raw: Record<string, unknown>): { slug?: string } => ({
+    slug: typeof raw.slug === "string" && raw.slug.trim() ? raw.slug.trim() : undefined,
+  }),
   component: BulkPage,
   head: () => ({
     meta: [
@@ -63,8 +66,11 @@ function parseNames(text: string) {
 
 function BulkPage() {
   const { products, packs } = useCatalog();
+  const { slug: requestedSlug } = Route.useSearch();
   const addLine = useShop((s) => s.addLine);
-  const [slug, setSlug] = useState("star-plaque");
+  const [slug, setSlug] = useState(
+    () => (requestedSlug && getProduct(requestedSlug, products)?.slug) || "star-plaque",
+  );
   const product = getProduct(slug, products) ?? products[0];
   const [namesText, setNamesText] = useState("");
   const [line2, setLine2] = useState("Employee of the Month");

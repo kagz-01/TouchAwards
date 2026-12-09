@@ -1,132 +1,70 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Check, Scale, ShoppingBag } from "lucide-react";
-import { toast } from "sonner";
+import { Link } from "@tanstack/react-router";
+import { Pencil, Plus } from "lucide-react";
 import { unitPrice, type Product } from "@/lib/catalog";
-import { usePointerGlowRef } from "@/lib/motion";
-import { blankEngraving, useShop, useShopReady } from "@/lib/store";
-import { cn, kes } from "@/lib/utils";
+import { kes } from "@/lib/utils";
 
 export function ProductCard({ product }: { product: Product }) {
-  const navigate = useNavigate();
-  const cardRef = usePointerGlowRef<HTMLElement>();
-  const ready = useShopReady();
-  const compare = useShop((s) => s.compare);
-  const toggleCompare = useShop((s) => s.toggleCompare);
-  const isCompared = ready && compare.includes(product.slug);
-  const singlePrice = unitPrice(product, 1);
-  const bulkPrice = unitPrice(product, 25);
-  const hasBulkBreak = bulkPrice < singlePrice;
-
-  function onToggleCompare() {
-    if (!isCompared && compare.length >= 3) {
-      toast.info("You can compare up to 3 awards at once. Remove one from the compare bar first.");
-      return;
-    }
-    toggleCompare(product.slug);
-  }
+  const singlePrice = unitPrice(product, 1, product.sized ? "classic" : undefined);
+  const hoverImage = product.gallery.find((src) => src && src !== product.image);
 
   return (
-    <article
-      ref={cardRef}
-      className="image-card spotlight-card product-card flex flex-col overflow-hidden rounded-2xl border border-line/70 bg-cream shadow-(--shadow-border)"
+    <Link
+      to="/shop/$slug"
+      params={{ slug: product.slug }}
+      className="group flex flex-col overflow-hidden rounded-2xl border border-line/65 bg-white no-underline shadow-[0_2px_10px_rgb(27_13_15/4%)] transition-all duration-300 hover:-translate-y-0.5 hover:border-brass/65 hover:shadow-[0_14px_34px_rgb(27_13_15/9%)]"
     >
-      <div className="relative aspect-square overflow-hidden bg-paper-deep">
-        <Link to="/shop/$slug" params={{ slug: product.slug }} className="block h-full w-full">
-          <div className="absolute inset-2.5 overflow-hidden rounded-xl border border-white/50 bg-cream/70 shadow-[0_8px_24px_rgb(62_7_25/10%)] backdrop-blur-sm sm:inset-3 sm:rounded-2xl">
-            <img
-              src={product.image}
-              alt={product.name}
-              loading="lazy"
-              decoding="async"
-              className="image-card__image h-full w-full object-contain p-2.5 sm:p-3"
-            />
-          </div>
-        </Link>
+      <div className="relative aspect-square w-full overflow-hidden bg-white">
+        <img
+          src={product.image}
+          alt={product.name}
+          loading="lazy"
+          className="h-full w-full object-contain p-2.5 transition-all duration-500 group-hover:scale-[1.03] sm:p-3"
+        />
+        {hoverImage ? (
+          <img
+            src={hoverImage}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            className="absolute inset-0 h-full w-full bg-white object-contain p-2.5 opacity-0 transition-all duration-500 group-hover:scale-[1.03] group-hover:opacity-100 sm:p-3"
+          />
+        ) : null}
+
         {product.ready ? (
-          <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-ink px-2.5 py-1 text-[11px] font-medium text-cream sm:text-xs">
+          <span className="absolute top-3 left-3 rounded-lg bg-[#c79a32] px-2.5 py-1 text-[11px] font-semibold text-[#230c0f] shadow-xs">
             Stocked blank
           </span>
-        ) : null}
-        {product.kenyan ? (
-          <span className="pointer-events-none absolute top-3 right-3 rounded-full border border-line bg-cream px-2.5 py-1 text-[11px] font-medium text-brass-deep sm:text-xs">
+        ) : product.kenyan ? (
+          <span className="absolute top-3 left-3 rounded-lg bg-[#1b0d0f]/90 px-2.5 py-1 text-[11px] font-semibold text-[#f2d58e] shadow-xs">
             Kenyan
           </span>
         ) : null}
-        <button
-          type="button"
-          onClick={onToggleCompare}
-          aria-pressed={isCompared}
-          aria-label={
-            isCompared ? `Remove ${product.name} from comparison` : `Compare ${product.name}`
-          }
-          className={cn(
-            "absolute right-3 bottom-3 inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium shadow-xs backdrop-blur-sm transition-colors",
-            isCompared
-              ? "border-ink bg-ink text-cream"
-              : "border-line bg-cream/95 text-ink hover:border-brass",
-          )}
-        >
-          {isCompared ? (
-            <Check className="size-3" aria-hidden="true" />
-          ) : (
-            <Scale className="size-3" aria-hidden="true" />
-          )}
-          <span>{isCompared ? "Comparing" : "Compare"}</span>
-        </button>
       </div>
-      <Link
-        to="/shop/$slug"
-        params={{ slug: product.slug }}
-        className="grid min-h-22 content-start gap-1 px-3 pt-2.5 pb-2 sm:min-h-26 sm:gap-1.5 sm:px-4 sm:pt-3"
-      >
-        <h3 className="line-clamp-2 font-display text-sm leading-tight text-ink sm:text-lg">
+
+      <div className="flex flex-1 flex-col justify-between border-t border-line/40 bg-white p-3.5 sm:p-4">
+        <h3 className="line-clamp-2 font-display text-[15px] leading-snug font-medium text-ink transition-colors group-hover:text-burgundy sm:text-base">
           {product.name}
         </h3>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-          <p className="text-sm font-semibold tabular-nums text-ink">{kes(singlePrice)}</p>
-          <p className="font-mono text-[11px] text-stone tabular-nums">
-            {product.lead}d after proof
-          </p>
+
+        <div className="mt-3 flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-base font-bold tracking-tight text-[#8A6216] tabular-nums sm:text-[17px]">
+              {kes(singlePrice)}
+            </p>
+            <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-burgundy/20 bg-burgundy/[0.04] px-2 py-0.5 text-[11px] font-medium text-burgundy">
+              <Pencil className="size-2.5" aria-hidden="true" />
+              Custom
+            </span>
+          </div>
+
+          <span
+            aria-hidden="true"
+            className="grid size-9 shrink-0 place-items-center rounded-full border border-line/80 bg-[#fbf7ef] text-ink transition-all duration-300 group-hover:scale-105 group-hover:border-burgundy/35 group-hover:bg-burgundy group-hover:text-cream sm:size-10"
+          >
+            <Plus className="size-4" />
+          </span>
         </div>
-        {hasBulkBreak ? (
-          <p className="font-mono text-[11px] text-brass-deep tabular-nums">
-            25+ · {kes(bulkPrice)} ea
-          </p>
-        ) : null}
-      </Link>
-      <div className="mt-auto grid grid-cols-2 gap-1.5 border-t border-line/70 p-2 sm:gap-2 sm:p-2.5">
-        <Link
-          to="/shop/$slug"
-          params={{ slug: product.slug }}
-          hash="engrave"
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-1.5 text-center text-xs font-medium leading-tight text-ink transition-colors hover:border-brass sm:px-2 sm:text-sm"
-        >
-          Personalise
-        </Link>
-        <button
-          type="button"
-          onClick={() => {
-            useShop.getState().addLine({
-              slug: product.slug,
-              qty: 1,
-              sizeId: product.sized ? "classic" : undefined,
-              engraving: blankEngraving(),
-              names: [],
-              addons: [],
-            });
-            toast.success(`${product.name} added — add wording in cart before proof.`, {
-              action: {
-                label: "View cart",
-                onClick: () => void navigate({ to: "/cart" }),
-              },
-            });
-          }}
-          className="brass-sheen inline-flex min-h-11 items-center justify-center gap-1 rounded-lg bg-ink px-1.5 text-center text-xs font-medium leading-tight text-cream transition-colors hover:bg-ink-soft sm:gap-1.5 sm:px-2 sm:text-sm"
-        >
-          <ShoppingBag className="hidden size-4 sm:block" />
-          Add to cart
-        </button>
       </div>
-    </article>
+    </Link>
   );
 }

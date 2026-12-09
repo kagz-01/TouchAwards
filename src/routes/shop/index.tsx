@@ -155,27 +155,26 @@ function ShopPage() {
 
   return (
     <div>
-      <section className="hero-obsidian-stage relative overflow-hidden border-b border-[#e5bf68]/20 px-4 py-8 sm:px-6 sm:py-12">
+      <section className="hero-obsidian-stage relative overflow-hidden border-b border-[#e5bf68]/20 px-4 py-6 sm:px-6 sm:py-8">
         <div
           className="hero-obsidian-grid pointer-events-none absolute inset-0 opacity-45"
           aria-hidden="true"
         />
-        <div className="relative z-10 mx-auto max-w-6xl">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="relative z-10 mx-auto max-w-7xl">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="font-mono text-xs font-medium tracking-[0.2em] text-[#f2d58e] uppercase">
                 Trophies, plaques &amp; custom awards · {list.length} shown
               </p>
-              <h1 className="mt-2 font-display text-3xl text-[#fff8eb] sm:text-5xl">
+              <h1 className="mt-1.5 font-display text-3xl text-[#fff8eb] sm:text-4xl">
                 {occasion
                   ? occasion.title
                   : search.q
                     ? `Results for “${search.q}”`
                     : "Find the right award"}
               </h1>
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#fff8eb]/80 sm:text-base">
-                Browse awards for teams, schools and special occasions. Narrow the collection by
-                occasion, silhouette, material or budget.
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#fff8eb]/80">
+                Browse crystal, wood, and metal awards tailored for teams, schools, and ceremonies.
               </p>
             </div>
 
@@ -212,7 +211,7 @@ function ShopPage() {
           </div>
 
           <form
-            className="mt-6"
+            className="mt-5"
             onSubmit={(event) => {
               event.preventDefault();
               patch({ q: query.trim() });
@@ -225,11 +224,11 @@ function ShopPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search by award, occasion, material or name"
-                className="min-h-13 w-full rounded-xl border border-white/20 bg-[#140709]/85 py-3 pr-24 pl-12 text-base text-[#fff8eb] placeholder:text-[#fff8eb]/50 outline-none transition-colors focus:border-[#e5bf68]"
+                className="min-h-12 w-full rounded-xl border border-white/20 bg-[#140709]/85 py-2.5 pr-24 pl-12 text-base text-[#fff8eb] placeholder:text-[#fff8eb]/50 outline-none transition-colors focus:border-[#e5bf68]"
               />
               <button
                 type="submit"
-                className="brass-sheen absolute top-1/2 right-2 min-h-10 -translate-y-1/2 rounded-lg bg-[#c79a32] px-4 text-sm font-semibold text-[#230c0f] hover:bg-[#d8ab43]"
+                className="brass-sheen absolute top-1/2 right-2 min-h-9 -translate-y-1/2 rounded-lg bg-[#c79a32] px-4 text-sm font-semibold text-[#230c0f] hover:bg-[#d8ab43]"
               >
                 Search
               </button>
@@ -238,7 +237,7 @@ function ShopPage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         <div className="relative">
           <div className="flex items-center gap-2">
             <div
@@ -288,7 +287,7 @@ function ShopPage() {
             <button
               type="button"
               onClick={() => openFilters("all")}
-              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-cream px-3.5 text-sm font-medium transition-colors hover:border-brass sm:px-4"
+              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-line/75 bg-white px-3.5 text-sm font-medium shadow-2xs transition-colors hover:border-brass sm:px-4"
             >
               <SlidersHorizontal className="size-4" />
               Filters
@@ -403,18 +402,18 @@ function ShopPage() {
           </div>
         ) : null}
 
-        <div className="mt-8">
+        <div className="mt-6">
           <div className="mb-5 flex items-center justify-between gap-4">
             <p className="text-sm text-ink-soft">
               <span className="font-mono font-medium text-ink">{list.length}</span>{" "}
-              {list.length === 1 ? "piece" : "pieces"}
+              {list.length === 1 ? "award" : "awards"}
             </p>
             <label className="text-sm text-stone">
               <span className="mr-2 hidden sm:inline">Sort</span>
               <select
                 value={search.sort ?? "best"}
                 onChange={(event) => patch({ sort: event.target.value })}
-                className="min-h-11 rounded-xl border border-line bg-cream px-3 text-ink"
+                className="min-h-10 rounded-xl border border-line/75 bg-white px-3 text-ink shadow-2xs"
               >
                 <option value="best">Recommended</option>
                 <option value="price-asc">Price, low</option>
@@ -447,7 +446,7 @@ function ShopPage() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
               {list.map((product) => (
                 <ProductCard key={product.slug} product={product} />
               ))}
@@ -705,8 +704,8 @@ function FilterChip({
       onClick={onClick}
       className={
         active
-          ? "inline-flex min-h-11 shrink-0 items-center rounded-full border border-ink bg-ink px-4 text-sm font-medium text-cream"
-          : "inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-cream px-4 text-sm transition-colors hover:border-brass"
+          ? "inline-flex min-h-10 shrink-0 items-center rounded-full border border-ink bg-ink px-4 text-sm font-medium text-cream shadow-2xs"
+          : "inline-flex min-h-10 shrink-0 items-center rounded-full border border-line/75 bg-white px-4 text-sm font-medium text-ink shadow-2xs transition-colors hover:border-brass"
       }
     >
       {label}
