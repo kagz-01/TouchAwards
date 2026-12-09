@@ -11,8 +11,10 @@ import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
 import { authorizeAdminActor, type AdminActor } from "@/lib/auth/admin-desk.server";
 import { buildPaystackMetadata, toMinorUnits, verifyPaystackSignature } from "./core";
 import {
+  adminCustomerNoteSchema,
   adminOrderLookupSchema,
   adminOrderListSchema,
+  adminPreDispatchPhotoSchema,
   adminReversalSchema,
   adminStatusSchema,
   checkoutInputSchema,
@@ -55,6 +57,9 @@ type AdminPaymentRow = {
   payment_status: "initializing" | "pending" | "success" | "failed";
   fulfillment_status: OrderStatus | "awaiting_payment" | "cancelled" | "refunded";
   proof_note: string;
+  pre_dispatch_photo_url: string;
+  refund_status: string;
+  refund_message: string;
   created_at: string;
   paid_at: string | null;
   payment_reference: string;
@@ -90,6 +95,7 @@ type StoredOrder = {
   payment_status: "initializing" | "pending" | "success" | "failed";
   fulfillment_status: OrderStatus | "awaiting_payment" | "cancelled" | "refunded";
   proof_note: string;
+  pre_dispatch_photo_url?: string;
   created_at: string;
   paid_at: string | null;
   payment_channel: string | null;
@@ -212,6 +218,7 @@ function customerOrder(order: StoredOrder): Order {
         ? "received"
         : order.fulfillment_status,
     proofNote: order.proof_note,
+    ...(order.pre_dispatch_photo_url ? { preDispatchPhotoUrl: order.pre_dispatch_photo_url } : {}),
     paymentReference: order.payment_reference,
     paymentStatus: order.payment_status,
   };
@@ -708,7 +715,9 @@ export async function confirmPaystackPayment(raw: unknown) {
   const [stored] = await sql.query<StoredOrder>(
     `SELECT o.id, o.payment_reference, o.contact, o.lines, o.subtotal_kes,
             o.discount_kes, o.total_kes, o.amount_due_kes, o.amount_paid_kes,
-            o.payment_status, o.fulfillment_status, o.proof_note, o.created_at,
+            o.payment_status, o.fulfillment_status, o.proof_note,
+            COALESCE(o.pre_dispatch_photo_url, '') AS pre_dispatch_photo_url,
+            o.created_at,
             o.paid_at, p.channel AS payment_channel,
             p.provider_transaction_id
      FROM store_orders o
@@ -864,7 +873,9 @@ export async function getCustomerPaymentOrder(raw: unknown) {
   const [stored] = await sql.query<StoredOrder>(
     `SELECT o.id, o.payment_reference, o.contact, o.lines, o.subtotal_kes,
             o.discount_kes, o.total_kes, o.amount_due_kes, o.amount_paid_kes,
-            o.payment_status, o.fulfillment_status, o.proof_note, o.created_at,
+            o.payment_status, o.fulfillment_status, o.proof_note,
+            COALESCE(o.pre_dispatch_photo_url, '') AS pre_dispatch_photo_url,
+            o.created_at,
             o.paid_at, p.channel AS payment_channel,
             p.provider_transaction_id
      FROM store_orders o
@@ -900,6 +911,7 @@ export async function getAdminPayments(adminEmail: AdminActor, raw: unknown) {
   const sql = await getSql();
   const filter = `(
     $1 = 'all'
+    OR ($1 = 'paid_active' AND o.payment_status = 'success' AND o.fulfillment_status NOT IN ('delivered', 'cancelled', 'refunded'))
     OR ($1 = 'payment_attention' AND o.payment_status <> 'success')
     OR ($1 = 'failed' AND o.payment_status = 'failed')
     OR o.fulfillment_status = $1
@@ -929,7 +941,11 @@ export async function getAdminPayments(adminEmail: AdminActor, raw: unknown) {
     `SELECT o.id, o.contact, o.lines, o.subtotal_kes, o.discount_kes, o.total_kes,
           o.delivery_fee_kes, o.delivery_slot_name,
             o.amount_due_kes, o.amount_paid_kes, o.currency, o.payment_status,
-            o.fulfillment_status, o.proof_note, o.created_at::text AS created_at,
+            o.fulfillment_status, o.proof_note,
+            COALESCE(o.pre_dispatch_photo_url, '') AS pre_dispatch_photo_url,
+            COALESCE(o.refund_status, '') AS refund_status,
+            COALESCE(o.refund_message, '') AS refund_message,
+            o.created_at::text AS created_at,
             o.paid_at::text AS paid_at,
             o.payment_reference, p.provider_transaction_id, p.channel,
             p.provider_status, p.status AS transaction_status,
@@ -978,11 +994,13 @@ export async function getAdminOrderOverview(adminEmail: AdminActor) {
     production_and_qc: number;
     out_for_delivery: number;
     quote_follow_up: number;
+    pending_reviews: number;
+    hidden_products: number;
     paid_kes: number;
   }>(
     `SELECT
        count(*)::int AS total_orders,
-       count(*) FILTER (WHERE payment_status <> 'success')::int AS payment_follow_up,
+       count(*) FILTER (WHERE payment_status <> 'success' AND fulfillment_status NOT IN ('cancelled', 'refunded'))::int AS payment_follow_up,
        count(*) FILTER (
          WHERE payment_status = 'success' AND fulfillment_status IN ('proof', 'change')
        )::int AS proof_decisions,
@@ -995,11 +1013,39 @@ export async function getAdminOrderOverview(adminEmail: AdminActor) {
        )::int AS out_for_delivery,
        (SELECT count(*)::int FROM store_quote_requests WHERE status IN ('new', 'contacted'))
          AS quote_follow_up,
-       COALESCE(sum(amount_paid_kes) FILTER (WHERE payment_status = 'success'), 0) AS paid_kes
+       (SELECT count(*)::int FROM store_customer_reviews WHERE status = 'pending' AND NOT is_archived)
+         AS pending_reviews,
+       (SELECT count(*)::int FROM catalog_products WHERE NOT is_published)
+         AS hidden_products,
+       COALESCE(sum(amount_paid_kes) FILTER (WHERE payment_status = 'success' AND fulfillment_status NOT IN ('cancelled', 'refunded')), 0) AS paid_kes
      FROM store_orders`,
   );
   if (!overview) throw new PaymentError("Order summary could not be loaded.", 500);
-  return overview;
+  const recentActivity = await sql.query<{
+    id: string;
+    kind: string;
+    label: string;
+    created_at: string;
+  }>(
+    `(
+       SELECT 'order:' || e.id::text AS id, e.event_type AS kind,
+              COALESCE(o.contact->>'name', e.order_id) || ' · ' || replace(e.event_type, '_', ' ') AS label,
+              e.created_at::text AS created_at
+       FROM store_order_events e
+       JOIN store_orders o ON o.id = e.order_id
+       ORDER BY e.created_at DESC LIMIT 5
+     )
+     UNION ALL
+     (
+       SELECT 'catalog:' || c.id::text AS id, c.event_type AS kind,
+              c.product_slug || ' (' || c.event_type || ')' AS label,
+              c.created_at::text AS created_at
+       FROM catalog_admin_events c
+       ORDER BY c.created_at DESC LIMIT 4
+     )
+     ORDER BY created_at DESC LIMIT 8`,
+  );
+  return { ...overview, recent_activity: recentActivity };
 }
 
 export async function getAdminCustomers(adminEmail: AdminActor) {
@@ -1015,7 +1061,9 @@ export async function getAdminCustomers(adminEmail: AdminActor) {
     total_paid_kes: number;
     last_order_id: string;
     last_order_at: string;
-    last_fulfillment_status: OrderStatus | "awaiting_payment";
+    last_fulfillment_status: OrderStatus | "awaiting_payment" | "cancelled" | "refunded";
+    admin_label: string;
+    admin_notes: string;
   }>(
     `WITH customer_orders AS (
        SELECT
@@ -1048,11 +1096,34 @@ export async function getAdminCustomers(adminEmail: AdminActor) {
        totals.total_paid_kes,
        latest.id AS last_order_id,
        latest.created_at::text AS last_order_at,
-       latest.fulfillment_status AS last_fulfillment_status
+       latest.fulfillment_status AS last_fulfillment_status,
+       COALESCE(notes.admin_label, '') AS admin_label,
+       COALESCE(notes.admin_notes, '') AS admin_notes
      FROM customer_totals totals
      JOIN latest_orders latest USING (customer_key)
+     LEFT JOIN store_customer_notes notes USING (customer_key)
      ORDER BY latest.created_at DESC`,
   );
+}
+
+export async function saveAdminCustomerNote(raw: unknown, adminActor: AdminActor) {
+  const actorLabel = assertPaymentAdmin(
+    adminActor,
+    "You are not allowed to update customer notes.",
+  );
+  const input = adminCustomerNoteSchema.parse(raw);
+  const sql = await getSql();
+  await sql.query(
+    `INSERT INTO store_customer_notes (customer_key, admin_label, admin_notes, updated_by)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (customer_key) DO UPDATE SET
+       admin_label = EXCLUDED.admin_label,
+       admin_notes = EXCLUDED.admin_notes,
+       updated_by = EXCLUDED.updated_by,
+       updated_at = now()`,
+    [input.customerKey, input.adminLabel, input.adminNotes, actorLabel],
+  );
+  return { ok: true };
 }
 
 export async function getAdminDeliveryOrders(adminEmail: AdminActor) {
@@ -1363,7 +1434,7 @@ export async function getAdminPaystackSettlements(adminActor: AdminActor) {
   };
 }
 
-/** Cancels or marks an order refunded cleanly with immutable order-event audit logging. */
+/** Cancels or marks an order refunded, submitting a live Paystack refund when paid & configured. */
 export async function reverseAdminOrderStatus(raw: unknown, adminActor: AdminActor) {
   const actorLabel = assertPaymentAdmin(adminActor, "You are not allowed to reverse orders.");
   const input = adminReversalSchema.parse(raw);
@@ -1372,9 +1443,17 @@ export async function reverseAdminOrderStatus(raw: unknown, adminActor: AdminAct
     id: string;
     payment_status: string;
     fulfillment_status: string;
-  }>(`SELECT id, payment_status, fulfillment_status FROM store_orders WHERE id = $1`, [
-    input.orderId,
-  ]);
+    payment_reference: string;
+    provider_transaction_id: string | null;
+  }>(
+    `SELECT o.id, o.payment_status, o.fulfillment_status, o.payment_reference, p.provider_transaction_id
+     FROM store_orders o
+     LEFT JOIN store_payments p ON p.order_id = o.id
+     WHERE o.id = $1
+     ORDER BY p.created_at DESC
+     LIMIT 1`,
+    [input.orderId],
+  );
 
   if (!order) throw new PaymentError("Order not found.", 404);
   if (order.fulfillment_status === "cancelled" || order.fulfillment_status === "refunded") {
@@ -1387,10 +1466,52 @@ export async function reverseAdminOrderStatus(raw: unknown, adminActor: AdminAct
     );
   }
 
+  let refundStatus = "";
+  let refundMessage = "";
+  if (input.status === "refunded") {
+    const secret = (env("PAYSTACK_SECRET_KEY") ?? "").trim();
+    const txRef = order.provider_transaction_id || order.payment_reference;
+    if (!secret) {
+      refundStatus = "manual_required";
+      refundMessage = "PAYSTACK_SECRET_KEY not configured; reconcile customer refund manually.";
+    } else {
+      try {
+        const res = await fetch("https://api.paystack.co/refund", {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${secret}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            transaction: txRef,
+            customer_note: input.reason || "Order refunded via TouchAwards Desk",
+          }),
+        });
+        const body = (await res.json().catch(() => ({}))) as PaystackResponse<{
+          status?: string;
+        }>;
+        if (res.ok && body.status) {
+          refundStatus = "submitted";
+          refundMessage = body.message || "Paystack refund submitted.";
+        } else {
+          refundStatus = "manual_required";
+          refundMessage =
+            body.message || "Paystack could not auto-refund this channel; process manually.";
+        }
+      } catch {
+        refundStatus = "manual_required";
+        refundMessage = "Could not reach Paystack API; reconcile customer refund manually.";
+      }
+    }
+  }
+
   await sql.query(
     `WITH updated_order AS (
        UPDATE store_orders
-       SET fulfillment_status = $2, updated_at = now()
+       SET fulfillment_status = $2,
+           refund_status = CASE WHEN $2 = 'refunded' THEN $7 ELSE refund_status END,
+           refund_message = CASE WHEN $2 = 'refunded' THEN $8 ELSE refund_message END,
+           updated_at = now()
        WHERE id = $1
        RETURNING id
      )
@@ -1400,7 +1521,9 @@ export async function reverseAdminOrderStatus(raw: unknown, adminActor: AdminAct
          'from', $4::text,
          'to', $2::text,
          'reason', $5::text,
-         'admin_email', $6::text
+         'admin_email', $6::text,
+         'refund_status', $7::text,
+         'refund_message', $8::text
        )
      FROM updated_order`,
     [
@@ -1410,8 +1533,100 @@ export async function reverseAdminOrderStatus(raw: unknown, adminActor: AdminAct
       order.fulfillment_status,
       input.reason,
       actorLabel,
+      refundStatus,
+      refundMessage,
     ],
   );
 
-  return { status: input.status };
+  return { status: input.status, refundStatus, refundMessage };
+}
+
+/** Saves pre-dispatch QC proof photo URL on a paid order so the customer can see it live. */
+export async function setAdminPreDispatchPhoto(raw: unknown, adminActor: AdminActor) {
+  const actorLabel = assertPaymentAdmin(adminActor, "You are not allowed to attach QC photos.");
+  const input = adminPreDispatchPhotoSchema.parse(raw);
+  const sql = await getSql();
+  const [updated] = await sql.query<{ id: string }>(
+    `WITH upd AS (
+       UPDATE store_orders
+       SET pre_dispatch_photo_url = $2, updated_at = now()
+       WHERE id = $1
+       RETURNING id
+     )
+     INSERT INTO store_order_events (order_id, event_type, actor, details)
+     SELECT id, 'admin_pre_dispatch_photo', 'admin',
+       jsonb_build_object('photo_url', $2::text, 'admin_email', $3::text)
+     FROM upd
+     RETURNING order_id AS id`,
+    [input.orderId, input.photoUrl, actorLabel],
+  );
+  if (!updated) throw new PaymentError("Order not found.", 404);
+  return { orderId: updated.id, photoUrl: input.photoUrl };
+}
+
+/** Safely deletes strictly unpaid abandoned checkouts (never paid orders). */
+export async function deleteUnpaidAdminOrder(orderId: string, adminActor: AdminActor) {
+  assertPaymentAdmin(adminActor, "You are not allowed to remove unpaid orders.");
+  const parsedId = adminOrderLookupSchema.parse({ orderId }).orderId;
+  const sql = await getSql();
+  const [order] = await sql.query<{ id: string; payment_status: string }>(
+    `SELECT id, payment_status FROM store_orders WHERE id = $1`,
+    [parsedId],
+  );
+  if (!order) throw new PaymentError("Order not found.", 404);
+  if (order.payment_status === "success") {
+    throw new PaymentError(
+      "Paid orders cannot be deleted. Cancel or Mark refunded instead to preserve records.",
+      409,
+    );
+  }
+  await sql.query(
+    `DELETE FROM store_payment_notifications
+     WHERE payment_id IN (SELECT id FROM store_payments WHERE order_id = $1)`,
+    [parsedId],
+  );
+  await sql.query(`DELETE FROM store_payments WHERE order_id = $1`, [parsedId]);
+  await sql.query(`DELETE FROM store_order_events WHERE order_id = $1`, [parsedId]);
+  await sql.query(`DELETE FROM store_orders WHERE id = $1 AND payment_status <> 'success'`, [
+    parsedId,
+  ]);
+  return { deleted: parsedId };
+}
+
+/** Live global quick-jump search across orders, quotes, and awards for Cmd+K. */
+export async function searchAdminDesk(query: string, adminActor: AdminActor) {
+  assertPaymentAdmin(adminActor, "Admin search requires Desk authorization.");
+  const q = query.trim();
+  if (q.length < 2) return { orders: [], quotes: [], products: [] };
+  const sql = await getSql();
+  const [orders, quotes, products] = await Promise.all([
+    sql.query<{ id: string; name: string; status: string; total_kes: number }>(
+      `SELECT id, COALESCE(contact->>'name', id) AS name, fulfillment_status AS status, total_kes
+       FROM store_orders
+       WHERE id ILIKE '%' || $1 || '%'
+          OR payment_reference ILIKE '%' || $1 || '%'
+          OR contact::text ILIKE '%' || $1 || '%'
+       ORDER BY created_at DESC LIMIT 5`,
+      [q],
+    ),
+    sql.query<{ id: string; name: string; organisation: string; status: string }>(
+      `SELECT id, name, organisation, status
+       FROM store_quote_requests
+       WHERE id ILIKE '%' || $1 || '%'
+          OR name ILIKE '%' || $1 || '%'
+          OR organisation ILIKE '%' || $1 || '%'
+       ORDER BY created_at DESC LIMIT 4`,
+      [q],
+    ),
+    sql.query<{ slug: string; sku: string; name: string }>(
+      `SELECT slug, sku, COALESCE(data->>'name', slug) AS name
+       FROM catalog_products
+       WHERE slug ILIKE '%' || $1 || '%'
+          OR sku ILIKE '%' || $1 || '%'
+          OR (data->>'name') ILIKE '%' || $1 || '%'
+       ORDER BY sort_order LIMIT 4`,
+      [q],
+    ),
+  ]);
+  return { orders, quotes, products };
 }

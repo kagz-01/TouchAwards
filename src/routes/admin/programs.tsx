@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { ArrowUp } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowUp, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AdminErrorBanner, AdminPageHeader } from "@/components/admin-ui";
 import { Button } from "@/components/ui";
@@ -8,11 +8,12 @@ import { useCatalog } from "@/lib/catalog/context";
 import {
   listAdminCatalog,
   listAdminCatalogPacks,
+  removeAdminCatalogPack,
   saveAdminCatalogPack,
 } from "@/lib/catalog/functions";
 import type { AdminCatalogProduct } from "@/lib/catalog/service.server";
-import type { AwardPack } from "@/lib/catalog";
-import { cn } from "@/lib/utils";
+import { lineTotal, type AwardPack } from "@/lib/catalog";
+import { cn, kes } from "@/lib/utils";
 
 type AdminPack = AwardPack & {
   sortOrder: number;
@@ -62,8 +63,18 @@ function AdminProgramsPage() {
   const [draft, setDraft] = useState<PackDraft | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [confirmDeletePack, setConfirmDeletePack] = useState<string | null>(null);
   const [error, setError] = useState("");
   const editorRef = useRef<HTMLElement>(null);
+
+  const estimatedPackTotalKes = useMemo(() => {
+    if (!draft) return 0;
+    return draft.items.reduce((sum, item) => {
+      const product = products.find((p) => p.slug === item.slug);
+      if (!product) return sum;
+      return sum + lineTotal(product, Math.max(1, item.qty), undefined, []);
+    }, 0);
+  }, [draft, products]);
 
   const scrollToEditor = () => {
     if (window.innerWidth < 1280) {
@@ -134,6 +145,22 @@ function AdminProgramsPage() {
       await refresh();
     } catch (reason) {
       toast.error(reason instanceof Error ? reason.message : "The award pack could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deletePack(packId: string) {
+    setSaving(true);
+    try {
+      await removeAdminCatalogPack({ data: { id: packId } });
+      toast.success("Award pack deleted.");
+      setConfirmDeletePack(null);
+      setDraft(null);
+      await router.invalidate();
+      await refresh();
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "Could not delete pack.");
     } finally {
       setSaving(false);
     }
@@ -370,10 +397,49 @@ function AdminProgramsPage() {
                   />
                   Published in the storefront
                 </label>
-                <div className="sm:col-span-2">
-                  <Button onClick={() => void save()} disabled={saving}>
-                    {saving ? "Saving…" : draft.targetId ? "Save pack" : "Create pack"}
-                  </Button>
+                <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button onClick={() => void save()} disabled={saving}>
+                      {saving ? "Saving…" : draft.targetId ? "Save pack" : "Create pack"}
+                    </Button>
+                    {estimatedPackTotalKes > 0 ? (
+                      <span className="rounded-lg border border-brass/35 bg-paper px-3 py-1.5 text-xs font-semibold tabular-nums text-ink">
+                        Est. pack value: {kes(estimatedPackTotalKes)}
+                      </span>
+                    ) : null}
+                  </div>
+                  {draft.targetId ? (
+                    confirmDeletePack === draft.targetId ? (
+                      <div className="flex items-center gap-1.5 rounded-xl border border-red-300 bg-red-50 px-3 py-1.5 text-xs text-red-900">
+                        <span>Delete pack?</span>
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => void deletePack(draft.targetId!)}
+                          className="rounded bg-red-700 px-2 py-0.5 font-semibold text-white"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeletePack(null)}
+                          className="px-1 text-stone"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="rounded-xl text-xs text-red-700 hover:bg-red-50"
+                        onClick={() => setConfirmDeletePack(draft.targetId!)}
+                      >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                        Delete pack
+                      </Button>
+                    )
+                  ) : null}
                 </div>
               </div>
             </section>

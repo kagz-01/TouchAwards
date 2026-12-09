@@ -8,6 +8,7 @@ import {
   adminCustomerReviewListSchema,
   customerReviewListSchema,
   customerReviewSchema,
+  deleteCustomerReviewSchema,
   moderateCustomerReviewSchema,
   type CustomerReviewInput,
   type CustomerReviewStatus,
@@ -158,6 +159,7 @@ export async function listApprovedCustomerReviews(raw: unknown = {}) {
        is_verified_purchase, created_at::text AS created_at
      FROM store_customer_reviews
      WHERE status = 'approved'
+       AND NOT is_archived
        AND ($1 = '' OR product_slug = $1)
      ORDER BY created_at DESC, id DESC
      LIMIT 100`,
@@ -174,7 +176,8 @@ export async function listAdminCustomerReviews(raw: unknown, adminEmail: AdminAc
     `SELECT id, product_slug, display_name, rating, title, body, status,
        is_verified_purchase, created_at::text AS created_at
      FROM store_customer_reviews
-     WHERE ($1 = 'all' OR status = $1)
+     WHERE NOT is_archived
+       AND ($1 = 'all' OR status = $1)
      ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,
        created_at DESC, id DESC
      LIMIT 200`,
@@ -219,4 +222,23 @@ export async function moderateAdminCustomerReview(raw: unknown, adminEmail: Admi
     throw new CustomerReviewError("This review already has that status. Refresh the list.", 409);
   }
   return { reviewId: updated[0].review_id, status: input.status };
+}
+
+export async function deleteAdminCustomerReview(raw: unknown, adminEmail: AdminActor) {
+  assertAdminEmail(adminEmail);
+  const input = deleteCustomerReviewSchema.parse(raw);
+  const sql = await getSql();
+  const [hasEvents] = await sql.query<{ id: number }>(
+    `SELECT id FROM store_customer_review_moderation_events WHERE review_id = $1 LIMIT 1`,
+    [input.reviewId],
+  );
+  if (hasEvents) {
+    await sql.query(
+      `UPDATE store_customer_reviews SET is_archived = TRUE, updated_at = now() WHERE id = $1`,
+      [input.reviewId],
+    );
+  } else {
+    await sql.query(`DELETE FROM store_customer_reviews WHERE id = $1`, [input.reviewId]);
+  }
+  return { deleted: input.reviewId };
 }

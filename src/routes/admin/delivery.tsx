@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { Copy, MessageCircle, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
@@ -14,11 +14,20 @@ import { useCatalog } from "@/lib/catalog/context";
 import {
   assignAdminDeliveryOrder,
   listAdminDeliveryWorkspace,
+  removeAdminDeliveryRider,
+  removeAdminDeliverySlot,
   saveAdminDeliveryRider,
   saveAdminDeliverySlot,
   setAdminOrderStatus,
 } from "@/lib/payments/admin-functions";
 import { kes } from "@/lib/utils";
+
+function cleanPhoneWa(phone: string) {
+  let digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  else if (digits.startsWith("0")) digits = `254${digits.slice(1)}`;
+  return digits;
+}
 
 type DeliveryWorkspace = Awaited<ReturnType<typeof listAdminDeliveryWorkspace>>;
 type DeliveryOrder = DeliveryWorkspace["orders"][number];
@@ -357,6 +366,31 @@ function AdminDeliveryPage() {
                         >
                           {rider.is_active ? "Deactivate" : "Activate"}
                         </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="px-2.5 text-red-700 hover:bg-red-50"
+                          disabled={savingSetup}
+                          onClick={async () => {
+                            setSavingSetup(true);
+                            try {
+                              await removeAdminDeliveryRider({ data: { id: rider.id } });
+                              toast.success("Rider removed.");
+                              await refresh();
+                            } catch (reason) {
+                              toast.error(
+                                reason instanceof Error
+                                  ? reason.message
+                                  : "Could not delete rider.",
+                              );
+                            } finally {
+                              setSavingSetup(false);
+                            }
+                          }}
+                          aria-label={`Delete rider ${rider.name}`}
+                        >
+                          <Trash2 className="size-3.5" aria-hidden="true" />
+                        </Button>
                       </div>
                     </li>
                   ))}
@@ -527,6 +561,31 @@ function AdminDeliveryPage() {
                         >
                           {slot.is_active ? "Deactivate" : "Activate"}
                         </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="px-2.5 text-red-700 hover:bg-red-50"
+                          disabled={savingSetup}
+                          onClick={async () => {
+                            setSavingSetup(true);
+                            try {
+                              await removeAdminDeliverySlot({ data: { id: slot.id } });
+                              toast.success("Delivery window removed.");
+                              await refresh();
+                            } catch (reason) {
+                              toast.error(
+                                reason instanceof Error
+                                  ? reason.message
+                                  : "Could not delete window.",
+                              );
+                            } finally {
+                              setSavingSetup(false);
+                            }
+                          }}
+                          aria-label={`Delete window ${slot.name}`}
+                        >
+                          <Trash2 className="size-3.5" aria-hidden="true" />
+                        </Button>
                       </div>
                     </li>
                   ))}
@@ -653,10 +712,57 @@ function AdminDeliveryPage() {
                         </>
                       ) : null}
                       {order.assigned_rider ? (
-                        <p>
-                          Rider: {order.assigned_rider}
-                          {order.assigned_rider_phone ? ` · ${order.assigned_rider_phone}` : ""}
-                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <span>
+                            Rider: {order.assigned_rider}
+                            {order.assigned_rider_phone ? ` · ${order.assigned_rider_phone}` : ""}
+                          </span>
+                          {order.assigned_rider_phone ? (
+                            <>
+                              <a
+                                href={`https://wa.me/${cleanPhoneWa(order.assigned_rider_phone)}?text=${encodeURIComponent(
+                                  [
+                                    `TouchAwards Dispatch — Order ${order.id}`,
+                                    `Recipient: ${order.name} (${order.phone})`,
+                                    `Location: ${placeLabels[order.place] ?? order.place}${order.town ? ` · ${order.town}` : ""}`,
+                                    `Window: ${order.delivery_slot_name || "Standard"}`,
+                                    `Items: ${order.lines.map((l) => `${l.qty}x ${getProduct(l.slug, products)?.name ?? l.slug}`).join(", ")}`,
+                                    order.delivery_notes ? `Note: ${order.delivery_notes}` : "",
+                                  ]
+                                    .filter(Boolean)
+                                    .join("\n"),
+                                )}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded-lg bg-ink px-2.5 py-1 text-xs font-medium text-cream"
+                              >
+                                <MessageCircle className="size-3" />
+                                WhatsApp rider
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const text = [
+                                    `TouchAwards Dispatch — Order ${order.id}`,
+                                    `Recipient: ${order.name} (${order.phone})`,
+                                    `Location: ${placeLabels[order.place] ?? order.place}${order.town ? ` · ${order.town}` : ""}`,
+                                    `Window: ${order.delivery_slot_name || "Standard"}`,
+                                    order.delivery_notes ? `Note: ${order.delivery_notes}` : "",
+                                  ]
+                                    .filter(Boolean)
+                                    .join("\n");
+                                  void navigator.clipboard
+                                    ?.writeText(text)
+                                    .then(() => toast.success("Dispatch brief copied."));
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-line bg-paper px-2 py-1 text-xs font-medium hover:border-brass"
+                              >
+                                <Copy className="size-3" />
+                                Copy brief
+                              </button>
+                            </>
+                          ) : null}
+                        </div>
                       ) : null}
                       <p className="tabular-nums">
                         Paid {kes(order.amount_paid_kes)} · Total {kes(order.total_kes)}

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Mail, MessageCircle, Search } from "lucide-react";
+import { Copy, Download, Mail, MessageCircle, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -11,11 +11,17 @@ import {
 import { Button } from "@/components/ui";
 import {
   listAdminQuoteRequests,
+  saveAdminQuoteMeta,
   saveAdminQuoteOffer,
   setAdminQuoteStatus,
 } from "@/lib/payments/admin-functions";
 import { nextQuoteStatuses, type QuoteStatus } from "@/lib/quotes/input";
 import { kes } from "@/lib/utils";
+
+function csvCell(value: unknown) {
+  const str = String(value ?? "");
+  return /[",\n]/.test(str) ? `"${str.replaceAll('"', '""')}"` : str;
+}
 
 type QuoteRequest = Awaited<ReturnType<typeof listAdminQuoteRequests>>[number];
 type QuoteFilter = "all" | QuoteRequest["status"];
@@ -98,6 +104,9 @@ function AdminQuotesPage() {
   const [offerDrafts, setOfferDrafts] = useState<
     Record<string, { totalKes: string; notes: string; validUntil: string }>
   >({});
+  const [metaDrafts, setMetaDrafts] = useState<
+    Record<string, { assignee: string; internalNotes: string }>
+  >({});
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -167,14 +176,88 @@ function AdminQuotesPage() {
     }
   }
 
+  async function saveMeta(quote: QuoteRequest) {
+    const draft = metaDrafts[quote.id] ?? {
+      assignee: quote.assignee,
+      internalNotes: quote.internalNotes,
+    };
+    setBusyQuote(quote.id);
+    try {
+      await saveAdminQuoteMeta({
+        data: {
+          quoteId: quote.id,
+          assignee: draft.assignee,
+          internalNotes: draft.internalNotes,
+        },
+      });
+      toast.success("Quote assignee and notes saved.");
+      await refresh();
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "Could not save quote notes.");
+    } finally {
+      setBusyQuote("");
+    }
+  }
+
+  function handleExportCsv() {
+    const rows = [
+      [
+        "ID",
+        "Date",
+        "Status",
+        "Contact",
+        "Organisation",
+        "Phone",
+        "Email",
+        "Qty",
+        "Latest Offer (KES)",
+        "Assignee",
+      ].join(","),
+      ...visibleQuotes.map((q) => {
+        const latest = q.offers[q.offers.length - 1];
+        return [
+          csvCell(q.id),
+          csvCell(q.created_at.slice(0, 10)),
+          csvCell(q.status),
+          csvCell(q.name),
+          csvCell(q.organisation),
+          csvCell(q.phone),
+          csvCell(q.email),
+          csvCell(q.quantity),
+          latest ? latest.totalKes : "",
+          csvCell(q.assignee),
+        ].join(",");
+      }),
+    ];
+    const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `touchawards-quotes-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="grid gap-5">
       <AdminPageHeader
         eyebrow="Operations · bulk & bespoke"
         title="Quote requests"
-        subtitle="Manage inbound corporate & school requests, save versioned KES offers, and send WhatsApp or email drafts."
+        subtitle="Manage inbound corporate & school requests, save versioned KES offers, assign reps, and export CSV."
         onRefresh={() => void refresh()}
         refreshing={loading}
+        actions={
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-10 rounded-xl px-3.5 text-xs"
+            disabled={visibleQuotes.length === 0}
+            onClick={handleExportCsv}
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Export CSV
+          </Button>
+        }
       />
 
       <AdminErrorBanner error={error} />
@@ -267,6 +350,11 @@ function AdminQuotesPage() {
                           {latestOffer ? (
                             <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-semibold tabular-nums text-cream">
                               Offer {kes(latestOffer.totalKes)}
+                            </span>
+                          ) : null}
+                          {quote.assignee ? (
+                            <span className="rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-medium text-ink-soft">
+                              Rep: {quote.assignee}
                             </span>
                           ) : null}
                         </div>
@@ -502,6 +590,18 @@ function AdminQuotesPage() {
                                 >
                                   WhatsApp draft
                                 </a>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    void navigator.clipboard
+                                      ?.writeText(offerText)
+                                      .then(() => toast.success("Quote draft copied."));
+                                  }}
+                                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line px-3 text-sm hover:border-brass"
+                                >
+                                  <Copy className="size-3.5" aria-hidden="true" />
+                                  Copy offer
+                                </button>
                                 {quote.email ? (
                                   <a
                                     href={`mailto:${encodeURIComponent(quote.email)}?subject=${encodeURIComponent(
@@ -515,6 +615,79 @@ function AdminQuotesPage() {
                               </div>
                             </div>
                           ) : null}
+                        </section>
+                        <section aria-label="Internal assignee and notes">
+                          <h3 className="text-sm font-medium">Internal assignment &amp; notes</h3>
+                          <form
+                            className="mt-2 grid gap-2.5"
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              void saveMeta(quote);
+                            }}
+                          >
+                            <label className="grid gap-1 text-xs">
+                              <span>Assigned sales rep</span>
+                              <input
+                                type="text"
+                                maxLength={120}
+                                value={
+                                  (
+                                    metaDrafts[quote.id] ?? {
+                                      assignee: quote.assignee,
+                                      internalNotes: quote.internalNotes,
+                                    }
+                                  ).assignee
+                                }
+                                onChange={(event) => {
+                                  const base = metaDrafts[quote.id] ?? {
+                                    assignee: quote.assignee,
+                                    internalNotes: quote.internalNotes,
+                                  };
+                                  setMetaDrafts((prev) => ({
+                                    ...prev,
+                                    [quote.id]: { ...base, assignee: event.target.value },
+                                  }));
+                                }}
+                                placeholder="e.g. Samuel N."
+                                className="min-h-10 border border-line bg-paper px-3 text-sm"
+                              />
+                            </label>
+                            <label className="grid gap-1 text-xs">
+                              <span>Workshop / follow-up notes</span>
+                              <textarea
+                                rows={2}
+                                maxLength={2000}
+                                value={
+                                  (
+                                    metaDrafts[quote.id] ?? {
+                                      assignee: quote.assignee,
+                                      internalNotes: quote.internalNotes,
+                                    }
+                                  ).internalNotes
+                                }
+                                onChange={(event) => {
+                                  const base = metaDrafts[quote.id] ?? {
+                                    assignee: quote.assignee,
+                                    internalNotes: quote.internalNotes,
+                                  };
+                                  setMetaDrafts((prev) => ({
+                                    ...prev,
+                                    [quote.id]: { ...base, internalNotes: event.target.value },
+                                  }));
+                                }}
+                                placeholder="Stock reserved, custom logo fee waived, follow-up Friday…"
+                                className="border border-line bg-paper p-2.5 text-sm"
+                              />
+                            </label>
+                            <Button
+                              type="submit"
+                              variant="ghost"
+                              disabled={busyQuote === quote.id}
+                              className="w-fit text-xs"
+                            >
+                              Save assignment
+                            </Button>
+                          </form>
                         </section>
                         <section aria-label="Quote request activity">
                           <h3 className="text-sm font-medium">Activity</h3>

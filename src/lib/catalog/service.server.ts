@@ -372,6 +372,25 @@ export async function saveAdminCatalogPack(raw: unknown, adminEmail: AdminActor)
   return { id: saved[0].id };
 }
 
+export async function deleteAdminCatalogPack(id: string, adminActor: AdminActor) {
+  const actorLabel = assertAdminEmail(adminActor);
+  const sql = await getSql();
+  const [deleted] = await sql.query<{ id: string }>(
+    `WITH del AS (
+       DELETE FROM catalog_reference_items
+       WHERE kind = 'pack' AND id = $1
+       RETURNING id
+     )
+     INSERT INTO catalog_admin_events (product_slug, event_type, actor_email, details)
+     SELECT 'pack:' || id, 'archived', $2, jsonb_build_object('deleted', true)
+     FROM del
+     RETURNING replace(product_slug, 'pack:', '') AS id`,
+    [id, actorLabel],
+  );
+  if (!deleted) throw new CatalogAdminError("Award pack not found.", 404);
+  return { deleted: deleted.id };
+}
+
 export async function saveAdminCatalogProduct(raw: unknown, adminEmail: AdminActor) {
   const actorLabel = assertAdminEmail(adminEmail);
   const input: AdminCatalogProductInput = adminCatalogProductSchema.parse(raw);

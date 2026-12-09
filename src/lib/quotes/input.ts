@@ -56,6 +56,12 @@ export const quoteOfferSchema = z.object({
     .default(""),
 });
 
+export const quoteMetaSchema = z.object({
+  quoteId: z.string().regex(/^QT-[0-9a-f-]{36}$/i),
+  assignee: z.string().trim().max(120).default(""),
+  internalNotes: z.string().trim().max(2000).default(""),
+});
+
 export type QuoteRequestInput = z.infer<typeof quoteRequestSchema>;
 export type QuoteStatus = z.infer<typeof quoteStatusSchema>["status"];
 export type QuoteOfferInput = z.infer<typeof quoteOfferSchema>;

@@ -49,5 +49,9 @@ export const moderateCustomerReviewSchema = z.object({
   note: z.string().trim().max(500).default(""),
 });
 
+export const deleteCustomerReviewSchema = z.object({
+  reviewId: z.string().regex(/^RV-[0-9a-f-]{36}$/i),
+});
+
 export type CustomerReviewInput = z.infer<typeof customerReviewSchema>;
 export type CustomerReviewStatus = "pending" | "approved" | "rejected";

@@ -196,3 +196,37 @@ export async function assignAdminDeliveryOrder(raw: unknown, adminEmail: AdminAc
   }
   return { orderId: assigned[0].order_id };
 }
+
+export async function deleteAdminDeliveryRider(riderId: string, adminActor: AdminActor) {
+  assertAdminEmail(adminActor);
+  const sql = await getSql();
+  const [used] = await sql.query<{ order_id: string }>(
+    `SELECT order_id FROM store_delivery_assignments WHERE rider_id = $1 LIMIT 1`,
+    [riderId],
+  );
+  if (used) {
+    throw new PaymentError(
+      "This rider has historical delivery assignments. Deactivate them instead of deleting.",
+      409,
+    );
+  }
+  await sql.query(`DELETE FROM store_delivery_riders WHERE id = $1`, [riderId]);
+  return { deleted: riderId };
+}
+
+export async function deleteAdminDeliverySlot(slotId: string, adminActor: AdminActor) {
+  assertAdminEmail(adminActor);
+  const sql = await getSql();
+  const [used] = await sql.query<{ id: string }>(
+    `SELECT id FROM store_orders WHERE delivery_slot_id = $1 LIMIT 1`,
+    [slotId],
+  );
+  if (used) {
+    throw new PaymentError(
+      "This delivery window is referenced by past orders. Deactivate it instead of deleting.",
+      409,
+    );
+  }
+  await sql.query(`DELETE FROM store_delivery_slots WHERE id = $1`, [slotId]);
+  return { deleted: slotId };
+}

@@ -29,8 +29,8 @@ import { toast, Toaster } from "sonner";
 import { getAdminDeskSession, lockAdminDesk } from "@/lib/auth/admin-desk-functions";
 import { authClient } from "@/lib/auth/client";
 import { useScrolled } from "@/lib/motion";
-import { getAdminOrderOverview } from "@/lib/payments/admin-functions";
-import { cn } from "@/lib/utils";
+import { getAdminOrderOverview, quickSearchAdminDesk } from "@/lib/payments/admin-functions";
+import { cn, kes } from "@/lib/utils";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -163,6 +163,9 @@ function AdminLayout() {
   });
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
+  const [liveResults, setLiveResults] = useState<Awaited<
+    ReturnType<typeof quickSearchAdminDesk>
+  > | null>(null);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -173,6 +176,21 @@ function AdminLayout() {
     (to: string) => (to === "/admin" ? isHome : pathname === to || pathname.startsWith(`${to}/`)),
     [isHome, pathname],
   );
+
+  useEffect(() => {
+    if (!commandOpen || sessionState !== "authorized") return;
+    const trimmed = commandQuery.trim();
+    if (trimmed.length < 2) {
+      setLiveResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void quickSearchAdminDesk({ data: { query: trimmed } })
+        .then(setLiveResults)
+        .catch(() => setLiveResults(null));
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [commandOpen, commandQuery, sessionState]);
 
   useEffect(() => {
     const saved =
@@ -190,6 +208,21 @@ function AdminLayout() {
   }, []);
 
   useEffect(() => {
+    if (!commandOpen || sessionState !== "authorized") return;
+    const trimmed = commandQuery.trim();
+    if (trimmed.length < 2) {
+      setLiveResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void quickSearchAdminDesk({ data: { query: trimmed } })
+        .then(setLiveResults)
+        .catch(() => setLiveResults(null));
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [commandOpen, commandQuery, sessionState]);
+
+  useEffect(() => {
     setMobileOpen(false);
     setAlertsOpen(false);
     for (const group of NAV_GROUPS) {
@@ -198,6 +231,21 @@ function AdminLayout() {
       }
     }
   }, [pathname, isActive]);
+
+  useEffect(() => {
+    if (!commandOpen || sessionState !== "authorized") return;
+    const trimmed = commandQuery.trim();
+    if (trimmed.length < 2) {
+      setLiveResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void quickSearchAdminDesk({ data: { query: trimmed } })
+        .then(setLiveResults)
+        .catch(() => setLiveResults(null));
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [commandOpen, commandQuery, sessionState]);
 
   useEffect(() => {
     // Isolate TouchAwards Desk as a standalone PWA (/admin scope, separate manifest & SW).
@@ -226,6 +274,21 @@ function AdminLayout() {
       window.removeEventListener("appinstalled", onAppInstalled);
     };
   }, [pathname]);
+
+  useEffect(() => {
+    if (!commandOpen || sessionState !== "authorized") return;
+    const trimmed = commandQuery.trim();
+    if (trimmed.length < 2) {
+      setLiveResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void quickSearchAdminDesk({ data: { query: trimmed } })
+        .then(setLiveResults)
+        .catch(() => setLiveResults(null));
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [commandOpen, commandQuery, sessionState]);
 
   useEffect(() => {
     if (isLoginPage) {
@@ -260,6 +323,21 @@ function AdminLayout() {
   }, [isLoginPage, navigate, pathname]);
 
   useEffect(() => {
+    if (!commandOpen || sessionState !== "authorized") return;
+    const trimmed = commandQuery.trim();
+    if (trimmed.length < 2) {
+      setLiveResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void quickSearchAdminDesk({ data: { query: trimmed } })
+        .then(setLiveResults)
+        .catch(() => setLiveResults(null));
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [commandOpen, commandQuery, sessionState]);
+
+  useEffect(() => {
     if (isLoginPage || sessionState !== "authorized") return;
     let active = true;
     void getAdminOrderOverview()
@@ -271,6 +349,21 @@ function AdminLayout() {
       active = false;
     };
   }, [isLoginPage, pathname, sessionState]);
+
+  useEffect(() => {
+    if (!commandOpen || sessionState !== "authorized") return;
+    const trimmed = commandQuery.trim();
+    if (trimmed.length < 2) {
+      setLiveResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void quickSearchAdminDesk({ data: { query: trimmed } })
+        .then(setLiveResults)
+        .catch(() => setLiveResults(null));
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [commandOpen, commandQuery, sessionState]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -291,6 +384,21 @@ function AdminLayout() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (!commandOpen || sessionState !== "authorized") return;
+    const trimmed = commandQuery.trim();
+    if (trimmed.length < 2) {
+      setLiveResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void quickSearchAdminDesk({ data: { query: trimmed } })
+        .then(setLiveResults)
+        .catch(() => setLiveResults(null));
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [commandOpen, commandQuery, sessionState]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -350,7 +458,8 @@ function AdminLayout() {
       overview.proof_decisions +
       overview.production_and_qc +
       overview.out_for_delivery +
-      overview.quote_follow_up
+      overview.quote_follow_up +
+      overview.pending_reviews
     : 0;
 
   const filteredCommands = useMemo(
@@ -813,7 +922,42 @@ function AdminLayout() {
                         {overview?.quote_follow_up ?? 0}
                       </span>
                     </Link>
+                    <Link
+                      to="/admin/reviews"
+                      className="flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium hover:bg-paper-deep"
+                    >
+                      <span>Pending reviews</span>
+                      <span className="rounded-full bg-paper-deep px-2 py-0.5 font-bold tabular-nums">
+                        {overview?.pending_reviews ?? 0}
+                      </span>
+                    </Link>
+                    <Link
+                      to="/admin/catalog"
+                      className="flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium hover:bg-paper-deep"
+                    >
+                      <span>Hidden draft awards</span>
+                      <span className="rounded-full bg-paper-deep px-2 py-0.5 font-bold tabular-nums">
+                        {overview?.hidden_products ?? 0}
+                      </span>
+                    </Link>
                   </div>
+                  {overview?.recent_activity?.length ? (
+                    <div className="mt-3 border-t border-line/70 pt-2">
+                      <p className="px-1.5 text-[10px] font-bold tracking-wider text-stone uppercase">
+                        Recent Activity
+                      </p>
+                      <ul className="mt-1 space-y-1">
+                        {overview.recent_activity.slice(0, 5).map((item) => (
+                          <li
+                            key={item.id}
+                            className="truncate px-1.5 py-0.5 text-[11px] text-ink-soft"
+                          >
+                            {item.label}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -931,7 +1075,71 @@ function AdminLayout() {
                 ESC
               </button>
             </div>
-            <div className="max-h-80 space-y-1 overflow-y-auto p-2">
+            <div className="max-h-96 space-y-1 overflow-y-auto p-2">
+              {liveResults &&
+              (liveResults.orders.length > 0 ||
+                liveResults.quotes.length > 0 ||
+                liveResults.products.length > 0) ? (
+                <div className="mb-2 space-y-1 border-b border-line pb-2">
+                  <p className="px-2 text-[10px] font-bold tracking-wider text-stone uppercase">
+                    Live Desk Matches
+                  </p>
+                  {liveResults.orders.map((order) => (
+                    <button
+                      key={order.id}
+                      type="button"
+                      onClick={() => {
+                        setCommandOpen(false);
+                        setCommandQuery("");
+                        void navigate({ to: "/admin/payments", search: { q: order.id } });
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs text-ink hover:bg-paper-deep"
+                    >
+                      <span className="truncate font-medium">
+                        Order: {order.name} ({order.status})
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums">
+                        {kes(order.total_kes)}
+                      </span>
+                    </button>
+                  ))}
+                  {liveResults.quotes.map((quote) => (
+                    <button
+                      key={quote.id}
+                      type="button"
+                      onClick={() => {
+                        setCommandOpen(false);
+                        setCommandQuery("");
+                        void navigate({ to: "/admin/quotes" });
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs text-ink hover:bg-paper-deep"
+                    >
+                      <span className="truncate font-medium">
+                        Quote: {quote.name}
+                        {quote.organisation ? ` · ${quote.organisation}` : ""}
+                      </span>
+                      <span className="shrink-0 text-stone">{quote.status}</span>
+                    </button>
+                  ))}
+                  {liveResults.products.map((product) => (
+                    <button
+                      key={product.slug}
+                      type="button"
+                      onClick={() => {
+                        setCommandOpen(false);
+                        setCommandQuery("");
+                        void navigate({ to: "/admin/catalog" });
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs text-ink hover:bg-paper-deep"
+                    >
+                      <span className="truncate font-medium">Award: {product.name}</span>
+                      <span className="shrink-0 font-mono text-[11px] text-stone">
+                        {product.sku}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               {filteredCommands.map((item) => {
                 const Icon = item.icon;
                 const count = badgeValue(overview, item.badgeKey);

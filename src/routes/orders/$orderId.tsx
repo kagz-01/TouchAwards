@@ -147,6 +147,42 @@ function OrderPage() {
         <p className="border border-line bg-cream px-4 py-3 text-sm">Change: {order.proofNote}</p>
       ) : null}
 
+      {order.preDispatchPhotoUrl ? (
+        <section
+          aria-label="Workshop pre-dispatch photo"
+          className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-brass/40 bg-cream p-4 shadow-(--shadow-border)"
+        >
+          <a
+            href={order.preDispatchPhotoUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 overflow-hidden rounded-xl border border-line bg-white"
+          >
+            <img
+              src={order.preDispatchPhotoUrl}
+              alt={`Finished award QC photo for order ${order.id}`}
+              className="size-24 object-cover"
+            />
+          </a>
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-[11px] font-semibold tracking-wider text-brass-deep uppercase">
+              Workshop QC Photo
+            </p>
+            <p className="mt-1 text-sm font-medium text-ink">
+              Photographed after engraving &amp; presentation packing.
+            </p>
+            <a
+              href={order.preDispatchPhotoUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-block text-xs font-semibold text-ink underline underline-offset-4"
+            >
+              Open full photo →
+            </a>
+          </div>
+        </section>
+      ) : null}
+
       <div className="mt-2 flex flex-wrap gap-3">
         <Link
           to="/proof/$orderId"

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { AdminErrorBanner, AdminPageHeader } from "@/components/admin-ui";
 import { Button } from "@/components/ui";
 import { getAdminSiteContent, saveAdminSiteContent } from "@/lib/content/functions";
-import type { StorefrontContent } from "@/lib/content/defaults";
+import { DEFAULT_SITE_CONTENT, type StorefrontContent } from "@/lib/content/defaults";
 
 type ContentWorkspace = Awaited<ReturnType<typeof getAdminSiteContent>>;
 
@@ -169,18 +169,89 @@ function AdminContentPage() {
                 </label>
               </section>
 
-              <div className="flex flex-wrap gap-3">
-                <Button type="submit" className="rounded-xl" disabled={saving}>
-                  {saving ? "Saving…" : "Save draft"}
-                </Button>
+              <section className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:grid-cols-2 sm:p-5">
+                <h2 className="font-display text-2xl sm:col-span-2">
+                  Workshop desk &amp; turnaround
+                </h2>
+                <label className="grid gap-1.5 text-sm">
+                  Workshop location label
+                  <input
+                    className={fieldClass}
+                    maxLength={100}
+                    value={draft.contactBar.whatsappLabel}
+                    onChange={(event) => update("contactBar", "whatsappLabel", event.target.value)}
+                  />
+                </label>
+                <label className="grid gap-1.5 text-sm">
+                  Desk operating hours
+                  <input
+                    className={fieldClass}
+                    maxLength={100}
+                    value={draft.contactBar.hours}
+                    onChange={(event) => update("contactBar", "hours", event.target.value)}
+                  />
+                </label>
+                <label className="grid gap-1.5 text-sm sm:col-span-2">
+                  Standard turnaround banner note
+                  <input
+                    className={fieldClass}
+                    maxLength={180}
+                    value={draft.contactBar.leadTimeNote}
+                    onChange={(event) => update("contactBar", "leadTimeNote", event.target.value)}
+                  />
+                </label>
+              </section>
+
+              <section className="grid gap-4 rounded-2xl border border-line bg-cream p-4 shadow-(--shadow-border) sm:p-5">
+                <h2 className="font-display text-2xl">Search &amp; SEO defaults</h2>
+                <label className="grid gap-1.5 text-sm">
+                  Default storefront tagline
+                  <input
+                    className={fieldClass}
+                    maxLength={140}
+                    value={draft.seoMeta.siteTagline}
+                    onChange={(event) => update("seoMeta", "siteTagline", event.target.value)}
+                  />
+                </label>
+                <label className="grid gap-1.5 text-sm">
+                  Default meta description
+                  <textarea
+                    className={`${fieldClass} min-h-20 py-2`}
+                    maxLength={300}
+                    value={draft.seoMeta.defaultDescription}
+                    onChange={(event) =>
+                      update("seoMeta", "defaultDescription", event.target.value)
+                    }
+                  />
+                </label>
+              </section>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-3">
+                  <Button type="submit" className="rounded-xl" disabled={saving}>
+                    {saving ? "Saving…" : "Save draft"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="brass"
+                    className="rounded-xl"
+                    disabled={saving}
+                    onClick={() => void save(true)}
+                  >
+                    {saving ? "Publishing…" : "Publish changes"}
+                  </Button>
+                </div>
                 <Button
                   type="button"
-                  variant="brass"
-                  className="rounded-xl"
+                  variant="ghost"
+                  className="rounded-xl text-xs"
                   disabled={saving}
-                  onClick={() => void save(true)}
+                  onClick={() => {
+                    setDraft(DEFAULT_SITE_CONTENT);
+                    toast.info("Restored defaults in draft. Save or publish to apply.");
+                  }}
                 >
-                  {saving ? "Publishing…" : "Publish changes"}
+                  Restore defaults
                 </Button>
               </div>
             </form>

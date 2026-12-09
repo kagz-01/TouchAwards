@@ -2,16 +2,20 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
   CalendarClock,
+  Camera,
   ExternalLink,
   Landmark,
   MessageCircle,
+  Printer,
   RefreshCw,
   RotateCcw,
   Search,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AdminImageUploader } from "@/components/admin-image-uploader";
 import { AdminErrorBanner, AdminPageHeader, AdminSegmentedFilter } from "@/components/admin-ui";
 import { Button } from "@/components/ui";
 import { getBrandingMethod } from "@/lib/branding";
@@ -19,13 +23,30 @@ import { waLink } from "@/lib/brand";
 import { ADDONS, SIZES, getProduct } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import {
+  attachAdminPreDispatchPhoto,
   getAdminPaystackSummary,
   listAdminPayments,
+  removeAdminUnpaidOrder,
   resendAdminPaymentNotice,
   reverseAdminOrder,
   setAdminOrderStatus,
   verifyAdminOrderPayment,
 } from "@/lib/payments/admin-functions";
+
+function escHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function cleanWaPhone(phone: string) {
+  let digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  else if (digits.startsWith("0")) digits = `254${digits.slice(1)}`;
+  return digits;
+}
 import { queueFilters, type QueueFilter } from "@/lib/payments/admin-view";
 import type { OrderStatus } from "@/lib/store";
 import { cn, kes } from "@/lib/utils";
@@ -105,6 +126,7 @@ function AdminPaymentsPage() {
     id: string;
     mode: "cancelled" | "refunded";
   } | null>(null);
+  const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<string | null>(null);
   const [totalCount, setTotalCount] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -216,8 +238,14 @@ function AdminPaymentsPage() {
   async function handleReverse(orderId: string, mode: "cancelled" | "refunded") {
     setBusyOrder(orderId);
     try {
-      await reverseAdminOrder({ data: { orderId, status: mode, reason: "" } });
-      toast.success(mode === "refunded" ? "Order marked refunded." : "Order cancelled.");
+      const res = await reverseAdminOrder({ data: { orderId, status: mode, reason: "" } });
+      if (mode === "refunded") {
+        toast.success(
+          res.refundMessage ? `Marked refunded · ${res.refundMessage}` : "Order marked refunded.",
+        );
+      } else {
+        toast.success("Order cancelled.");
+      }
       setConfirmReverseId(null);
       await refresh();
     } catch (reason) {
@@ -225,6 +253,85 @@ function AdminPaymentsPage() {
     } finally {
       setBusyOrder("");
     }
+  }
+
+  async function handlePreDispatchPhoto(orderId: string, photoUrl: string) {
+    if (!photoUrl) return;
+    setBusyOrder(orderId);
+    try {
+      await attachAdminPreDispatchPhoto({ data: { orderId, photoUrl } });
+      toast.success("Pre-dispatch QC photo attached — visible on customer order tracker.");
+      await refresh();
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "Could not attach photo.");
+    } finally {
+      setBusyOrder("");
+    }
+  }
+
+  async function handleDeleteUnpaid(orderId: string) {
+    setBusyOrder(orderId);
+    try {
+      await removeAdminUnpaidOrder({ data: { orderId } });
+      toast.success("Abandoned unpaid order removed.");
+      setConfirmDeleteOrderId(null);
+      await refresh();
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "Could not delete unpaid order.");
+    } finally {
+      setBusyOrder("");
+    }
+  }
+
+  function printWorkshopSlip(payment: AdminPayment) {
+    const win = window.open("", "_blank", "width=840,height=900");
+    if (!win) {
+      toast.error("Allow popups to print the workshop job sheet.");
+      return;
+    }
+    const lineRows = payment.lines
+      .map((line, index) => {
+        const product = getProduct(line.slug, products);
+        const size = SIZES.find((item) => item.id === line.sizeId);
+        const method = product ? getBrandingMethod(product, line.engraving.brandingMethod) : null;
+        return `<div style="border:1px solid #ddd;border-radius:10px;padding:14px;margin-bottom:12px;">
+          <h3 style="margin:0 0 6px 0;font-size:16px;">#${index + 1} · ${line.qty} × ${escHtml(product?.name ?? line.slug)}${size ? ` (${escHtml(size.label)})` : ""}</h3>
+          <p style="margin:0 0 6px 0;font-size:13px;color:#555;">Lettering: ${escHtml(line.engraving.font)}${method ? ` · Branding: ${escHtml(method.label)}` : ""}${line.addons.length ? ` · Extras: ${escHtml(line.addons.join(", "))}` : ""}</p>
+          ${line.engraving.lines.filter(Boolean).length ? `<p style="margin:0 0 4px 0;font-size:14px;"><strong>Engraving Wording:</strong> ${escHtml(line.engraving.lines.filter(Boolean).join(" / "))}</p>` : ""}
+          ${line.names.length ? `<p style="margin:0 0 4px 0;font-size:14px;"><strong>Recipient Names:</strong> ${escHtml(line.names.join(", "))}</p>` : ""}
+          ${line.engraving.customPreviewUrl ? `<div style="margin-top:8px;"><img src="${escHtml(line.engraving.customPreviewUrl)}" alt="Proof artwork" style="max-height:180px;border:1px solid #ccc;border-radius:6px;padding:4px;" /></div>` : ""}
+        </div>`;
+      })
+      .join("");
+
+    win.document
+      .write(`<!doctype html><html><head><title>Workshop Job Sheet · ${escHtml(payment.id)}</title>
+      <style>body{font-family:system-ui,sans-serif;color:#1b0d0f;padding:24px;max-width:820px;margin:0 auto;}@media print{button{display:none;}}</style>
+    </head><body>
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1b0d0f;padding-bottom:12px;margin-bottom:16px;">
+        <div>
+          <p style="margin:0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8e6816;">TouchAwards Nairobi Workshop</p>
+          <h1 style="margin:4px 0 0 0;font-size:22px;">Production & Engraving Job Sheet</h1>
+        </div>
+        <button onclick="window.print()" style="padding:8px 16px;background:#1b0d0f;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:600;">Print Sheet</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#fbf7ef;padding:14px;border-radius:10px;margin-bottom:16px;font-size:13px;">
+        <div>
+          <p style="margin:0 0 4px 0;"><strong>Order ID:</strong> ${escHtml(payment.id)}</p>
+          <p style="margin:0 0 4px 0;"><strong>Customer:</strong> ${escHtml(payment.contact.name)}${payment.contact.company ? ` (${escHtml(payment.contact.company)})` : ""}</p>
+          <p style="margin:0;"><strong>Phone:</strong> ${escHtml(payment.contact.phone)}</p>
+        </div>
+        <div>
+          <p style="margin:0 0 4px 0;"><strong>Delivery:</strong> ${escHtml(payment.contact.place)}${payment.contact.town ? ` · ${escHtml(payment.contact.town)}` : ""}</p>
+          <p style="margin:0 0 4px 0;"><strong>Window:</strong> ${escHtml(payment.delivery_slot_name || "Standard")}</p>
+          <p style="margin:0;"><strong>Event Date:</strong> ${escHtml(payment.contact.eventDate || "Not set")}</p>
+        </div>
+      </div>
+      ${payment.proof_note ? `<p style="background:#fef3c7;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;"><strong>Proof Note:</strong> ${escHtml(payment.proof_note)}</p>` : ""}
+      ${payment.contact.note ? `<p style="background:#f3f4f6;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;"><strong>Customer Note:</strong> ${escHtml(payment.contact.note)}</p>` : ""}
+      ${lineRows}
+    </body></html>`);
+    win.document.close();
   }
 
   return (
@@ -471,6 +578,18 @@ function AdminPaymentsPage() {
                       Window: {payment.delivery_slot_name} · {kes(payment.delivery_fee_kes)}
                     </p>
                   ) : null}
+                  {payment.refund_status ? (
+                    <p
+                      className={cn(
+                        "mt-2 rounded-xl border px-3 py-2 text-xs font-medium",
+                        payment.refund_status === "submitted"
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                          : "border-amber-300 bg-amber-50 text-amber-950",
+                      )}
+                    >
+                      Paystack refund ({payment.refund_status}): {payment.refund_message}
+                    </p>
+                  ) : null}
                   {payment.payment_status !== "success" ? (
                     <p className="mt-1.5 break-all text-xs text-stone">
                       Paystack ref: {payment.payment_reference}
@@ -491,6 +610,18 @@ function AdminPaymentsPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  {payment.refund_status ? (
+                    <p
+                      className={cn(
+                        "mt-2 rounded-xl border px-3 py-2 text-xs font-medium",
+                        payment.refund_status === "submitted"
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                          : "border-amber-300 bg-amber-50 text-amber-950",
+                      )}
+                    >
+                      Paystack refund ({payment.refund_status}): {payment.refund_message}
+                    </p>
+                  ) : null}
                   {payment.payment_status !== "success" ? (
                     <Button
                       type="button"
@@ -594,6 +725,39 @@ function AdminPaymentsPage() {
                       </>
                     )
                   ) : null}
+                  {payment.payment_status !== "success" ? (
+                    confirmDeleteOrderId === payment.id ? (
+                      <div className="flex items-center gap-1.5 rounded-xl border border-red-300 bg-red-50 px-2.5 py-1 text-xs text-red-900">
+                        <span>Remove unpaid?</span>
+                        <button
+                          type="button"
+                          disabled={busyOrder === payment.id}
+                          onClick={() => void handleDeleteUnpaid(payment.id)}
+                          className="rounded bg-red-700 px-2 py-0.5 font-semibold text-white"
+                        >
+                          Yes
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteOrderId(null)}
+                          className="px-1 text-stone"
+                        >
+                          No
+                        </button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="rounded-xl px-2.5 text-xs text-red-700 hover:bg-red-50"
+                        disabled={busyOrder === payment.id}
+                        onClick={() => setConfirmDeleteOrderId(payment.id)}
+                      >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                        Delete unpaid
+                      </Button>
+                    )
+                  ) : null}
                 </div>
               </div>
 
@@ -670,6 +834,14 @@ function AdminPaymentsPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="text-sm font-medium">Awards &amp; engraving spec</h2>
                       <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => printWorkshopSlip(payment)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-line bg-paper px-2.5 py-1 text-xs font-medium hover:border-brass"
+                        >
+                          <Printer className="size-3" />
+                          Print job sheet
+                        </button>
                         <Link
                           to="/proof/$orderId"
                           params={{ orderId: payment.id }}
@@ -679,20 +851,51 @@ function AdminPaymentsPage() {
                           Customer proof <ExternalLink className="size-3" />
                         </Link>
                         {payment.contact.phone ? (
-                          <a
-                            href={waLink(
-                              `Hello ${payment.contact.name}, regarding your TouchAwards order ${payment.id} proof.`,
-                            )}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg border border-line bg-paper px-2.5 py-1 text-xs font-medium hover:border-brass"
-                          >
-                            <MessageCircle className="size-3" />
-                            Desk WhatsApp
-                          </a>
+                          <>
+                            <a
+                              href={`https://wa.me/${cleanWaPhone(payment.contact.phone)}?text=${encodeURIComponent(
+                                `Hello ${payment.contact.name}, your TouchAwards proof for order ${payment.id} is ready to review: ${window.location.origin}/proof/${payment.id}?reference=${payment.payment_reference}`,
+                              )}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg bg-ink px-2.5 py-1 text-xs font-medium text-cream"
+                            >
+                              <MessageCircle className="size-3" />
+                              Send proof WhatsApp
+                            </a>
+                            <a
+                              href={waLink(
+                                `Hello ${payment.contact.name}, regarding your TouchAwards order ${payment.id} proof.`,
+                              )}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-line bg-paper px-2.5 py-1 text-xs font-medium hover:border-brass"
+                            >
+                              <MessageCircle className="size-3" />
+                              Desk WA
+                            </a>
+                          </>
                         ) : null}
                       </div>
                     </div>
+                    {payment.payment_status === "success" ? (
+                      <div className="mt-3 rounded-xl border border-line/70 bg-paper p-3">
+                        <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
+                          <Camera className="size-3.5 text-brass-deep" aria-hidden="true" />
+                          Pre-dispatch QC photo proof (shown to customer on order tracker)
+                        </p>
+                        <AdminImageUploader
+                          primaryUrl={payment.pre_dispatch_photo_url}
+                          galleryUrls={
+                            payment.pre_dispatch_photo_url ? [payment.pre_dispatch_photo_url] : []
+                          }
+                          onChange={(nextPrimary) =>
+                            void handlePreDispatchPhoto(payment.id, nextPrimary)
+                          }
+                          folder="products"
+                        />
+                      </div>
+                    ) : null}
                     <ul className="mt-2 grid gap-2 text-sm text-ink-soft">
                       {payment.lines.map((line) => {
                         const product = getProduct(line.slug, products);

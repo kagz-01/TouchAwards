@@ -99,3 +99,11 @@ export const importAdminCatalogCsv = createServerFn({ method: "POST" })
     const { importCatalogFromCsv } = await import("./service.server");
     return importCatalogFromCsv(data.csv, context.adminActor);
   });
+
+export const removeAdminCatalogPack = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(z.object({ id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const { deleteAdminCatalogPack } = await import("./service.server");
+    return deleteAdminCatalogPack(data.id, context.adminActor);
+  });

@@ -86,6 +86,7 @@ export type Order = {
   dueNow: number;
   status: OrderStatus;
   proofNote: string;
+  preDispatchPhotoUrl?: string;
   code?: string;
   paymentReference?: string;
   paymentStatus?: "initializing" | "pending" | "success" | "failed";

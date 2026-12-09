@@ -4,6 +4,7 @@ import {
   adminCustomerReviewListSchema,
   customerReviewListSchema,
   customerReviewSchema,
+  deleteCustomerReviewSchema,
   moderateCustomerReviewSchema,
 } from "./input";
 
@@ -35,4 +36,12 @@ export const moderateAdminCustomerReview = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { moderateAdminCustomerReview: moderateReview } = await import("./service.server");
     return moderateReview(data, context.adminActor);
+  });
+
+export const removeAdminCustomerReview = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(deleteCustomerReviewSchema)
+  .handler(async ({ data, context }) => {
+    const { deleteAdminCustomerReview: removeReview } = await import("./service.server");
+    return removeReview(data, context.adminActor);
   });

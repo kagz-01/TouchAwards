@@ -5,6 +5,7 @@ import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
 import { getSql } from "@/lib/db";
 import {
   nextQuoteStatuses,
+  quoteMetaSchema,
   quoteOfferSchema,
   quoteRequestSchema,
   quoteStatusSchema,
@@ -14,6 +15,8 @@ import {
 type QuoteRequestRow = QuoteRequestInput & {
   id: string;
   status: "new" | "contacted" | "quoted" | "won" | "closed";
+  assignee: string;
+  internalNotes: string;
   created_at: string;
   updated_at: string;
   events: {
@@ -122,6 +125,8 @@ export async function getAdminQuoteRequests(adminEmail: AdminActor) {
     `SELECT
        q.id, q.organisation, q.name, q.phone, q.email, q.quantity, q.event_date AS "eventDate",
        q.budget, q.interest, q.message, q.context, q.status,
+       COALESCE(q.assignee, '') AS assignee,
+       COALESCE(q.internal_notes, '') AS "internalNotes",
        q.created_at::text AS created_at, q.updated_at::text AS updated_at,
        COALESCE((
          SELECT json_agg(json_build_object(
@@ -238,4 +243,26 @@ export async function saveAdminQuoteOffer(raw: unknown, adminEmail: AdminActor) 
     throw new QuoteRequestError("The quote offer could not be saved. Please try again.", 500);
   }
   return { offerId: inserted[0].id };
+}
+
+export async function updateAdminQuoteMeta(raw: unknown, adminActor: AdminActor) {
+  const actorLabel = assertAdminEmail(adminActor);
+  const input = quoteMetaSchema.parse(raw);
+  const sql = await getSql();
+  const [updated] = await sql.query<{ id: string }>(
+    `WITH upd AS (
+       UPDATE store_quote_requests
+       SET assignee = $2, internal_notes = $3, updated_at = now()
+       WHERE id = $1
+       RETURNING id
+     )
+     INSERT INTO store_quote_events (quote_id, event_type, actor, details)
+     SELECT id, 'internal_notes_saved', 'admin',
+       jsonb_build_object('assignee', $2::text, 'admin_email', $4::text)
+     FROM upd
+     RETURNING quote_id AS id`,
+    [input.quoteId, input.assignee, input.internalNotes, actorLabel],
+  );
+  if (!updated) throw new QuoteRequestError("Quote request not found.", 404);
+  return { quoteId: updated.id };
 }

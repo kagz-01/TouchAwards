@@ -1,9 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AdminErrorBanner, AdminPageHeader, AdminSegmentedFilter } from "@/components/admin-ui";
+import {
+  AdminErrorBanner,
+  AdminKpiCard,
+  AdminPageHeader,
+  AdminSegmentedFilter,
+} from "@/components/admin-ui";
 import { Button } from "@/components/ui";
-import { listAdminCustomerReviews, moderateAdminCustomerReview } from "@/lib/reviews/functions";
+import {
+  listAdminCustomerReviews,
+  moderateAdminCustomerReview,
+  removeAdminCustomerReview,
+} from "@/lib/reviews/functions";
 import type { CustomerReviewStatus } from "@/lib/reviews/input";
 
 type ReviewFilter = "all" | CustomerReviewStatus;
@@ -37,6 +47,7 @@ function AdminReviewsPage() {
   const [filter, setFilter] = useState<ReviewFilter>("pending");
   const [loading, setLoading] = useState(true);
   const [busyReview, setBusyReview] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
@@ -68,6 +79,24 @@ function AdminReviewsPage() {
     }
   }
 
+  async function handleDelete(reviewId: string) {
+    setBusyReview(reviewId);
+    try {
+      await removeAdminCustomerReview({ data: { reviewId } });
+      toast.success("Review removed.");
+      setConfirmDeleteId(null);
+      await refresh();
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "Could not remove review.");
+    } finally {
+      setBusyReview("");
+    }
+  }
+
+  const avgRating = reviews.length
+    ? (reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length).toFixed(1)
+    : "—";
+
   return (
     <div className="grid gap-5">
       <AdminPageHeader
@@ -77,6 +106,19 @@ function AdminReviewsPage() {
         onRefresh={() => void refresh()}
         refreshing={loading}
       />
+
+      <section aria-label="Review metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <AdminKpiCard label="Showing reviews" value={reviews.length} />
+        <AdminKpiCard
+          label="Needs review"
+          value={reviews.filter((item) => item.status === "pending").length}
+        />
+        <AdminKpiCard
+          label="Published"
+          value={reviews.filter((item) => item.status === "approved").length}
+        />
+        <AdminKpiCard label="Average rating" value={avgRating === "—" ? "—" : `${avgRating} ★`} />
+      </section>
 
       <AdminSegmentedFilter
         label="Filter reviews"
@@ -144,6 +186,37 @@ function AdminReviewsPage() {
                         Do not publish
                       </Button>
                     ) : null}
+                    {confirmDeleteId === review.id ? (
+                      <div className="flex items-center gap-1.5 rounded-xl border border-red-300 bg-red-50 px-2.5 py-1 text-xs text-red-900">
+                        <span>Delete?</span>
+                        <button
+                          type="button"
+                          disabled={busyReview === review.id}
+                          onClick={() => void handleDelete(review.id)}
+                          className="rounded bg-red-700 px-2 py-0.5 font-semibold text-white"
+                        >
+                          Yes
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-1 text-stone"
+                        >
+                          No
+                        </button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="rounded-xl text-red-700 hover:bg-red-50"
+                        disabled={busyReview === review.id}
+                        onClick={() => setConfirmDeleteId(review.id)}
+                      >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                        Delete
+                      </Button>
+                    )}
                   </div>
                 </div>
               </li>

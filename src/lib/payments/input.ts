@@ -107,12 +107,31 @@ export const adminReversalSchema = z.object({
   reason: z.string().trim().max(300).default(""),
 });
 
+export const adminPreDispatchPhotoSchema = z.object({
+  orderId: z.string().uuid(),
+  photoUrl: z
+    .string()
+    .trim()
+    .min(1)
+    .max(600)
+    .refine((value) => value.startsWith("https://") || value.startsWith("/"), {
+      message: "Photo URL must use HTTPS or a site-relative path.",
+    }),
+});
+
+export const adminCustomerNoteSchema = z.object({
+  customerKey: z.string().trim().min(1).max(254),
+  adminLabel: z.string().trim().max(60).default(""),
+  adminNotes: z.string().trim().max(2000).default(""),
+});
+
 export const adminOrderListSchema = z.object({
   offset: z.number().int().min(0).max(1_000_000).default(0),
   limit: z.number().int().min(1).max(100).default(50),
   filter: z
     .enum([
       "all",
+      "paid_active",
       "payment_attention",
       "failed",
       "proof",

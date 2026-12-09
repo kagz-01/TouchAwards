@@ -1,14 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { adminMiddleware } from "@/lib/auth/middleware";
 import {
   deliveryAssignmentSchema,
   deliveryRiderSchema,
   deliverySlotSchema,
 } from "@/lib/delivery/input";
-import { quoteOfferSchema, quoteStatusSchema } from "@/lib/quotes/input";
+import { quoteMetaSchema, quoteOfferSchema, quoteStatusSchema } from "@/lib/quotes/input";
 import {
+  adminCustomerNoteSchema,
   adminOrderListSchema,
   adminOrderLookupSchema,
+  adminPreDispatchPhotoSchema,
   adminReversalSchema,
   adminStatusSchema,
 } from "./input";
@@ -126,4 +129,60 @@ export const reverseAdminOrder = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { reverseAdminOrderStatus } = await import("./service.server");
     return reverseAdminOrderStatus(data, context.adminActor);
+  });
+
+export const attachAdminPreDispatchPhoto = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(adminPreDispatchPhotoSchema)
+  .handler(async ({ data, context }) => {
+    const { setAdminPreDispatchPhoto } = await import("./service.server");
+    return setAdminPreDispatchPhoto(data, context.adminActor);
+  });
+
+export const removeAdminUnpaidOrder = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(adminOrderLookupSchema)
+  .handler(async ({ data, context }) => {
+    const { deleteUnpaidAdminOrder } = await import("./service.server");
+    return deleteUnpaidAdminOrder(data.orderId, context.adminActor);
+  });
+
+export const updateAdminCustomerCrm = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(adminCustomerNoteSchema)
+  .handler(async ({ data, context }) => {
+    const { saveAdminCustomerNote } = await import("./service.server");
+    return saveAdminCustomerNote(data, context.adminActor);
+  });
+
+export const removeAdminDeliveryRider = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(z.object({ id: z.string().min(1).max(120) }))
+  .handler(async ({ data, context }) => {
+    const { deleteAdminDeliveryRider } = await import("@/lib/delivery/service.server");
+    return deleteAdminDeliveryRider(data.id, context.adminActor);
+  });
+
+export const removeAdminDeliverySlot = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(z.object({ id: z.string().min(1).max(120) }))
+  .handler(async ({ data, context }) => {
+    const { deleteAdminDeliverySlot } = await import("@/lib/delivery/service.server");
+    return deleteAdminDeliverySlot(data.id, context.adminActor);
+  });
+
+export const saveAdminQuoteMeta = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(quoteMetaSchema)
+  .handler(async ({ data, context }) => {
+    const { updateAdminQuoteMeta } = await import("@/lib/quotes/service.server");
+    return updateAdminQuoteMeta(data, context.adminActor);
+  });
+
+export const quickSearchAdminDesk = createServerFn({ method: "GET" })
+  .middleware([adminMiddleware])
+  .validator(z.object({ query: z.string().max(120) }))
+  .handler(async ({ data, context }) => {
+    const { searchAdminDesk } = await import("./service.server");
+    return searchAdminDesk(data.query, context.adminActor);
   });

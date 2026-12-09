@@ -13,6 +13,7 @@ export type AdminQueuePayment = {
 
 export type QueueFilter =
   | "all"
+  | "paid_active"
   | "payment_attention"
   | "failed"
   | "cancelled"
@@ -21,6 +22,7 @@ export type QueueFilter =
 
 export const queueFilters: { id: QueueFilter; label: string }[] = [
   { id: "all", label: "All orders" },
+  { id: "paid_active", label: "Paid & active" },
   { id: "payment_attention", label: "Payment follow-up" },
   { id: "failed", label: "Failed payment" },
   { id: "proof", label: "Proof review" },
@@ -36,6 +38,14 @@ export const queueFilters: { id: QueueFilter; label: string }[] = [
 
 export function matchesFilter(payment: AdminQueuePayment, filter: QueueFilter) {
   if (filter === "all") return true;
+  if (filter === "paid_active") {
+    return (
+      payment.payment_status === "success" &&
+      payment.fulfillment_status !== "delivered" &&
+      payment.fulfillment_status !== "cancelled" &&
+      payment.fulfillment_status !== "refunded"
+    );
+  }
   if (filter === "payment_attention") return payment.payment_status !== "success";
   if (filter === "failed") return payment.payment_status === "failed";
   return payment.fulfillment_status === filter;
