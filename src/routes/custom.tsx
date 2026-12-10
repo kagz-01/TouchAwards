@@ -607,6 +607,9 @@ function CustomPage() {
             <LiveCustomizer
               mode="embedded"
               baseImage={displayPhoto}
+              baseImages={gallery}
+              activeBaseIndex={photoIdx}
+              onSelectBaseIndex={setPhotoIdx}
               productName={`${product.name} · ${product.cm}`}
               materialType={product.material}
               defaultPlate={product.plate}

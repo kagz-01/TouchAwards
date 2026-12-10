@@ -13,6 +13,8 @@ import {
   CheckCircle2,
   Droplets,
   Flame,
+  Focus,
+  Hand,
   Image as ImageIcon,
   Italic,
   Layers,
@@ -29,6 +31,7 @@ import {
   X,
   Zap,
   ZoomIn,
+  ZoomOut,
   type LucideIcon,
 } from "lucide-react";
 import type { fabric } from "fabric";
@@ -70,6 +73,9 @@ export interface CustomizationSavedDetail {
 
 interface LiveCustomizerProps {
   baseImage: string;
+  baseImages?: string[];
+  activeBaseIndex?: number;
+  onSelectBaseIndex?: (index: number) => void;
   onClose?: () => void;
   mode?: "modal" | "embedded";
   productName?: string;
@@ -266,6 +272,9 @@ function getZoneRect(
 
 export default function LiveCustomizer({
   baseImage,
+  baseImages,
+  activeBaseIndex = 0,
+  onSelectBaseIndex,
   onClose,
   mode = "modal",
   productName = "Custom Award",
@@ -326,6 +335,15 @@ export default function LiveCustomizer({
   const [preserveLogoColor, setPreserveLogoColor] = useState(false);
   const [logoScalePct, setLogoScalePct] = useState(100);
   const logoBaseWidthRef = useRef<number>(150);
+
+  // Interactive Stage Zoom, Pan & Base Angle Orientation
+  const [zoomPct, setZoomPct] = useState(100);
+  const [panMode, setPanMode] = useState(false);
+  const panModeRef = useRef(false);
+  panModeRef.current = panMode;
+  const [baseAngle, setBaseAngle] = useState<0 | 90 | 180 | 270>(0);
+  const baseAngleRef = useRef<0 | 90 | 180 | 270>(0);
+  baseAngleRef.current = baseAngle;
 
   const [bulkNames, setBulkNames] = useState(() => (initialBulkNames ?? []).join("\n"));
   const [saving, setSaving] = useState(false);
@@ -478,6 +496,78 @@ export default function LiveCustomizer({
         if (t) setTextInput(t.text || "");
       });
 
+      // Mouse-wheel zoom & drag-to-pan viewport interactions
+      let isDraggingStage = false;
+      let lastPanX = 0;
+      let lastPanY = 0;
+
+      const clampPan = (vpt: number[], cw: number, ch: number) => {
+        const z = vpt[0] || 1;
+        if (z <= 1.01) {
+          vpt[4] = 0;
+          vpt[5] = 0;
+          return;
+        }
+        vpt[4] = Math.min(0, Math.max(cw - cw * z, vpt[4] ?? 0));
+        vpt[5] = Math.min(0, Math.max(ch - ch * z, vpt[5] ?? 0));
+      };
+
+      c.on("mouse:wheel", (opt) => {
+        const e = opt.e;
+        const delta = e.deltaY;
+        let nextZoom = c.getZoom() * Math.pow(0.999, delta);
+        nextZoom = Math.max(1, Math.min(3, nextZoom));
+        const cw = c.getWidth();
+        const ch = c.getHeight();
+        const pointer = c.getPointer(e, true);
+        c.zoomToPoint(new fabricLib.Point(pointer.x, pointer.y), nextZoom);
+        const vpt = c.viewportTransform;
+        if (vpt) {
+          clampPan(vpt, cw, ch);
+          c.setViewportTransform(vpt);
+        }
+        setZoomPct(Math.round(nextZoom * 100));
+        e.preventDefault();
+        e.stopPropagation();
+      });
+
+      c.on("mouse:down", (opt) => {
+        const z = c.getZoom();
+        const hitEmptyOrZone =
+          !opt.target || opt.target.name === "safeZone" || opt.target.name === "safeZoneLabel";
+        if (panModeRef.current || (z > 1.05 && hitEmptyOrZone)) {
+          isDraggingStage = true;
+          c.selection = false;
+          const ev = opt.e as MouseEvent | TouchEvent;
+          const client = "touches" in ev && ev.touches[0] ? ev.touches[0] : (ev as MouseEvent);
+          lastPanX = client.clientX;
+          lastPanY = client.clientY;
+        }
+      });
+
+      c.on("mouse:move", (opt) => {
+        if (!isDraggingStage) return;
+        const ev = opt.e as MouseEvent | TouchEvent;
+        const client = "touches" in ev && ev.touches[0] ? ev.touches[0] : (ev as MouseEvent);
+        const vpt = c.viewportTransform;
+        if (vpt) {
+          vpt[4] += client.clientX - lastPanX;
+          vpt[5] += client.clientY - lastPanY;
+          clampPan(vpt, c.getWidth(), c.getHeight());
+          c.requestRenderAll();
+        }
+        lastPanX = client.clientX;
+        lastPanY = client.clientY;
+      });
+
+      c.on("mouse:up", () => {
+        if (isDraggingStage) {
+          isDraggingStage = false;
+          c.selection = !panModeRef.current;
+          c.requestRenderAll();
+        }
+      });
+
       setCanvas(c);
 
       resizeObserver = new ResizeObserver(() => {
@@ -492,8 +582,17 @@ export default function LiveCustomizer({
 
         const bg = canvasInstance.backgroundImage;
         if (bg && typeof bg !== "string") {
-          const scale = Math.min((nw * 0.88) / (bg.width || 1), (nh * 0.88) / (bg.height || 1));
-          bg.set({ left: nw / 2, top: nh / 2, scaleX: scale, scaleY: scale });
+          const rotated90 = baseAngleRef.current === 90 || baseAngleRef.current === 270;
+          const bw = rotated90 ? bg.height || 1 : bg.width || 1;
+          const bh = rotated90 ? bg.width || 1 : bg.height || 1;
+          const scale = Math.min((nw * 0.97) / bw, (nh * 0.97) / bh);
+          bg.set({
+            left: nw / 2,
+            top: nh / 2,
+            scaleX: scale,
+            scaleY: scale,
+            angle: baseAngleRef.current,
+          });
         }
 
         if (guidePresetRef.current !== "custom") {
@@ -599,7 +698,10 @@ export default function LiveCustomizer({
             if (!img || cancelled) return;
             const w = canvas.getWidth() || 360;
             const h = canvas.getHeight() || 320;
-            const scale = Math.min((w * 0.88) / (img.width || 1), (h * 0.88) / (img.height || 1));
+            const rotated90 = baseAngleRef.current === 90 || baseAngleRef.current === 270;
+            const bw = rotated90 ? img.height || 1 : img.width || 1;
+            const bh = rotated90 ? img.width || 1 : img.height || 1;
+            const scale = Math.min((w * 0.97) / bw, (h * 0.97) / bh);
             img.set({
               originX: "center",
               originY: "center",
@@ -607,6 +709,7 @@ export default function LiveCustomizer({
               top: h / 2,
               scaleX: scale,
               scaleY: scale,
+              angle: baseAngleRef.current,
               selectable: false,
               evented: false,
               name: "bgProduct",
@@ -1003,6 +1106,74 @@ export default function LiveCustomizer({
     setLayerRevision((r) => r + 1);
   };
 
+  const applyStageZoom = (nextPct: number, focusX?: number, focusY?: number) => {
+    if (!canvas) return;
+    const clampedPct = Math.max(100, Math.min(300, Math.round(nextPct)));
+    const zoom = clampedPct / 100;
+    const cw = canvas.getWidth() || 360;
+    const ch = canvas.getHeight() || 320;
+    if (zoom <= 1.01) {
+      canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+      setZoomPct(100);
+      setPanMode(false);
+      canvas.selection = true;
+      canvas.requestRenderAll();
+      return;
+    }
+    const targetX = focusX ?? cw / 2;
+    const targetY = focusY ?? ch / 2;
+    const panX = Math.min(0, Math.max(cw - cw * zoom, cw / 2 - targetX * zoom));
+    const panY = Math.min(0, Math.max(ch - ch * zoom, ch / 2 - targetY * zoom));
+    canvas.setViewportTransform([zoom, 0, 0, zoom, panX, panY]);
+    setZoomPct(clampedPct);
+    canvas.requestRenderAll();
+  };
+
+  const toggleFocusPlateZoom = () => {
+    if (!canvas) return;
+    if (zoomPct >= 175) {
+      applyStageZoom(100);
+      return;
+    }
+    const cx = safeZone?.left ?? canvas.getWidth() / 2;
+    const cy = safeZone?.top ?? canvas.getHeight() / 2;
+    applyStageZoom(215, cx, cy);
+  };
+
+  const rotateBaseAngle = () => {
+    if (!canvas) return;
+    const nextAngle = ((baseAngle + 90) % 360) as 0 | 90 | 180 | 270;
+    setBaseAngle(nextAngle);
+    baseAngleRef.current = nextAngle;
+    const bg = canvas.backgroundImage;
+    if (bg && typeof bg !== "string") {
+      const w = canvas.getWidth() || 360;
+      const h = canvas.getHeight() || 320;
+      const rotated90 = nextAngle === 90 || nextAngle === 270;
+      const bw = rotated90 ? bg.height || 1 : bg.width || 1;
+      const bh = rotated90 ? bg.width || 1 : bg.height || 1;
+      const scale = Math.min((w * 0.97) / bw, (h * 0.97) / bh);
+      bg.set({
+        left: w / 2,
+        top: h / 2,
+        scaleX: scale,
+        scaleY: scale,
+        angle: nextAngle,
+      });
+      canvas.requestRenderAll();
+    }
+  };
+
+  const togglePanMode = () => {
+    const next = !panMode;
+    setPanMode(next);
+    if (canvas) {
+      canvas.selection = !next;
+      canvas.defaultCursor = next ? "grab" : "default";
+      canvas.requestRenderAll();
+    }
+  };
+
   // ─── SAVE & EXPORT FULFILLMENT ─────────────────────────────────────────────
 
   const handleSave = async () => {
@@ -1010,8 +1181,10 @@ export default function LiveCustomizer({
     setSaving(true);
     setSaveError(null);
 
+    const prevVpt = canvas.viewportTransform ? ([...canvas.viewportTransform] as number[]) : null;
     try {
       canvas.discardActiveObject();
+      canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
       canvas.getObjects().forEach((o) => {
         if (o.name === "safeZone" || o.name === "safeZoneLabel") o.set("opacity", 0);
       });
@@ -1023,6 +1196,9 @@ export default function LiveCustomizer({
         if (o.name === "safeZone") o.set("opacity", 1);
         if (o.name === "safeZoneLabel") o.set("opacity", 0.9);
       });
+      if (prevVpt && prevVpt.length === 6) {
+        canvas.setViewportTransform(prevVpt);
+      }
       canvas.renderAll();
 
       const objects = canvas
@@ -1403,25 +1579,104 @@ export default function LiveCustomizer({
             <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
           </div>
 
-          {/* Floating Stage Pill */}
-          <div className="z-20 mt-2 flex items-center gap-2 whitespace-nowrap rounded-full border border-white/12 bg-black/75 px-3 py-1 text-[11px] text-[#fff8eb]/85 backdrop-blur-md">
-            <span>
-              {userObjects.length} layer{userObjects.length !== 1 ? "s" : ""}
-            </span>
-            <span className="text-white/30">•</span>
-            <span className="font-medium text-[#e5bf68]">Drag or pinch canvas</span>
-            {selectedObject && (
-              <>
-                <span className="text-white/30">•</span>
-                <button
-                  type="button"
-                  onClick={removeSelected}
-                  className="flex items-center gap-1 font-semibold text-red-400 hover:text-red-300"
-                >
-                  <Trash2 className="size-3" /> Delete
-                </button>
-              </>
-            )}
+          {/* Floating Interactive Zoom, Pan & Multi-Angle Stage Bar */}
+          <div className="no-scrollbar z-20 mt-2 flex w-full max-w-full items-center justify-start gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap sm:justify-center">
+            <div className="flex shrink-0 items-center gap-1 rounded-full border border-white/12 bg-black/75 px-2 py-1 text-[11px] text-[#fff8eb]/90 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={toggleFocusPlateZoom}
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold transition-colors ${
+                  zoomPct >= 175
+                    ? "bg-[#c79a32] text-[#230c0f]"
+                    : "text-[#f2d58e] hover:bg-white/10"
+                }`}
+                title="Zoom directly onto engraving plate"
+              >
+                <Focus className="size-3" />
+                <span>{zoomPct >= 175 ? "Reset 1×" : "Focus Plate"}</span>
+              </button>
+              <span className="text-white/25">|</span>
+              <button
+                type="button"
+                disabled={zoomPct <= 100}
+                onClick={() => applyStageZoom(zoomPct - 40)}
+                aria-label="Zoom out"
+                className="grid size-6 place-items-center rounded-full hover:bg-white/10 disabled:opacity-35"
+              >
+                <ZoomOut className="size-3" />
+              </button>
+              <span className="min-w-9 text-center font-mono text-[10px] tabular-nums">
+                {zoomPct}%
+              </span>
+              <button
+                type="button"
+                disabled={zoomPct >= 300}
+                onClick={() => applyStageZoom(zoomPct + 40)}
+                aria-label="Zoom in"
+                className="grid size-6 place-items-center rounded-full hover:bg-white/10 disabled:opacity-35"
+              >
+                <ZoomIn className="size-3" />
+              </button>
+              {zoomPct > 100 ? (
+                <>
+                  <span className="text-white/25">|</span>
+                  <button
+                    type="button"
+                    onClick={togglePanMode}
+                    aria-pressed={panMode}
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                      panMode
+                        ? "bg-[#712125] text-[#fff8eb]"
+                        : "text-[#fff8eb]/80 hover:bg-white/10"
+                    }`}
+                  >
+                    <Hand className="size-3" />
+                    <span>Pan</span>
+                  </button>
+                </>
+              ) : null}
+              <span className="text-white/25">|</span>
+              <button
+                type="button"
+                onClick={rotateBaseAngle}
+                title="Rotate product photo 90°"
+                aria-label="Rotate product photo 90 degrees"
+                className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] text-[#fff8eb]/80 hover:bg-white/10"
+              >
+                <RotateCw className="size-3" />
+                <span>{baseAngle}°</span>
+              </button>
+            </div>
+
+            {baseImages && baseImages.length > 1 && onSelectBaseIndex ? (
+              <div className="flex shrink-0 items-center gap-1 rounded-full border border-white/12 bg-black/75 px-2 py-1 text-[11px] backdrop-blur-md">
+                <span className="px-1 font-mono text-[10px] text-[#fff8eb]/65">Angle:</span>
+                {baseImages.map((src, idx) => (
+                  <button
+                    key={src}
+                    type="button"
+                    onClick={() => onSelectBaseIndex(idx)}
+                    className={`size-5 rounded-full font-mono text-[10px] font-bold transition-colors ${
+                      activeBaseIndex === idx
+                        ? "bg-[#c79a32] text-[#230c0f]"
+                        : "bg-white/10 text-[#fff8eb]/80 hover:bg-white/20"
+                    }`}
+                  >
+                    {idx + 1}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {selectedObject ? (
+              <button
+                type="button"
+                onClick={removeSelected}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-red-400/35 bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-red-400 hover:bg-red-500/15"
+              >
+                <Trash2 className="size-3" /> Delete
+              </button>
+            ) : null}
           </div>
         </section>
 

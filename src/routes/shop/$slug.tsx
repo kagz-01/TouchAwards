@@ -802,6 +802,9 @@ function ProductPage() {
       {studioOpen ? (
         <LiveCustomizer
           baseImage={rawActiveImage}
+          baseImages={rawGallery}
+          activeBaseIndex={Math.min(photo, Math.max(0, rawGallery.length - 1))}
+          onSelectBaseIndex={setPhoto}
           productName={selectedProduct.name}
           materialType={selectedProduct.material}
           defaultPlate={selectedProduct.plate}
