@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { QuoteForm } from "@/components/quote-form";
-import { Eyebrow } from "@/components/ui";
+import { BackLink, Eyebrow } from "@/components/ui";
 import { BRAND, waLink, WHATSAPP_ENQUIRY_TEMPLATE } from "@/lib/brand";
 import { canonicalUrl, serializeJsonLd } from "@/lib/seo";
 
@@ -49,6 +49,13 @@ function ContactPage() {
     <div>
       <section className="hero-obsidian-stage border-b border-[#e5bf68]/20 px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-6xl">
+          <div className="mb-4">
+            <BackLink
+              to="/shop"
+              label="Back to shop"
+              className="border-white/25 bg-white/10 text-[#fff8eb] hover:border-[#e5bf68]"
+            />
+          </div>
           <p className="font-mono text-xs tracking-[0.18em] text-[#f2d58e] uppercase">
             Nairobi Awards Desk
           </p>

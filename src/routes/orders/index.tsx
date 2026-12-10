@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FileCheck2, Package } from "lucide-react";
+import { BackLink } from "@/components/ui";
 import { ORDER_STAGES, useShop, useShopReady } from "@/lib/store";
 import { formatDay, kes } from "@/lib/utils";
 
@@ -22,6 +23,13 @@ function OrdersPage() {
     <div>
       <section className="hero-obsidian-stage border-b border-[#e5bf68]/20 px-4 py-10 sm:px-6 sm:py-12">
         <div className="mx-auto max-w-4xl">
+          <div className="mb-4">
+            <BackLink
+              to="/shop"
+              label="Back to shop"
+              className="border-white/25 bg-white/10 text-[#fff8eb] hover:border-[#e5bf68]"
+            />
+          </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/5 px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
             <Package className="size-3.5" aria-hidden="true" />
             <span>Orders &amp; quotes on this browser</span>

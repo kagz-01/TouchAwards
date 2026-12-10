@@ -17,12 +17,13 @@ export function ProductCard({
 
   const cardInner = (
     <>
-      <div className="relative aspect-square w-full overflow-hidden bg-white">
+      <div className="relative aspect-square w-full overflow-hidden bg-[#f7f3ec]">
         <img
           src={product.image}
           alt={product.name}
           loading="lazy"
-          className="h-full w-full object-contain p-2.5 transition-all duration-500 group-hover:scale-[1.03] sm:p-3"
+          decoding="async"
+          className="relative z-0 h-full w-full object-contain p-2.5 text-transparent transition-all duration-500 group-hover:scale-[1.03] sm:p-3"
         />
         {hoverImage ? (
           <img
@@ -30,23 +31,24 @@ export function ProductCard({
             alt=""
             aria-hidden="true"
             loading="lazy"
-            className="absolute inset-0 h-full w-full bg-white object-contain p-2.5 opacity-0 transition-all duration-500 group-hover:scale-[1.03] group-hover:opacity-100 sm:p-3"
+            decoding="async"
+            className="absolute inset-0 z-0 h-full w-full bg-white object-contain p-2.5 opacity-0 transition-all duration-500 group-hover:scale-[1.03] group-hover:opacity-100 sm:p-3"
           />
         ) : null}
 
         {bulkSelected ? (
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-[#712125] px-2.5 py-1 text-[11px] font-semibold text-[#fffdf8] shadow-sm">
+          <span className="absolute top-3 right-3 z-10 inline-flex items-center gap-1 rounded-full bg-[#712125] px-2.5 py-1 text-[11px] font-semibold text-[#fffdf8] shadow-sm">
             <Check className="size-3" aria-hidden="true" />
             Selected
           </span>
         ) : null}
 
         {product.ready ? (
-          <span className="absolute top-3 left-3 rounded-lg bg-[#c79a32] px-2.5 py-1 text-[11px] font-semibold text-[#230c0f] shadow-xs">
+          <span className="absolute top-3 left-3 z-10 rounded-lg bg-[#c79a32] px-2.5 py-1 text-[11px] font-semibold text-[#230c0f] shadow-xs">
             Stocked blank
           </span>
         ) : product.kenyan ? (
-          <span className="absolute top-3 left-3 rounded-lg bg-[#1b0d0f]/90 px-2.5 py-1 text-[11px] font-semibold text-[#f2d58e] shadow-xs">
+          <span className="absolute top-3 left-3 z-10 rounded-lg bg-[#1b0d0f]/90 px-2.5 py-1 text-[11px] font-semibold text-[#f2d58e] shadow-xs">
             Kenyan
           </span>
         ) : null}

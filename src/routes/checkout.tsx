@@ -176,7 +176,7 @@ function CheckoutPage() {
   }
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:py-10">
+    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 pb-28 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:py-10 lg:pb-10">
       <div>
         <BackLink to="/cart" label="Back to cart" className="mb-4" />
         <nav aria-label="Order progress" className="mb-5 flex items-center gap-2 text-xs sm:gap-3">
@@ -565,6 +565,32 @@ function CheckoutPage() {
           ) : null}
         </div>
       </aside>
+
+      <div className="sticky-bar-glass fixed inset-x-0 bottom-0 z-40 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] text-stone">
+              {priced.deposit ? "50% deposit + delivery" : `Ready ${formatDay(eta)}`}
+            </p>
+            <p className="truncate font-display text-xl font-semibold text-ink tabular-nums">
+              {kes(checkoutDueNow)}
+            </p>
+          </div>
+          <Button
+            type="button"
+            className="brass-sheen min-h-12 shrink-0 rounded-xl px-5"
+            disabled={
+              busy ||
+              (contact.place !== "pickup" &&
+                (deliverySlotsLoading || !selectedDeliverySlot || Boolean(deliverySlotsError)))
+            }
+            onClick={() => void submit()}
+          >
+            <Lock className="size-4" aria-hidden="true" />
+            {busy ? "Opening…" : "Pay securely"}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

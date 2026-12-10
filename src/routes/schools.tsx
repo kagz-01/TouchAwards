@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { QuoteForm } from "@/components/quote-form";
-import { Button, Eyebrow, Field, TextInput } from "@/components/ui";
+import { BackLink, Button, Eyebrow, Field, TextInput } from "@/components/ui";
 import { getProduct, lineTotal } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import { blankEngraving, useShop, useShopReady } from "@/lib/store";
@@ -58,6 +58,9 @@ function SchoolsPage() {
 
   return (
     <div>
+      <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+        <BackLink to="/shop" label="Back to shop" />
+      </div>
       <section className="grid lg:grid-cols-2">
         <div className="bg-paper-deep">
           <img

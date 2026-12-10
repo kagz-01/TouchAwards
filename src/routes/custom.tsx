@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
@@ -13,6 +14,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { BackLink } from "@/components/ui";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import LiveCustomizer, { type CustomizationSavedDetail } from "@/components/LiveCustomizer";
@@ -70,6 +72,7 @@ function CustomPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [pickSearchOpen, setPickSearchOpen] = useState(false);
 
   // Specification state for the chosen product
   const product: Product | undefined =
@@ -388,53 +391,161 @@ function CustomPage() {
 
   return (
     <div className="min-h-screen pb-16">
-      {/* Compact Header + 2-Step Bar */}
-      <div className="surface-bar border-b border-line/60 px-3 py-3 sm:px-6">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-          <div>
+      {/* Page Title Band */}
+      <div className="border-b border-line/40 bg-paper/60 px-3 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
             <p className="font-mono text-[10px] font-semibold tracking-[0.16em] text-brass-deep uppercase">
               Custom Studio · {products.length} Customisable Pieces
             </p>
-            <h1 className="font-display text-xl font-semibold text-ink sm:text-2xl">
+            <h1 className="truncate font-display text-xl font-semibold text-ink sm:text-2xl">
               {view === "pick" ? "Select what to customise" : `Customising: ${product.name}`}
             </h1>
           </div>
+          <BackLink to="/shop" label="Shop" className="min-h-9 shrink-0 px-3 text-xs" />
+        </div>
+      </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setView("pick")}
-              className={cn(
-                "min-h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                view === "pick"
-                  ? "border-ink bg-ink text-cream"
-                  : "surface-card border-line/75 text-ink hover:border-brass",
-              )}
-            >
-              1. Pick Piece ({products.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setView("studio")}
-              className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                view === "studio"
-                  ? "border-ink bg-ink text-cream"
-                  : "surface-card border-line/75 text-ink hover:border-brass",
-              )}
-            >
-              <Sparkles className="size-3.5" />
-              2. Live Studio
-            </button>
+      {/* Sticky Studio Navigation + Quick Filter Strip */}
+      <div className="surface-bar sticky top-[var(--site-header-height,56px)] z-30 border-b border-line/65 px-3 py-2 backdrop-blur-md sm:px-6">
+        <div className="mx-auto max-w-7xl space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              {view === "studio" ? (
+                <button
+                  type="button"
+                  onClick={() => setView("pick")}
+                  aria-label="Back to piece picker"
+                  className="surface-card inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-line/75 px-3 text-xs font-semibold text-ink transition-colors hover:border-brass"
+                >
+                  <ArrowLeft className="size-3.5" aria-hidden="true" />
+                  <span>Pieces</span>
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setView("pick")}
+                className={cn(
+                  "min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors sm:px-3.5",
+                  view === "pick"
+                    ? "border-ink bg-ink text-cream"
+                    : "surface-card border-line/75 text-ink hover:border-brass",
+                )}
+              >
+                1. Pick Piece ({products.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("studio")}
+                className={cn(
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors sm:px-3.5",
+                  view === "studio"
+                    ? "border-ink bg-ink text-cream"
+                    : "surface-card border-line/75 text-ink hover:border-brass",
+                )}
+              >
+                <Sparkles className="size-3.5" />
+                2. Live Studio
+              </button>
+            </div>
+
+            {view === "pick" ? (
+              <button
+                type="button"
+                onClick={() => setPickSearchOpen((v) => !v)}
+                aria-expanded={pickSearchOpen}
+                aria-label={pickSearchOpen ? "Close search bar" : "Search customisable pieces"}
+                className={cn(
+                  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
+                  pickSearchOpen || searchQuery
+                    ? "border-brass bg-paper-deep text-ink"
+                    : "surface-card border-line/75 text-ink hover:border-brass",
+                )}
+              >
+                {pickSearchOpen ? (
+                  <X className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <Search className="size-3.5" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">
+                  {pickSearchOpen ? "Hide search" : "Search"}
+                </span>
+              </button>
+            ) : (
+              <Link
+                to="/shop/$slug"
+                params={{ slug: product.slug }}
+                aria-label="Exit studio to product details"
+                className="surface-card inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-line/75 px-3 text-xs font-medium text-ink-soft no-underline transition-colors hover:border-brass hover:text-ink"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Exit Studio</span>
+              </Link>
+            )}
           </div>
+
+          {view === "pick" && pickSearchOpen ? (
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-stone" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search trophy, plaque, flag, medal, lapel pin, crystal or SKU..."
+                className="surface-soft min-h-10 w-full rounded-xl border border-line/75 pr-9 pl-10 text-base text-ink outline-none focus:border-brass sm:text-sm"
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search query"
+                  className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-lg text-stone hover:text-ink"
+                >
+                  <X className="size-3.5" />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {view === "pick" ? (
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <button
+                type="button"
+                onClick={() => setTypeFilter("all")}
+                className={cn(
+                  "min-h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors",
+                  typeFilter === "all"
+                    ? "border-ink bg-ink text-cream"
+                    : "surface-soft border-line/75 text-ink hover:border-brass",
+                )}
+              >
+                All Pieces ({products.length})
+              </button>
+              {availableTypes.map((type) => (
+                <button
+                  key={type.id}
+                  type="button"
+                  onClick={() => setTypeFilter(type.id)}
+                  className={cn(
+                    "min-h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors",
+                    typeFilter === type.id
+                      ? "border-ink bg-ink text-cream"
+                      : "surface-soft border-line/75 text-ink hover:border-brass",
+                  )}
+                >
+                  {type.label} ({type.count})
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
 
       <div className="mx-auto max-w-7xl px-3 pt-4 sm:px-6">
         {view === "pick" ? (
           <div>
-            {/* Search & Dynamic Category Pills */}
-            <div className="surface-card rounded-2xl border border-line/65 p-3.5 shadow-2xs sm:p-4">
+            {/* Inline Full Search Bar at top of grid for first-glance discoverability */}
+            <div className="surface-card mb-4 rounded-2xl border border-line/65 p-3 shadow-2xs sm:p-3.5">
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-stone" />
                 <input
@@ -442,38 +553,18 @@ function CustomPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search trophy, plaque, flag, medal, lapel pin, crystal or SKU..."
-                  className="surface-soft min-h-11 w-full rounded-xl border border-line/75 pr-4 pl-10 text-sm text-ink outline-none focus:border-brass"
+                  className="surface-soft min-h-11 w-full rounded-xl border border-line/75 pr-10 pl-10 text-base text-ink outline-none focus:border-brass sm:text-sm"
                 />
-              </div>
-
-              <div className="no-scrollbar mt-3 flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                <button
-                  type="button"
-                  onClick={() => setTypeFilter("all")}
-                  className={cn(
-                    "min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                    typeFilter === "all"
-                      ? "border-ink bg-ink text-cream"
-                      : "surface-soft border-line/75 text-ink hover:border-brass",
-                  )}
-                >
-                  All Pieces ({products.length})
-                </button>
-                {availableTypes.map((type) => (
+                {searchQuery ? (
                   <button
-                    key={type.id}
                     type="button"
-                    onClick={() => setTypeFilter(type.id)}
-                    className={cn(
-                      "min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                      typeFilter === type.id
-                        ? "border-ink bg-ink text-cream"
-                        : "surface-soft border-line/75 text-ink hover:border-brass",
-                    )}
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear piece search"
+                    className="absolute top-1/2 right-2.5 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-stone hover:text-ink"
                   >
-                    {type.label} ({type.count})
+                    <X className="size-4" />
                   </button>
-                ))}
+                ) : null}
               </div>
             </div>
 
@@ -493,18 +584,19 @@ function CustomPage() {
                         selected ? "border-[#c79a32] ring-2 ring-[#c79a32]/40" : "border-line/70",
                       )}
                     >
-                      <div className="relative aspect-square w-full overflow-hidden bg-white">
+                      <div className="relative aspect-square w-full overflow-hidden bg-[#f7f3ec]">
                         <img
                           src={item.image}
                           alt={item.name}
                           loading="lazy"
-                          className="h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+                          decoding="async"
+                          className="relative z-0 h-full w-full object-contain p-3 text-transparent transition-transform duration-300 group-hover:scale-105"
                         />
-                        <span className="absolute top-2 left-2 rounded-full bg-[#1b0d0f]/80 px-2 py-0.5 font-mono text-[10px] font-medium text-[#fff8eb]">
+                        <span className="absolute top-2 left-2 z-10 rounded-full bg-[#1b0d0f]/85 px-2 py-0.5 font-mono text-[10px] font-medium text-[#fff8eb] shadow-2xs">
                           ~{item.lead}d
                         </span>
                         {selected ? (
-                          <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-[#c79a32] text-[#230c0f]">
+                          <span className="absolute top-2 right-2 z-10 grid size-6 place-items-center rounded-full bg-[#c79a32] text-[#230c0f] shadow-2xs">
                             <Check className="size-3.5" />
                           </span>
                         ) : null}

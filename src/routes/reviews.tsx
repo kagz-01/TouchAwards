@@ -2,7 +2,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShieldCheck, Sparkles, Star } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Button, Eyebrow, Field, SelectInput, TextArea, TextInput } from "@/components/ui";
+import {
+  BackLink,
+  Button,
+  Eyebrow,
+  Field,
+  SelectInput,
+  TextArea,
+  TextInput,
+} from "@/components/ui";
 import { useCatalog } from "@/lib/catalog/context";
 import { getApprovedCustomerReviews, submitCustomerReview } from "@/lib/reviews/functions";
 import type { CustomerReviewInput } from "@/lib/reviews/input";
@@ -87,6 +95,13 @@ function CustomerReviewsPage() {
         />
         <div className="relative z-10 mx-auto flex max-w-6xl flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
+            <div className="mb-4">
+              <BackLink
+                to="/shop"
+                label="Back to shop"
+                className="border-white/25 bg-white/10 text-[#fff8eb] hover:border-[#e5bf68]"
+              />
+            </div>
             <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/5 px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
               <Sparkles className="size-3.5" aria-hidden="true" />
               <span>From the award table · Moderated feedback</span>

@@ -474,8 +474,20 @@ function CartRow({
       </div>
       {open ? (
         <div className="mt-4 grid gap-3 rounded-xl border-t border-line bg-paper px-3 py-4 sm:px-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-medium text-ink-soft">Recipient names, one per line</span>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close names list"
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-xs font-medium text-ink-soft hover:border-brass hover:text-ink"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+              Done
+            </button>
+          </div>
           <label className="block text-sm text-ink-soft">
-            Recipient names, one per line
+            <span className="sr-only">Recipient names, one per line</span>
             <textarea
               value={namesText}
               onChange={(e) => {

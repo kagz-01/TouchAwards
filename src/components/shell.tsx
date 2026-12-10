@@ -70,7 +70,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const [q, setQ] = useState("");
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const hasFocusedMobileBottomBar =
-    path === "/cart" || (path.startsWith("/shop/") && path !== "/shop/") || isBulkPick;
+    path === "/cart" ||
+    path === "/checkout" ||
+    (path.startsWith("/shop/") && path !== "/shop/") ||
+    isBulkPick;
   const showBottomNav = !open && !hasFocusedMobileBottomBar;
   const hasStickyMobileBar = hasFocusedMobileBottomBar || showBottomNav;
 

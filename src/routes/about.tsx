@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, MapPin, Phone } from "lucide-react";
-import { Eyebrow } from "@/components/ui";
+import { BackLink, Eyebrow } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
 import { canonicalUrl } from "@/lib/seo";
 
@@ -51,6 +51,13 @@ function AboutPage() {
           aria-hidden="true"
         />
         <div className="relative z-10 mx-auto max-w-6xl">
+          <div className="mb-4">
+            <BackLink
+              to="/shop"
+              label="Back to shop"
+              className="border-white/25 bg-white/10 text-[#fff8eb] hover:border-[#e5bf68]"
+            />
+          </div>
           <p className="font-mono text-xs tracking-[0.18em] text-[#f2d58e] uppercase">
             {BRAND.parent}
           </p>

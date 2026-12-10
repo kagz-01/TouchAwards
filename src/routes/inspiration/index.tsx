@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, BookOpen } from "lucide-react";
+import { BackLink } from "@/components/ui";
 import { ARTICLES } from "@/lib/catalog";
 import { canonicalUrl } from "@/lib/seo";
 
@@ -27,6 +28,13 @@ function InspirationIndex() {
           aria-hidden="true"
         />
         <div className="relative z-10 mx-auto max-w-5xl">
+          <div className="mb-4">
+            <BackLink
+              to="/shop"
+              label="Back to shop"
+              className="border-white/25 bg-white/10 text-[#fff8eb] hover:border-[#e5bf68]"
+            />
+          </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/5 px-3 py-1 font-mono text-[11px] tracking-[0.16em] text-[#f2d58e] uppercase">
             <BookOpen className="size-3.5" aria-hidden="true" />
             <span>Field notes &amp; buyer guides · {ARTICLES.length} essays</span>

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Layers, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
-import { CeremonialRule, Eyebrow } from "@/components/ui";
+import { CeremonialRule, Eyebrow, BackLink } from "@/components/ui";
 import { filterProducts, unitPrice, type MaterialId, type Product } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import { usePointerGlowRef, useScrollRevealRef } from "@/lib/motion";
@@ -194,7 +194,7 @@ function MaterialWorkbench({
             <p className="mb-2 font-mono text-[10px] tracking-[0.14em] text-[#fff8eb]/65 uppercase">
               Ready specimens in {activeMaterial.label.toLowerCase()}
             </p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid gap-2 sm:grid-cols-3">
               {activeMaterial.items.slice(0, 3).map((item) => (
                 <Link
                   key={item.slug}
@@ -331,7 +331,31 @@ function CategoriesPage() {
         </div>
       </section>
 
-      <section id="occasion" className="scroll-mt-24 mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <div className="surface-bar sticky top-[var(--site-header-height,56px)] z-30 border-b border-line/65 px-4 py-2 backdrop-blur-md sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2">
+          <BackLink to="/shop" label="Shop" className="min-h-9 shrink-0 px-3 text-xs" />
+          <nav
+            aria-label="Category quick jumps"
+            className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto"
+          >
+            {[
+              ["occasion", "Occasions"],
+              ["material-lab", "Material Lab"],
+              ["award-type", "Silhouettes"],
+            ].map(([id, label]) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                className="surface-card inline-flex min-h-8 shrink-0 items-center rounded-full border border-line/75 px-3 text-xs font-medium text-ink transition-colors hover:border-brass"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </div>
+
+      <section id="occasion" className="scroll-mt-28 mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="flex items-end justify-between gap-4">
           <div>
             <Eyebrow>01 · Choose by occasion</Eyebrow>

@@ -25,7 +25,7 @@ import { toast } from "sonner";
 import LiveCustomizer, { type CustomizationSavedDetail } from "@/components/LiveCustomizer";
 import { AwardPreview } from "@/components/preview";
 import { QuoteForm } from "@/components/quote-form";
-import { TextArea } from "@/components/ui";
+import { TextArea, BackLink } from "@/components/ui";
 import { BRAND, buildBulkWhatsAppMessage, waLink } from "@/lib/brand";
 import { getBrandingMethod, getBrandingProfile } from "@/lib/branding";
 import {
@@ -342,15 +342,18 @@ function BulkPage() {
 
   return (
     <div className="min-h-screen pb-24 lg:pb-12">
-      {/* Compact Header & Stepper Strip */}
-      <div className="surface-bar border-b border-line/60">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+      {/* Compact Header Band */}
+      <div className="border-b border-line/40 bg-paper/60">
+        <div className="mx-auto max-w-7xl px-4 py-3.5 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-brass-deep uppercase">
-                Bulk &amp; Ceremony Orders · 5 to 500+ pcs
-              </p>
-              <h1 className="mt-0.5 font-display text-2xl font-semibold text-ink sm:text-3xl">
+            <div className="min-w-0">
+              <div className="mb-1.5 flex items-center gap-2">
+                <BackLink to="/shop" label="Shop" className="min-h-9 px-3 text-xs" />
+                <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-brass-deep uppercase">
+                  5 to 500+ pcs
+                </p>
+              </div>
+              <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">
                 Bulk Awards Builder
               </h1>
             </div>
@@ -385,9 +388,48 @@ function BulkPage() {
               </button>
             </div>
           </div>
+        </div>
+      </div>
 
-          {/* 4-Step Progress Stepper */}
-          <nav aria-label="Bulk order steps" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {/* Sticky Down-Scroll 4-Step Progress & Live Total Strip */}
+      <div className="surface-bar sticky top-[var(--site-header-height,56px)] z-30 border-b border-line/65 backdrop-blur-md">
+        <div className="mx-auto max-w-7xl px-3 py-2 sm:px-6">
+          <div className="flex items-center justify-between gap-2 pb-2 lg:hidden">
+            <div className="flex items-center gap-2">
+              {step > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setStep((s) => (s === 4 ? 3 : s === 3 ? 2 : 1))}
+                  className="surface-card inline-flex min-h-8 items-center gap-1 rounded-full border border-line px-2.5 text-xs font-semibold text-ink hover:border-brass"
+                >
+                  <ArrowLeft className="size-3.5" aria-hidden="true" />
+                  Back
+                </button>
+              ) : null}
+              <span className="font-mono text-[11px] font-semibold text-stone">
+                Step 0{step}/04 · {orderQty} pcs
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs font-bold text-brass-deep tabular-nums">
+                {kes(total)}
+              </span>
+              {step < 4 ? (
+                <button
+                  type="button"
+                  onClick={() => setStep((s) => (s === 1 ? 2 : s === 2 ? 3 : 4))}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full bg-[#c79a32] px-3 text-xs font-bold text-[#230c0f]"
+                >
+                  Next <ArrowRight className="size-3" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <nav
+            aria-label="Bulk order steps"
+            className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2"
+          >
             {STEPS.map((item) => {
               const isCurrent = step === item.id;
               const isPast = step > item.id;
@@ -401,7 +443,7 @@ function BulkPage() {
                   }}
                   aria-current={isCurrent ? "step" : undefined}
                   className={cn(
-                    "flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors duration-150 sm:text-sm",
+                    "flex min-h-10 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors duration-150 sm:min-h-11 sm:gap-2.5 sm:px-3 sm:text-sm",
                     isCurrent
                       ? "border-ink bg-ink text-cream shadow-xs"
                       : isPast
@@ -411,7 +453,7 @@ function BulkPage() {
                 >
                   <span
                     className={cn(
-                      "grid size-6 shrink-0 place-items-center rounded-full font-mono text-[11px]",
+                      "grid size-5 shrink-0 place-items-center rounded-full font-mono text-[10px] sm:size-6 sm:text-[11px]",
                       isCurrent
                         ? "bg-[#c79a32] font-bold text-[#230c0f]"
                         : isPast
@@ -419,7 +461,7 @@ function BulkPage() {
                           : "border border-line/80 text-stone",
                     )}
                   >
-                    {isPast ? <Check className="size-3.5" /> : item.short}
+                    {isPast ? <Check className="size-3" /> : item.short}
                   </span>
                   <span className="truncate">{item.label}</span>
                 </button>
@@ -1051,6 +1093,20 @@ function BulkPage() {
 
                   {quoteMode ? (
                     <div className="surface-soft mt-4 rounded-2xl border border-line/70 p-4 sm:p-5">
+                      <div className="mb-3 flex items-center justify-between gap-2 border-b border-line/50 pb-2.5">
+                        <p className="font-mono text-[11px] font-semibold tracking-wider text-brass-deep uppercase">
+                          Formal LPO / Proforma Request
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setQuoteMode(false)}
+                          aria-label="Close formal quote form"
+                          className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line px-2.5 text-xs font-medium text-ink-soft hover:border-brass hover:text-ink"
+                        >
+                          <X className="size-3.5" aria-hidden="true" />
+                          Close
+                        </button>
+                      </div>
                       <QuoteForm context={quoteContext} />
                     </div>
                   ) : null}

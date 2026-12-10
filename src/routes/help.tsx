@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronDown, MessageCircle } from "lucide-react";
+import { BackLink } from "@/components/ui";
 import { BRAND, waLink } from "@/lib/brand";
 import { canonicalUrl } from "@/lib/seo";
 
@@ -115,13 +116,33 @@ function HelpPage() {
         </div>
       </section>
 
+      <div className="surface-bar sticky top-[var(--site-header-height,56px)] z-30 border-b border-line/65 px-4 py-2 backdrop-blur-md sm:px-6">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2">
+          <BackLink to="/shop" label="Shop" className="min-h-9 shrink-0 px-3 text-xs" />
+          <nav
+            aria-label="Help quick topics"
+            className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto"
+          >
+            {SECTIONS.map((s) => (
+              <a
+                key={`sticky-${s.id}`}
+                href={`#${s.id}`}
+                className="surface-card inline-flex min-h-8 shrink-0 items-center rounded-full border border-line/75 px-3 text-xs font-medium text-ink transition-colors hover:border-brass"
+              >
+                {s.title.split(" ")[0]}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </div>
+
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
         <div className="grid gap-3">
           {SECTIONS.map((section) => (
             <details
               key={section.id}
               id={section.id}
-              className="group scroll-mt-24 rounded-2xl border border-line bg-cream px-5 py-3 shadow-(--shadow-border)"
+              className="group scroll-mt-32 rounded-2xl border border-line bg-cream px-5 py-3 shadow-(--shadow-border)"
               open={section.id === "delivery"}
             >
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-display text-xl marker:hidden">

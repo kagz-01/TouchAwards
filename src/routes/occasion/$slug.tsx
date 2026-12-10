@@ -68,8 +68,20 @@ function OccasionPage() {
 
   return (
     <div>
-      <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-        <BackLink to="/categories" label="Back to categories" />
+      <div className="surface-bar sticky top-[var(--site-header-height,56px)] z-30 border-b border-line/65 px-4 py-2 backdrop-blur-md sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2">
+          <BackLink to="/categories" label="Categories" className="min-h-9 shrink-0 px-3 text-xs" />
+          <div className="flex items-center gap-2">
+            <Link
+              to="/shop"
+              search={{ occasion: occasion.id }}
+              className="brass-sheen inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#c79a32] px-3.5 text-xs font-semibold text-[#230c0f] no-underline hover:bg-[#d8ab43]"
+            >
+              Shop {occasion.short} ({occasionProducts.length})
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
       </div>
       <section className="hero-obsidian-stage border-b border-[#e5bf68]/20">
         <div className="mx-auto grid max-w-6xl lg:grid-cols-2">
