@@ -74,6 +74,7 @@
     -moz-osx-font-smoothing: grayscale;
     background: var(--theme-gradient);
     color: var(--color-ink);
+    overflow-x: clip;
   }
   body {
     font-family: var(--font-sans);
@@ -81,6 +82,7 @@
     color: var(--color-ink);
     line-height: 1.5;
     text-wrap: pretty;
+    overflow-x: clip;
   }
   h1,
   h2,
@@ -580,6 +582,24 @@ footer,
 :root[data-theme="dark"] .sticky-bar-glass {
   background: rgb(27 13 15 / 92%);
   box-shadow: 0 -12px 32px rgb(0 0 0 / 38%);
+}
+
+.mobile-bottom-nav-glass {
+  border-color: color-mix(in srgb, var(--color-brass) 24%, var(--color-line));
+  background: rgb(255 253 248 / 90%);
+  box-shadow:
+    0 12px 36px rgb(113 33 37 / 14%),
+    0 1px 0 rgb(255 255 255 / 70%) inset;
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+:root[data-theme="dark"] .mobile-bottom-nav-glass {
+  border-color: rgb(229 191 104 / 22%);
+  background: rgb(22 10 12 / 90%);
+  box-shadow:
+    0 14px 40px rgb(0 0 0 / 48%),
+    0 1px 0 rgb(242 213 138 / 10%) inset;
 }
 
 @supports not (backdrop-filter: blur(1px)) {

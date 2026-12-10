@@ -709,8 +709,8 @@ function CustomPage() {
             if (e.target === e.currentTarget) setSwitcherOpen(false);
           }}
         >
-          <div className="surface-card flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-line/65 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-line/60 px-4 py-3.5 sm:px-5">
+          <div className="surface-card flex max-h-[85svh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-line/65 shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-line/60 px-4 py-3.5 sm:px-5">
               <div>
                 <h2 className="font-display text-lg font-semibold text-ink sm:text-xl">
                   Switch Piece ({products.length})
@@ -729,15 +729,15 @@ function CustomPage() {
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-2 border-b border-line/50 px-4 py-3 sm:px-5">
-              <div className="relative min-w-44 flex-1">
+            <div className="flex shrink-0 flex-wrap gap-2 border-b border-line/50 px-4 py-3 sm:px-5">
+              <div className="relative min-w-40 flex-1">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search award, flag, pin or SKU..."
-                  className="surface-soft min-h-10 w-full rounded-xl border border-line/75 pr-3 pl-9 text-sm text-ink outline-none focus:border-brass"
+                  className="surface-soft min-h-10 w-full rounded-xl border border-line/75 pr-3 pl-9 text-base text-ink outline-none focus:border-brass sm:text-sm"
                 />
               </div>
               <select
@@ -754,37 +754,39 @@ function CustomPage() {
               </select>
             </div>
 
-            <div className="grid flex-1 grid-cols-2 gap-3 overflow-y-auto p-4 sm:grid-cols-3 sm:p-5">
-              {filteredProducts.map((item) => {
-                const isSelected = item.slug === product.slug;
-                return (
-                  <button
-                    key={item.slug}
-                    type="button"
-                    onClick={() => chooseProduct(item, true)}
-                    className={cn(
-                      "surface-soft flex flex-col overflow-hidden rounded-2xl border text-left transition-all hover:border-brass",
-                      isSelected ? "border-[#c79a32] ring-2 ring-[#c79a32]/45" : "border-line/70",
-                    )}
-                  >
-                    <div className="aspect-square w-full bg-white">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="h-full w-full object-contain p-2"
-                      />
-                    </div>
-                    <div className="p-2.5 sm:p-3">
-                      <p className="line-clamp-2 font-display text-xs font-semibold text-ink sm:text-sm">
-                        {item.name}
-                      </p>
-                      <p className="mt-1 font-mono text-xs font-bold text-brass-deep tabular-nums">
-                        {kes(unitPrice(item, 1, item.sized ? "classic" : undefined))}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="min-h-0 flex-1 overflow-y-auto p-3.5 sm:p-5">
+              <div className="grid auto-rows-max content-start grid-cols-2 gap-3 sm:grid-cols-3">
+                {filteredProducts.map((item) => {
+                  const isSelected = item.slug === product.slug;
+                  return (
+                    <button
+                      key={item.slug}
+                      type="button"
+                      onClick={() => chooseProduct(item, true)}
+                      className={cn(
+                        "surface-soft flex flex-col overflow-hidden rounded-2xl border text-left transition-all hover:border-brass",
+                        isSelected ? "border-[#c79a32] ring-2 ring-[#c79a32]/45" : "border-line/70",
+                      )}
+                    >
+                      <div className="aspect-square w-full shrink-0 bg-white">
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          className="h-full w-full object-contain p-2"
+                        />
+                      </div>
+                      <div className="min-w-0 p-2.5 sm:p-3">
+                        <p className="line-clamp-2 font-display text-xs font-semibold text-ink sm:text-sm">
+                          {item.name}
+                        </p>
+                        <p className="mt-1 font-mono text-xs font-bold text-brass-deep tabular-nums">
+                          {kes(unitPrice(item, 1, item.sized ? "classic" : undefined))}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>

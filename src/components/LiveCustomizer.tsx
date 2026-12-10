@@ -1445,9 +1445,11 @@ export default function LiveCustomizer({
             <button
               type="button"
               onClick={onChangePiece}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[11px] font-semibold text-[#f2d58e] transition-colors hover:border-[#e5bf68] hover:bg-white/10 sm:px-2.5 sm:text-xs"
+              aria-label="Change award piece"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 text-[11px] font-semibold text-[#f2d58e] transition-colors hover:border-[#e5bf68] hover:bg-white/10 sm:text-xs"
             >
-              <ArrowLeft className="size-3.5" />
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              <span className="sm:hidden">Switch</span>
               <span className="hidden sm:inline">Change Piece</span>
             </button>
           ) : null}
@@ -2217,13 +2219,7 @@ export default function LiveCustomizer({
           )}
 
           {inspectorFooter ? (
-            <div
-              className={`shrink-0 border-t border-white/10 bg-[#12080a] p-3.5 md:p-4 ${
-                mode === "embedded"
-                  ? "sticky bottom-0 z-30 rounded-b-3xl md:static md:rounded-none"
-                  : ""
-              }`}
-            >
+            <div className="shrink-0 rounded-b-3xl border-t border-white/10 bg-[#12080a] p-3.5 md:rounded-none md:p-4">
               {inspectorFooter}
             </div>
           ) : null}

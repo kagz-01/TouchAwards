@@ -1,5 +1,16 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+  Award,
+  BookOpen,
+  Briefcase,
+  ChevronRight,
+  FileText,
+  GraduationCap,
+  HeartHandshake,
+  Home,
+  Layers,
+  LayoutGrid,
+  MapPin,
   Menu,
   MessageCircle,
   Moon,
@@ -7,7 +18,12 @@ import {
   Phone,
   Search,
   ShoppingBag,
+  Sparkles,
+  Star,
   Sun,
+  Trophy,
+  Truck,
+  Users,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -37,6 +53,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const count = useShop((s) => s.cart.reduce((sum, line) => sum + line.qty, 0));
   const compare = useShop((s) => s.compare);
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const isBulkPick = useRouterState({
+    select: (s) =>
+      s.location.pathname === "/shop" && String(s.location.href ?? "").includes("bulkPick=1"),
+  });
   const scrolled = useScrolled(12);
   const [open, setOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -45,16 +65,14 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const desktopSearchRef = useRef<HTMLInputElement>(null);
   const mobileInlineSearchRef = useRef<HTMLInputElement>(null);
-  const mobileSearchRef = useRef<HTMLInputElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const hasStickyMobileBar =
-    path === "/cart" ||
-    path === "/bulk" ||
-    path === "/custom" ||
-    (path.startsWith("/shop/") && path !== "/shop/");
+  const hasFocusedMobileBottomBar =
+    path === "/cart" || (path.startsWith("/shop/") && path !== "/shop/") || isBulkPick;
+  const showBottomNav = !open && !hasFocusedMobileBottomBar;
+  const hasStickyMobileBar = hasFocusedMobileBottomBar || showBottomNav;
 
   useEffect(() => {
     const saved =
@@ -151,7 +169,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
     };
 
     updateMenuPosition();
-    mobileSearchRef.current?.focus();
     window.addEventListener("resize", updateMenuPosition);
     document.addEventListener("keydown", onKeyDown);
 
@@ -204,18 +221,26 @@ export function SiteShell({ children }: { children: ReactNode }) {
     { to: "/reviews" as const, label: "Reviews" },
   ];
 
+  const occasionMeta: Record<string, { icon: typeof Briefcase; hint: string }> = {
+    corporate: { icon: Briefcase, hint: "Milestone & leadership" },
+    school: { icon: GraduationCap, hint: "Prize-giving & honour" },
+    sports: { icon: Trophy, hint: "Cups, shields & medals" },
+    community: { icon: Users, hint: "Clubs & faith honours" },
+    personal: { icon: HeartHandshake, hint: "Retirement & tributes" },
+  };
+
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <Toaster position="top-center" />
       <div className="bg-ink text-cream">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5 text-xs sm:px-6 sm:py-2">
-          <p>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 text-[11px] sm:px-6 sm:py-2 sm:text-xs">
+          <p className="min-w-0 truncate">
             <span className="sm:hidden">{announcement.mobile}</span>
             <span className="hidden sm:inline">{announcement.desktop}</span>
           </p>
           <a
             href={`tel:${BRAND.phoneTel}`}
-            className="tabular-nums underline-offset-2 hover:underline"
+            className="shrink-0 tabular-nums underline-offset-2 hover:underline"
           >
             {BRAND.phoneDisplay}
           </a>
@@ -240,11 +265,14 @@ export function SiteShell({ children }: { children: ReactNode }) {
           scrolled && "header-crystal-scrolled",
         )}
       >
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-3">
+        <div className="mx-auto flex max-w-6xl items-center gap-1.5 px-3 py-2 sm:gap-3 sm:px-6 sm:py-3">
           <button
             ref={menuButtonRef}
             type="button"
-            className="grid size-11 place-items-center lg:hidden"
+            className={cn(
+              "grid size-10 shrink-0 place-items-center rounded-xl transition-colors sm:size-11 lg:hidden",
+              open ? "bg-ink text-cream" : "text-ink hover:bg-paper-deep/60",
+            )}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-navigation"
@@ -261,7 +289,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <img
               src="/Logo/T-A-logo.png"
               alt="TouchAwards — Recognize, Celebrate, Inspire"
-              className="header-brand-logo h-auto w-28 max-w-full shrink-0 object-contain sm:w-32 lg:w-36"
+              className="header-brand-logo h-auto w-24 max-w-full shrink-0 object-contain sm:w-32 lg:w-36"
             />
           </Link>
           <nav className="ml-3 hidden items-center gap-1 rounded-full border border-line/70 bg-paper/60 p-1 lg:flex">
@@ -343,7 +371,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
               });
             }}
             className={cn(
-              "grid size-11 shrink-0 place-items-center rounded-xl border transition-colors lg:hidden",
+              "grid size-10 shrink-0 place-items-center rounded-xl border transition-colors sm:size-11 lg:hidden",
               mobileSearchOpen
                 ? "border-brass bg-paper-deep text-ink"
                 : "border-line bg-paper/50 text-ink hover:border-brass hover:bg-paper/80",
@@ -356,7 +384,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <Link
             to="/orders"
             className={cn(
-              "hidden size-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-medium transition-colors sm:inline-flex xl:w-auto",
+              "inline-flex size-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border text-sm font-medium transition-colors sm:size-11 sm:px-3 xl:w-auto",
+              hasFocusedMobileBottomBar && "hidden lg:inline-flex",
               path.startsWith("/orders") || path.startsWith("/proof")
                 ? "border-ink bg-ink text-cream"
                 : "border-line bg-paper/50 text-ink hover:border-brass hover:bg-paper/80",
@@ -370,7 +399,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={toggleTheme}
-            className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-paper/50 text-ink transition-colors hover:border-brass hover:bg-paper/80"
+            className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-paper/50 text-ink transition-colors hover:border-brass hover:bg-paper/80 sm:size-11"
             aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
             title={theme === "light" ? "Dark theme" : "Light theme"}
           >
@@ -378,7 +407,12 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </button>
           <Link
             to="/cart"
-            className="relative inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-line bg-paper/50 text-ink transition-colors hover:border-brass hover:bg-paper/80 xl:w-auto xl:px-3"
+            className={cn(
+              "relative items-center justify-center gap-2 rounded-xl border border-line bg-paper/50 text-ink transition-colors hover:border-brass hover:bg-paper/80 xl:w-auto xl:px-3",
+              hasFocusedMobileBottomBar
+                ? "inline-flex size-10 shrink-0 sm:size-11"
+                : "hidden size-11 shrink-0 lg:inline-flex",
+            )}
             aria-label={count > 0 ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart"}
           >
             <ShoppingBag className="size-5" />
@@ -427,137 +461,206 @@ export function SiteShell({ children }: { children: ReactNode }) {
           ref={mobileMenuRef}
           role="dialog"
           aria-modal="true"
-          aria-label="Main menu"
-          className="mobile-menu-glass fixed inset-x-0 bottom-0 z-50 overflow-y-auto overscroll-contain border-t border-line px-4 pb-8 pt-4 shadow-2xl lg:hidden"
+          aria-label="Browse occasions and support"
+          className="mobile-menu-glass fixed inset-x-0 bottom-0 z-50 overflow-y-auto overscroll-contain border-t border-line px-4 pt-4 pb-10 shadow-2xl lg:hidden"
           style={{ top: mobileMenuTop }}
         >
-          <div className="mx-auto max-w-6xl">
-            <form onSubmit={onSearch} className="relative mb-6">
-              <label htmlFor="mobile-award-search" className="sr-only">
-                Search awards
-              </label>
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone" />
-              <input
-                ref={mobileSearchRef}
-                id="mobile-award-search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search awards"
-                className="min-h-11 w-full rounded-md border border-line bg-cream pr-3 pl-10 text-base outline-none focus:border-brass focus:ring-2 focus:ring-brass/30"
-              />
-            </form>
+          <div className="mx-auto max-w-2xl space-y-5">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                setMobileSearchOpen(true);
+                window.setTimeout(() => mobileInlineSearchRef.current?.focus(), 60);
+              }}
+              className="surface-card flex min-h-12 w-full items-center gap-3 rounded-2xl border border-line px-4 text-left text-sm text-stone shadow-2xs transition-colors hover:border-brass"
+            >
+              <Search className="size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">Search trophies, crystal, plaques…</span>
+              <span className="shrink-0 rounded-lg bg-paper-deep px-2.5 py-1 font-mono text-[11px] font-semibold text-brass-deep">
+                Find
+              </span>
+            </button>
 
-            <nav aria-label="Mobile navigation" className="space-y-6">
-              <section aria-labelledby="mobile-explore-heading">
-                <h2
-                  id="mobile-explore-heading"
-                  className="mb-2 text-xs font-semibold tracking-[0.16em] text-stone uppercase"
-                >
-                  Explore
-                </h2>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    {
-                      to: "/" as const,
-                      label: "Home",
-                      active: path === "/",
-                    },
-                    {
-                      to: "/categories" as const,
-                      label: "Categories",
-                      active: path === "/categories" || path.startsWith("/occasion/"),
-                    },
-                    {
-                      to: "/shop" as const,
-                      label: "Shop",
-                      active: path === "/shop" || path.startsWith("/shop/"),
-                    },
-                  ].map((item) => (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      aria-current={item.active ? "page" : undefined}
+            <nav aria-label="Mobile directory" className="space-y-5">
+              <section aria-labelledby="mobile-occasions-heading">
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <h2
+                    id="mobile-occasions-heading"
+                    className="font-mono text-[11px] font-semibold tracking-[0.16em] text-stone uppercase"
+                  >
+                    Browse by occasion
+                  </h2>
+                  <Link
+                    to="/categories"
+                    className="inline-flex items-center gap-0.5 text-xs font-semibold text-brass-deep hover:underline"
+                  >
+                    View all <ChevronRight className="size-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {occasions.map((occasion) => {
+                    const meta = occasionMeta[occasion.id];
+                    const Icon = meta?.icon ?? Award;
+                    const active = path === `/occasion/${occasion.id}`;
+                    return (
+                      <Link
+                        key={occasion.id}
+                        to="/occasion/$slug"
+                        params={{ slug: occasion.id }}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex min-h-[4.25rem] items-center gap-2.5 rounded-2xl border p-2.5 transition-colors",
+                          active
+                            ? "border-brass bg-paper-deep text-ink shadow-2xs"
+                            : "surface-card border-line text-ink hover:border-brass",
+                        )}
+                      >
+                        <span className="surface-soft grid size-9 shrink-0 place-items-center rounded-xl border border-line/70 text-brass-deep">
+                          <Icon className="size-4" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-semibold text-ink">
+                            {occasion.short}
+                          </span>
+                          <span className="block truncate text-[11px] text-ink-soft">
+                            {meta?.hint ?? "Explore pieces"}
+                          </span>
+                        </span>
+                      </Link>
+                    );
+                  })}
+                  <Link
+                    to="/categories"
+                    aria-current={path === "/categories" ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-[4.25rem] items-center gap-2.5 rounded-2xl border p-2.5 transition-colors",
+                      path === "/categories"
+                        ? "border-ink bg-ink text-cream"
+                        : "border-brass/40 bg-paper-deep/70 text-ink hover:border-brass",
+                    )}
+                  >
+                    <span
                       className={cn(
-                        "grid min-h-12 place-items-center rounded-md border px-1 text-center text-sm font-medium transition-colors",
-                        item.active
-                          ? "border-ink bg-ink text-cream"
-                          : "border-line bg-cream text-ink hover:border-brass",
+                        "grid size-9 shrink-0 place-items-center rounded-xl",
+                        path === "/categories" ? "bg-white/15 text-cream" : "bg-ink text-cream",
                       )}
                     >
-                      {item.label}
-                    </Link>
-                  ))}
+                      <LayoutGrid className="size-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold">All Awards</span>
+                      <span
+                        className={cn(
+                          "block truncate text-[11px]",
+                          path === "/categories" ? "text-cream/80" : "text-ink-soft",
+                        )}
+                      >
+                        Full catalog
+                      </span>
+                    </span>
+                  </Link>
                 </div>
               </section>
 
-              <section aria-labelledby="mobile-occasions-heading">
+              <section aria-labelledby="mobile-quick-jumps-heading">
                 <h2
-                  id="mobile-occasions-heading"
-                  className="mb-2 text-xs font-semibold tracking-[0.16em] text-stone uppercase"
+                  id="mobile-quick-jumps-heading"
+                  className="mb-2 font-mono text-[11px] font-semibold tracking-[0.16em] text-stone uppercase"
                 >
-                  Shop by occasion
+                  Quick filters
                 </h2>
-                <div className="grid grid-cols-2 gap-2">
-                  {occasions.map((occasion) => (
-                    <Link
-                      key={occasion.id}
-                      to="/occasion/$slug"
-                      params={{ slug: occasion.id }}
-                      aria-current={path === `/occasion/${occasion.id}` ? "page" : undefined}
-                      className={cn(
-                        "flex min-h-12 items-center rounded-md border px-3 text-sm transition-colors",
-                        path === `/occasion/${occasion.id}`
-                          ? "border-brass bg-paper-deep text-ink"
-                          : "border-line bg-cream text-ink hover:border-brass",
-                      )}
-                    >
-                      {occasion.short}
-                    </Link>
-                  ))}
+                <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                  <Link
+                    to="/shop"
+                    search={{ ready: "1" }}
+                    className="surface-card inline-flex min-h-10 shrink-0 items-center rounded-full border border-line px-3.5 text-xs font-medium text-ink transition-colors hover:border-brass"
+                  >
+                    48h Express Blanks
+                  </Link>
+                  <Link
+                    to="/shop"
+                    search={{ budget: "under-3500" }}
+                    className="surface-card inline-flex min-h-10 shrink-0 items-center rounded-full border border-line px-3.5 text-xs font-medium text-ink transition-colors hover:border-brass"
+                  >
+                    Under KSh 3,500
+                  </Link>
+                  <Link
+                    to="/shop"
+                    search={{ kenyan: "1" }}
+                    className="surface-card inline-flex min-h-10 shrink-0 items-center rounded-full border border-line px-3.5 text-xs font-medium text-ink transition-colors hover:border-brass"
+                  >
+                    Kenyan Craft
+                  </Link>
+                  <Link
+                    to="/shop"
+                    search={{ sort: "best" }}
+                    className="surface-card inline-flex min-h-10 shrink-0 items-center rounded-full border border-line px-3.5 text-xs font-medium text-ink transition-colors hover:border-brass"
+                  >
+                    Best Sellers
+                  </Link>
                 </div>
               </section>
 
               <section aria-labelledby="mobile-more-heading">
                 <h2
                   id="mobile-more-heading"
-                  className="mb-2 text-xs font-semibold tracking-[0.16em] text-stone uppercase"
+                  className="mb-2 font-mono text-[11px] font-semibold tracking-[0.16em] text-stone uppercase"
                 >
-                  More
+                  Orders, guides &amp; support
                 </h2>
-                <div className="grid grid-cols-2 gap-1">
-                  {links.map((link) => (
-                    <Link
-                      key={link.to}
-                      to={link.to}
-                      aria-current={path === link.to ? "page" : undefined}
-                      className="flex min-h-11 items-center rounded-md px-3 text-sm text-ink hover:bg-cream"
-                    >
-                      {link.label}
-                    </Link>
-                  ))}
-                  <Link
-                    to="/schools"
-                    aria-current={path === "/schools" ? "page" : undefined}
-                    className="flex min-h-11 items-center rounded-md px-3 text-sm text-ink hover:bg-cream"
-                  >
-                    For schools & sports
-                  </Link>
-                  <Link
-                    to="/orders"
-                    aria-current={path === "/orders" ? "page" : undefined}
-                    className="flex min-h-11 items-center rounded-md px-3 text-sm text-ink hover:bg-cream"
-                  >
-                    Your orders
-                  </Link>
-                  <Link
-                    to="/inspiration"
-                    aria-current={path === "/inspiration" ? "page" : undefined}
-                    className="flex min-h-11 items-center rounded-md px-3 text-sm text-ink hover:bg-cream"
-                  >
-                    Guides
-                  </Link>
+                <div className="surface-card divide-y divide-line/60 overflow-hidden rounded-2xl border border-line">
+                  {[
+                    { to: "/orders" as const, label: "Your orders & proofs", icon: PackageCheck },
+                    { to: "/schools" as const, label: "For schools & sports", icon: Trophy },
+                    { to: "/reviews" as const, label: "Client reviews", icon: Star },
+                    { to: "/help" as const, label: "Delivery & proofing help", icon: Truck },
+                    {
+                      to: "/inspiration" as const,
+                      label: "Engraving & award guides",
+                      icon: BookOpen,
+                    },
+                    { to: "/contact" as const, label: "Request written quote", icon: FileText },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    const active = path === item.to || path.startsWith(`${item.to}/`);
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex min-h-12 items-center gap-3 px-4 text-sm font-medium transition-colors",
+                          active ? "bg-paper-deep text-ink" : "text-ink hover:bg-paper-deep/50",
+                        )}
+                      >
+                        <Icon className="size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                        <ChevronRight className="size-4 shrink-0 text-stone" aria-hidden="true" />
+                      </Link>
+                    );
+                  })}
                 </div>
               </section>
+
+              <div className="surface-soft flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/80 p-3.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <MapPin className="size-4 shrink-0 text-brass-deep" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-ink">
+                      Park Towers showroom, Nairobi CBD
+                    </p>
+                    <p className="truncate text-[11px] text-ink-soft">{BRAND.hours}</p>
+                  </div>
+                </div>
+                <a
+                  href={`tel:${BRAND.phoneTel}`}
+                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-ink px-3.5 text-xs font-semibold text-cream tabular-nums"
+                >
+                  <Phone className="size-3.5" aria-hidden="true" />
+                  Call desk
+                </a>
+              </div>
             </nav>
           </div>
         </div>
@@ -597,7 +700,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
       ) : null}
       {path === "/" ? (
         <footer
-          className={cn("border-t border-line bg-ink text-cream", compare.length > 0 && "pb-16")}
+          className={cn(
+            "border-t border-line bg-ink text-cream",
+            showBottomNav && "pb-24 lg:pb-0",
+            compare.length > 0 && "pb-28 lg:pb-16",
+          )}
         >
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-4">
             <div className="md:col-span-2">
@@ -688,8 +795,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
         <footer
           className={cn(
             "border-t border-line bg-paper text-ink-soft",
-            hasStickyMobileBar && "pb-20 lg:pb-0",
-            compare.length > 0 && "pb-16",
+            hasStickyMobileBar && "pb-24 lg:pb-0",
+            compare.length > 0 && "pb-28 lg:pb-16",
           )}
         >
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs sm:px-6">
@@ -729,22 +836,116 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </div>
         </footer>
       )}
+      {showBottomNav ? (
+        <nav
+          aria-label="Primary mobile navigation"
+          className="fixed inset-x-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom,0px))] z-40 lg:hidden"
+        >
+          <div className="mobile-bottom-nav-glass mx-auto flex max-w-md items-center gap-1 rounded-[26px] border p-1.5">
+            {[
+              {
+                to: "/" as const,
+                label: "Home",
+                icon: Home,
+                active: path === "/",
+                badge: 0,
+              },
+              {
+                to: "/shop" as const,
+                label: "Shop",
+                icon: Award,
+                active:
+                  path === "/shop" ||
+                  path.startsWith("/shop/") ||
+                  path === "/categories" ||
+                  path.startsWith("/occasion/"),
+                badge: 0,
+              },
+              {
+                to: "/custom" as const,
+                label: "Studio",
+                icon: Sparkles,
+                active: path === "/custom",
+                badge: 0,
+              },
+              {
+                to: "/bulk" as const,
+                label: "Bulk",
+                icon: Layers,
+                active: path === "/bulk",
+                badge: 0,
+              },
+              {
+                to: "/cart" as const,
+                label: "Cart",
+                icon: ShoppingBag,
+                active: path === "/cart",
+                badge: ready ? count : 0,
+              },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <Link
+                  key={tab.to}
+                  to={tab.to}
+                  aria-current={tab.active ? "page" : undefined}
+                  aria-label={
+                    tab.badge > 0
+                      ? `${tab.label}, ${tab.badge} ${tab.badge === 1 ? "item" : "items"}`
+                      : tab.label
+                  }
+                  className={cn(
+                    "relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 transition-all duration-200",
+                    tab.active
+                      ? "bg-ink text-cream shadow-sm"
+                      : "text-ink-soft hover:bg-paper-deep/70 hover:text-ink",
+                  )}
+                >
+                  <span className="relative">
+                    <Icon className="size-[1.15rem] shrink-0" aria-hidden="true" />
+                    {tab.badge > 0 ? (
+                      <span
+                        className={cn(
+                          "absolute -top-1.5 -right-2.5 grid min-w-4 h-4 place-items-center rounded-full px-1 text-[10px] font-bold leading-none tabular-nums shadow-xs",
+                          tab.active
+                            ? "bg-brass text-[#230c0f]"
+                            : "bg-brass text-[#230c0f] ring-2 ring-paper",
+                        )}
+                      >
+                        {tab.badge > 99 ? "99+" : tab.badge}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-[11px] leading-none whitespace-nowrap",
+                      tab.active ? "font-semibold" : "font-medium",
+                    )}
+                  >
+                    {tab.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      ) : null}
       {!open && path !== "/custom" ? (
         <a
           href={waLink(WHATSAPP_ENQUIRY_TEMPLATE)}
           className={cn(
-            "fixed right-4 z-50 grid size-14 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_8px_24px_rgb(37_211_102/38%)] transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-[0_12px_30px_rgb(37_211_102/48%)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#25d366] sm:right-6",
+            "fixed right-3.5 z-40 grid size-11 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_8px_24px_rgb(37_211_102/38%)] transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-[0_12px_30px_rgb(37_211_102/48%)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#25d366] sm:right-6 lg:size-14",
             compare.length > 0 && hasStickyMobileBar
               ? "bottom-40 lg:bottom-20"
               : compare.length > 0 || hasStickyMobileBar
-                ? "bottom-24 lg:bottom-6"
+                ? "bottom-[calc(5.15rem+env(safe-area-inset-bottom,0px))] lg:bottom-6"
                 : "bottom-6",
           )}
           aria-label="Chat with us on WhatsApp"
           title="Chat with us on WhatsApp"
         >
-          <MessageCircle className="size-7" aria-hidden="true" />
-          <Phone className="absolute size-3.5" strokeWidth={2.5} aria-hidden="true" />
+          <MessageCircle className="size-5 lg:size-7" aria-hidden="true" />
+          <Phone className="absolute size-2.5 lg:size-3.5" strokeWidth={2.5} aria-hidden="true" />
         </a>
       ) : null}
     </div>
