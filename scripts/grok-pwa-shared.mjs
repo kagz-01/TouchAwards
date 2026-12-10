@@ -118,9 +118,7 @@ export function publicAppHost(hostHeader) {
  * app — Envoy rewrites it to `*.vercel.app`.
  */
 export function resolvePublicHost(hostHeader) {
-  return (
-    publicAppHost(process.env?.VITE_PUBLIC_HOSTNAME) || publicAppHost(hostHeader)
-  );
+  return publicAppHost(process.env?.VITE_PUBLIC_HOSTNAME) || publicAppHost(hostHeader);
 }
 
 export function isInstallQuery(url) {
@@ -159,10 +157,18 @@ export function stripInstallParams(url) {
 }
 
 export function renderInstallPageHtml(template, { host, url } = {}) {
-  const appName = isAdminPath(url) ? ADMIN_APP_NAME : appNameFromHost(host);
+  const admin = isAdminPath(url);
+  const appName = admin ? ADMIN_APP_NAME : appNameFromHost(host);
   return String(template)
     .replaceAll("{{APP_NAME}}", escapeHtml(appName))
-    .replaceAll("{{APP_URL}}", escapeHtml(stripInstallParams(url)));
+    .replaceAll("{{APP_URL}}", escapeHtml(stripInstallParams(url)))
+    .replaceAll("{{MANIFEST_HREF}}", admin ? ADMIN_MANIFEST_PATH : "/__grok/manifest.webmanifest")
+    .replaceAll(
+      "{{APPLE_TOUCH_ICON}}",
+      admin ? "/icons/desk-apple-touch-icon.png" : "/icons/apple-touch-icon.png",
+    )
+    .replaceAll("{{FAVICON_HREF}}", admin ? "/icons/desk-favicon-32.png" : "/icons/favicon-32.png")
+    .replaceAll("{{THEME_COLOR}}", admin ? "#1b0d0f" : "#712125");
 }
 
 export function renderAdminWebManifest() {
@@ -176,6 +182,7 @@ export function renderAdminWebManifest() {
       start_url: "/admin",
       scope: "/admin",
       display: "standalone",
+      orientation: "portrait-primary",
       background_color: "#1b0d0f",
       theme_color: "#1b0d0f",
       categories: ["business", "productivity"],
@@ -420,7 +427,10 @@ export function siteHasCustomCard(site = {}) {
  * Otherwise empty — caller emits the og.grok.me placeholder.
  */
 export function resolveOgCardAsset(site = {}, cwd = process.cwd()) {
-  return ogCardPublicPath(cwd) || (detectCustomOgCard(cwd, site) ? String(site.image ?? "").trim() || "/og.jpg" : "");
+  return (
+    ogCardPublicPath(cwd) ||
+    (detectCustomOgCard(cwd, site) ? String(site.image ?? "").trim() || "/og.jpg" : "")
+  );
 }
 
 /** Stamp `card=custom` when public/og.jpg or public/og.png is on disk. */
@@ -539,14 +549,18 @@ export function injectGrokPwaHead(html, ctx = {}) {
   if (!readGrokExtensionsEnabled()) next = stripGrokExtensionsScript(next);
 
   const expectedManifest = admin ? ADMIN_MANIFEST_PATH : "/__grok/manifest.webmanifest";
-  const expectedAppleIcon = admin ? "/icons/desk-apple-touch-icon.png" : "/icons/apple-touch-icon.png";
+  const expectedAppleIcon = admin
+    ? "/icons/desk-apple-touch-icon.png"
+    : "/icons/apple-touch-icon.png";
   const missing = grokPwaHeadTags(appName, { admin })
     .filter(([key]) => {
       if (key === "manifest") {
         return !next.includes(`href="${expectedManifest}"`) && !next.includes('rel="manifest"');
       }
       if (key === "apple-touch-icon") {
-        return !next.includes(`href="${expectedAppleIcon}"`) && !next.includes('rel="apple-touch-icon"');
+        return (
+          !next.includes(`href="${expectedAppleIcon}"`) && !next.includes('rel="apple-touch-icon"')
+        );
       }
       return !next.includes(`name="${key}"`);
     })

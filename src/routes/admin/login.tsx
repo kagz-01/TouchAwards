@@ -91,9 +91,11 @@ function AdminDeskLoginPage() {
       <Toaster position="top-center" />
       <div className="w-full max-w-sm">
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl border border-[#e5bf68]/45 bg-linear-to-br from-[#712125] to-[#35191c] font-display text-lg font-bold tracking-tight text-[#fff5e4] shadow-[0_12px_32px_rgb(0_0_0/45%)]">
-            TA
-          </div>
+          <img
+            src="/icons/desk-icon-192.png?v=3"
+            alt="TouchAwards Desk"
+            className="mx-auto mb-4 size-16 rounded-2xl shadow-[0_12px_32px_rgb(0_0_0/45%)]"
+          />
           <p className="font-mono text-[11px] font-semibold tracking-[0.22em] text-[#e5bf68] uppercase">
             TouchAwards Desk
           </p>

@@ -18,6 +18,7 @@ import {
   PanelLeft,
   PanelLeftClose,
   Search,
+  Smartphone,
   Star,
   Sun,
   Truck,
@@ -145,6 +146,8 @@ function AdminLayout() {
   const [actorLabel, setActorLabel] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
@@ -178,21 +181,6 @@ function AdminLayout() {
   );
 
   useEffect(() => {
-    if (!commandOpen || sessionState !== "authorized") return;
-    const trimmed = commandQuery.trim();
-    if (trimmed.length < 2) {
-      setLiveResults(null);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void quickSearchAdminDesk({ data: { query: trimmed } })
-        .then(setLiveResults)
-        .catch(() => setLiveResults(null));
-    }, 200);
-    return () => window.clearTimeout(timer);
-  }, [commandOpen, commandQuery, sessionState]);
-
-  useEffect(() => {
     const saved =
       window.localStorage.getItem("touchawards-theme") ??
       window.localStorage.getItem("touchline-theme");
@@ -208,21 +196,6 @@ function AdminLayout() {
   }, []);
 
   useEffect(() => {
-    if (!commandOpen || sessionState !== "authorized") return;
-    const trimmed = commandQuery.trim();
-    if (trimmed.length < 2) {
-      setLiveResults(null);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void quickSearchAdminDesk({ data: { query: trimmed } })
-        .then(setLiveResults)
-        .catch(() => setLiveResults(null));
-    }, 200);
-    return () => window.clearTimeout(timer);
-  }, [commandOpen, commandQuery, sessionState]);
-
-  useEffect(() => {
     setMobileOpen(false);
     setAlertsOpen(false);
     for (const group of NAV_GROUPS) {
@@ -233,30 +206,26 @@ function AdminLayout() {
   }, [pathname, isActive]);
 
   useEffect(() => {
-    if (!commandOpen || sessionState !== "authorized") return;
-    const trimmed = commandQuery.trim();
-    if (trimmed.length < 2) {
-      setLiveResults(null);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void quickSearchAdminDesk({ data: { query: trimmed } })
-        .then(setLiveResults)
-        .catch(() => setLiveResults(null));
-    }, 200);
-    return () => window.clearTimeout(timer);
-  }, [commandOpen, commandQuery, sessionState]);
-
-  useEffect(() => {
-    // Isolate TouchAwards Desk as a standalone PWA (/admin scope, separate manifest & SW).
+    // Isolate TouchAwards Desk as a standalone PWA (/admin scope, dedicated manifest, icons & SW).
     const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (manifestLink) manifestLink.setAttribute("href", "/manifest-admin.webmanifest");
     const appleIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
-    if (appleIcon) appleIcon.setAttribute("href", "/icons/desk-apple-touch-icon.png");
+    if (appleIcon) appleIcon.setAttribute("href", "/icons/desk-apple-touch-icon.png?v=3");
     const appleTitle = document.querySelector<HTMLMetaElement>(
       'meta[name="apple-mobile-web-app-title"]',
     );
     if (appleTitle) appleTitle.setAttribute("content", "TouchAwards Desk");
+    document
+      .querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="shortcut icon"]')
+      .forEach((el) => {
+        el.setAttribute("href", "/icons/desk-favicon-32.png?v=3");
+        el.setAttribute("type", "image/png");
+      });
+
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    setIsStandalone(standalone);
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw-admin.js", { scope: "/admin" }).catch(() => undefined);
@@ -266,7 +235,10 @@ function AdminLayout() {
       event.preventDefault();
       setInstallPrompt(event as BeforeInstallPromptEvent);
     };
-    const onAppInstalled = () => setInstallPrompt(null);
+    const onAppInstalled = () => {
+      setInstallPrompt(null);
+      setIsStandalone(true);
+    };
     window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
     window.addEventListener("appinstalled", onAppInstalled);
     return () => {
@@ -323,21 +295,6 @@ function AdminLayout() {
   }, [isLoginPage, navigate, pathname]);
 
   useEffect(() => {
-    if (!commandOpen || sessionState !== "authorized") return;
-    const trimmed = commandQuery.trim();
-    if (trimmed.length < 2) {
-      setLiveResults(null);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void quickSearchAdminDesk({ data: { query: trimmed } })
-        .then(setLiveResults)
-        .catch(() => setLiveResults(null));
-    }, 200);
-    return () => window.clearTimeout(timer);
-  }, [commandOpen, commandQuery, sessionState]);
-
-  useEffect(() => {
     if (isLoginPage || sessionState !== "authorized") return;
     let active = true;
     void getAdminOrderOverview()
@@ -349,21 +306,6 @@ function AdminLayout() {
       active = false;
     };
   }, [isLoginPage, pathname, sessionState]);
-
-  useEffect(() => {
-    if (!commandOpen || sessionState !== "authorized") return;
-    const trimmed = commandQuery.trim();
-    if (trimmed.length < 2) {
-      setLiveResults(null);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void quickSearchAdminDesk({ data: { query: trimmed } })
-        .then(setLiveResults)
-        .catch(() => setLiveResults(null));
-    }, 200);
-    return () => window.clearTimeout(timer);
-  }, [commandOpen, commandQuery, sessionState]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -379,26 +321,12 @@ function AdminLayout() {
         setCommandOpen(false);
         setMobileOpen(false);
         setAlertsOpen(false);
+        setShowInstallHelp(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
-
-  useEffect(() => {
-    if (!commandOpen || sessionState !== "authorized") return;
-    const trimmed = commandQuery.trim();
-    if (trimmed.length < 2) {
-      setLiveResults(null);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void quickSearchAdminDesk({ data: { query: trimmed } })
-        .then(setLiveResults)
-        .catch(() => setLiveResults(null));
-    }, 200);
-    return () => window.clearTimeout(timer);
-  }, [commandOpen, commandQuery, sessionState]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -434,13 +362,18 @@ function AdminLayout() {
   }
 
   async function handleInstallDeskApp() {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const choice = await installPrompt.userChoice.catch(() => ({ outcome: "dismissed" as const }));
-    if (choice.outcome === "accepted") {
-      setInstallPrompt(null);
-      toast.success("Installing TouchAwards Desk…");
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice.catch(() => ({
+        outcome: "dismissed" as const,
+      }));
+      if (choice.outcome === "accepted") {
+        setInstallPrompt(null);
+        toast.success("Installing TouchAwards Desk…");
+      }
+      return;
     }
+    setShowInstallHelp(true);
   }
 
   function handleExpandSidebar() {
@@ -484,9 +417,11 @@ function AdminLayout() {
             onClick={onCloseMobile}
             className="flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-[#e5bf68]"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-[#712125] to-[#c79a32] font-display text-sm font-bold text-white shadow-xs">
-              TA
-            </span>
+            <img
+              src="/icons/desk-icon-192.png?v=3"
+              alt="TouchAwards Desk"
+              className="size-9 shrink-0 rounded-xl object-cover shadow-xs"
+            />
             {!collapsed ? (
               <span className="min-w-0">
                 <span className="block truncate font-display text-base leading-tight text-white">
@@ -679,13 +614,13 @@ function AdminLayout() {
         </nav>
 
         <div className="shrink-0 space-y-1 border-t border-white/10 p-2.5">
-          {installPrompt ? (
+          {!isStandalone ? (
             <button
               type="button"
               onClick={() => void handleInstallDeskApp()}
               title="Install TouchAwards Desk app"
               className={cn(
-                "flex min-h-10 w-full items-center rounded-xl border border-[#e5bf68]/35 bg-[#e5bf68]/10 text-xs font-semibold text-[#e5bf68] transition-colors hover:bg-[#e5bf68]/18",
+                "flex min-h-10 w-full items-center rounded-xl border border-[#e5bf68]/35 bg-[#e5bf68]/12 text-xs font-semibold text-[#e5bf68] transition-colors hover:bg-[#e5bf68]/20",
                 collapsed ? "justify-center px-0" : "justify-between px-3",
               )}
             >
@@ -693,17 +628,19 @@ function AdminLayout() {
               <Download className="size-4 shrink-0" aria-hidden="true" />
             </button>
           ) : null}
-          <Link
-            to="/"
-            title="Open live storefront"
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open live storefront in a new tab"
             className={cn(
-              "flex min-h-10 items-center rounded-xl text-xs font-medium text-white/72 transition-colors hover:bg-white/8 hover:text-white",
+              "flex min-h-10 items-center rounded-xl text-xs font-medium text-white/72 no-underline transition-colors hover:bg-white/8 hover:text-white",
               collapsed ? "justify-center px-0" : "justify-between px-3",
             )}
           >
             {!collapsed ? <span>Open Live Storefront</span> : null}
             <ArrowUpRight className="size-4 shrink-0 text-[#e5bf68]" aria-hidden="true" />
-          </Link>
+          </a>
           <button
             type="button"
             disabled={signingOut}
@@ -1179,6 +1116,79 @@ function AdminLayout() {
               {filteredCommands.length === 0 ? (
                 <p className="py-6 text-center text-sm text-stone">No matching workspace</p>
               ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* TouchAwards Desk PWA Install Help Modal */}
+      {showInstallHelp ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={() => setShowInstallHelp(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Install TouchAwards Desk"
+            className="surface-card w-full max-w-sm space-y-4 rounded-2xl border border-line p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/icons/desk-icon-192.png?v=3"
+                  alt="TouchAwards Desk"
+                  className="size-10 rounded-xl"
+                />
+                <div>
+                  <h3 className="font-display text-lg font-semibold text-ink">
+                    Install TouchAwards Desk
+                  </h3>
+                  <p className="text-[11px] text-stone">Dedicated Admin Console App (/admin)</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowInstallHelp(false)}
+                aria-label="Close install help"
+                className="rounded-lg p-1.5 text-stone hover:text-ink"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <div className="space-y-2.5 text-xs leading-relaxed text-ink-soft">
+              <p>
+                <strong className="text-ink">Desktop / Android Chrome:</strong> Open{" "}
+                <code className="font-mono text-[11px] text-ink">/admin</code> directly (not via the
+                storefront tab), then tap{" "}
+                <strong className="text-ink">⋮ → Install page as app</strong> or{" "}
+                <strong className="text-ink">Add to Home screen</strong>.
+              </p>
+              <p>
+                <strong className="text-ink">iPhone / iPad Safari:</strong> Open{" "}
+                <code className="font-mono text-[11px] text-ink">/admin</code> → tap{" "}
+                <strong className="text-ink">Share</strong> →{" "}
+                <strong className="text-ink">Add to Home Screen</strong>.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <a
+                href="/admin"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-paper px-3 text-xs font-semibold text-ink no-underline hover:border-brass"
+              >
+                <Smartphone className="size-3.5" />
+                Open /admin Clean
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowInstallHelp(false)}
+                className="min-h-10 flex-1 rounded-xl bg-[#712125] px-3 text-xs font-bold text-[#fff8eb]"
+              >
+                Got it
+              </button>
             </div>
           </div>
         </div>

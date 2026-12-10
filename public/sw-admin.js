@@ -1,10 +1,12 @@
 // TouchAwards Desk Admin PWA Service Worker (isolated strictly to /admin scope)
-const ADMIN_CACHE = "touchawards-desk-v1";
+const ADMIN_CACHE = "touchawards-desk-v2";
 const ADMIN_ASSETS = [
   "/manifest-admin.webmanifest",
   "/icons/desk-icon-192.png",
   "/icons/desk-icon-512.png",
   "/icons/desk-apple-touch-icon.png",
+  "/icons/desk-favicon-32.png",
+  "/icons/desk-favicon-48.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -16,13 +18,15 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key.startsWith("touchawards-desk-") && key !== ADMIN_CACHE)
-          .map((key) => caches.delete(key)),
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith("touchawards-desk-") && key !== ADMIN_CACHE)
+            .map((key) => caches.delete(key)),
+        ),
       ),
-    ),
   );
   self.clients.claim();
 });

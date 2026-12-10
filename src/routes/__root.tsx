@@ -44,11 +44,35 @@ export const Route = createRootRoute({
         },
       ],
       links: [
-        { rel: "icon", type: "image/png", sizes: "48x48", href: "/icons/favicon-48.png?v=2" },
-        { rel: "icon", type: "image/png", sizes: "32x32", href: "/icons/favicon-32.png?v=2" },
-        { rel: "icon", type: "image/png", sizes: "16x16", href: "/icons/favicon-16.png?v=2" },
-        { rel: "icon", type: "image/svg+xml", href: "/favicon.svg?v=2" },
-        { rel: "shortcut icon", href: "/favicon.ico?v=2" },
+        ...(isAdmin
+          ? [
+              {
+                rel: "icon",
+                type: "image/png",
+                sizes: "192x192",
+                href: "/icons/desk-icon-192.png?v=3",
+              },
+              {
+                rel: "icon",
+                type: "image/png",
+                sizes: "48x48",
+                href: "/icons/desk-favicon-48.png?v=3",
+              },
+              {
+                rel: "icon",
+                type: "image/png",
+                sizes: "32x32",
+                href: "/icons/desk-favicon-32.png?v=3",
+              },
+              { rel: "shortcut icon", href: "/icons/desk-favicon-32.png?v=3" },
+            ]
+          : [
+              { rel: "icon", type: "image/png", sizes: "48x48", href: "/icons/favicon-48.png?v=2" },
+              { rel: "icon", type: "image/png", sizes: "32x32", href: "/icons/favicon-32.png?v=2" },
+              { rel: "icon", type: "image/png", sizes: "16x16", href: "/icons/favicon-16.png?v=2" },
+              { rel: "icon", type: "image/svg+xml", href: "/favicon.svg?v=2" },
+              { rel: "shortcut icon", href: "/favicon.ico?v=2" },
+            ]),
         { rel: "stylesheet", href: appCss },
         { rel: "preconnect", href: "https://fonts.googleapis.com" },
         { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
@@ -63,7 +87,7 @@ export const Route = createRootRoute({
         {
           rel: "apple-touch-icon",
           sizes: "180x180",
-          href: isAdmin ? "/icons/desk-apple-touch-icon.png" : "/icons/apple-touch-icon.png",
+          href: isAdmin ? "/icons/desk-apple-touch-icon.png?v=3" : "/icons/apple-touch-icon.png",
         },
       ],
     };
