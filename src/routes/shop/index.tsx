@@ -49,6 +49,7 @@ export const Route = createFileRoute("/shop/")({
     for (const key of KEYS) {
       const value = search[key];
       if (typeof value === "string" && value) out[key] = value;
+      else if (typeof value === "number" && Number.isFinite(value)) out[key] = String(value);
     }
     return out;
   },

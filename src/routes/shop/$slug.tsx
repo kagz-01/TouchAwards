@@ -804,6 +804,7 @@ function ProductPage() {
           baseImage={rawActiveImage}
           productName={selectedProduct.name}
           materialType={selectedProduct.material}
+          defaultPlate={selectedProduct.plate}
           initialLines={engraving.lines}
           initialMethod={engraving.brandingMethod}
           initialBulkNames={names}

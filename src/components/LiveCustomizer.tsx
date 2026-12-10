@@ -5,6 +5,7 @@ import {
   AlignLeft,
   AlignRight,
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   Bold,
   Building2,
@@ -21,6 +22,7 @@ import {
   Plus,
   RefreshCw,
   RotateCw,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Type,
@@ -32,7 +34,7 @@ import {
 import type { fabric } from "fabric";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import type { BrandingMethodId } from "@/lib/branding";
-import type { MaterialId } from "@/lib/catalog";
+import type { MaterialId, Plate } from "@/lib/catalog";
 
 // ─── TYPES & CONFIG ──────────────────────────────────────────────────────────
 
@@ -72,10 +74,14 @@ interface LiveCustomizerProps {
   mode?: "modal" | "embedded";
   productName?: string;
   materialType?: MaterialId | "default";
+  defaultPlate?: Plate;
   initialLines?: string[];
   initialMethod?: string;
   initialBulkNames?: string[];
   primaryLabel?: string;
+  defaultTab?: "specs" | "text" | "logo" | "method" | "align" | "bulk";
+  specsTabContent?: React.ReactNode;
+  onChangePiece?: () => void;
   headerRight?: React.ReactNode;
   inspectorFooter?: React.ReactNode;
   onBulkNamesChange?: (names: string[]) => void;
@@ -190,11 +196,23 @@ function resolveInitialMethod(
   return "laser";
 }
 
-function getZoneRect(preset: "center" | "wide" | "plate" | "full", w: number, h: number) {
+function parsePct(value: string | undefined, fallback: number): number {
+  if (!value) return fallback;
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) && parsed >= 0 && parsed <= 100 ? parsed : fallback;
+}
+
+function getZoneRect(
+  preset: "center" | "wide" | "plate" | "full",
+  w: number,
+  h: number,
+  plate?: Plate,
+) {
   if (preset === "wide") {
     return {
       width: w * 0.86,
       height: h * 0.52,
+      left: w / 2,
       top: h / 2,
       label: "WIDE STAGE ZONE",
     };
@@ -203,6 +221,7 @@ function getZoneRect(preset: "center" | "wide" | "plate" | "full", w: number, h:
     return {
       width: Math.min(w * 0.58, 280),
       height: Math.min(h * 0.58, 280),
+      left: w / 2,
       top: h / 2,
       label: "CENTER FACE ZONE",
     };
@@ -211,13 +230,35 @@ function getZoneRect(preset: "center" | "wide" | "plate" | "full", w: number, h:
     return {
       width: w * 0.92,
       height: h * 0.9,
+      left: w / 2,
       top: h / 2,
       label: "FULL CANVAS ZONE",
+    };
+  }
+  if (plate) {
+    const widthPct = Math.max(22, Math.min(92, parsePct(plate.width, 48))) / 100;
+    const heightPct = Math.max(16, Math.min(82, parsePct(plate.height, 24))) / 100;
+    const leftPct = parsePct(plate.left, 26) / 100;
+    const topPct = parsePct(plate.top, 66) / 100;
+    const zoneW = Math.max(64, w * widthPct);
+    const zoneH = Math.max(44, h * heightPct);
+    const centerLeft = Math.min(
+      w - zoneW / 2 - 4,
+      Math.max(zoneW / 2 + 4, w * leftPct + zoneW / 2),
+    );
+    const centerTop = Math.min(h - zoneH / 2 - 4, Math.max(zoneH / 2 + 4, h * topPct + zoneH / 2));
+    return {
+      width: zoneW,
+      height: zoneH,
+      left: centerLeft,
+      top: centerTop,
+      label: "CALIBRATED PLATE ZONE",
     };
   }
   return {
     width: w * 0.64,
     height: h * 0.26,
+    left: w / 2,
     top: h * 0.72,
     label: "LOWER PLATE PRINT ZONE",
   };
@@ -229,10 +270,14 @@ export default function LiveCustomizer({
   mode = "modal",
   productName = "Custom Award",
   materialType = "crystal",
+  defaultPlate,
   initialLines,
   initialMethod,
   initialBulkNames,
   primaryLabel,
+  defaultTab,
+  specsTabContent,
+  onChangePiece,
   headerRight,
   inspectorFooter,
   onBulkNamesChange,
@@ -241,6 +286,11 @@ export default function LiveCustomizer({
   const starterLabel = initialLines?.find((l) => l.trim().length > 0)?.trim() || "Recipient Name";
   const starterLabelRef = useRef(starterLabel);
   starterLabelRef.current = starterLabel;
+  const starterInk = defaultPlate?.ink === "paper" ? "#FFFFFF" : "#1B0D0F";
+  const starterInkRef = useRef(starterInk);
+  starterInkRef.current = starterInk;
+  const defaultPlateRef = useRef(defaultPlate);
+  defaultPlateRef.current = defaultPlate;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -257,12 +307,15 @@ export default function LiveCustomizer({
   guidePresetRef.current = guidePreset;
 
   const [selectedObject, setSelectedObject] = useState<fabric.Object | null>(null);
-  const [activeTab, setActiveTab] = useState<"text" | "logo" | "method" | "align" | "bulk">("text");
+  const [activeTab, setActiveTab] = useState<
+    "specs" | "text" | "logo" | "method" | "align" | "bulk"
+  >(defaultTab ?? (specsTabContent ? "specs" : "text"));
+  const [, setLayerRevision] = useState(0);
 
   const [textInput, setTextInput] = useState(starterLabel);
   const [selectedFont, setSelectedFont] = useState(FONTS[0].value);
-  const [fontSize, setFontSize] = useState(26);
-  const [textColor, setTextColor] = useState("#1B0D0F");
+  const [fontSize, setFontSize] = useState(24);
+  const [textColor, setTextColor] = useState(starterInk);
   const [isBold, setIsBold] = useState(true);
   const [isItalic, setIsItalic] = useState(false);
   const [textAlign, setTextAlign] = useState<"left" | "center" | "right">("center");
@@ -270,6 +323,7 @@ export default function LiveCustomizer({
   const [brandingMethod, setBrandingMethod] = useState(() =>
     resolveInitialMethod(initialMethod, materialType),
   );
+  const [preserveLogoColor, setPreserveLogoColor] = useState(false);
   const [logoScalePct, setLogoScalePct] = useState(100);
   const logoBaseWidthRef = useRef<number>(150);
 
@@ -319,10 +373,10 @@ export default function LiveCustomizer({
       });
       canvasInstance = c;
 
-      const zone = getZoneRect("plate", w, h);
+      const zone = getZoneRect("plate", w, h, defaultPlateRef.current);
 
       const sz = new fabricLib.Rect({
-        left: w / 2,
+        left: zone.left,
         top: zone.top,
         originX: "center",
         originY: "center",
@@ -340,7 +394,7 @@ export default function LiveCustomizer({
       setSafeZone(sz);
 
       const szLabel = new fabricLib.Text(zone.label, {
-        left: w / 2 - zone.width / 2 + 4,
+        left: zone.left - zone.width / 2 + 4,
         top: Math.max(4, zone.top - zone.height / 2 - 16),
         fontSize: 10,
         fontWeight: "700",
@@ -353,15 +407,16 @@ export default function LiveCustomizer({
       });
       c.add(szLabel);
 
+      const starterSize = Math.max(15, Math.min(24, Math.round(w * 0.048)));
       const starterText = new fabricLib.IText(starterLabelRef.current, {
-        left: w / 2,
+        left: zone.left,
         top: zone.top,
         originX: "center",
         originY: "center",
         fontFamily: FONTS[0].value,
-        fontSize: 26,
+        fontSize: starterSize,
         fontWeight: "bold",
-        fill: "#1B0D0F",
+        fill: starterInkRef.current,
         transparentCorners: false,
         cornerColor: "#712125",
         cornerSize: 14,
@@ -372,6 +427,8 @@ export default function LiveCustomizer({
       c.add(starterText);
       c.setActiveObject(starterText);
       setSelectedObject(starterText);
+      setFontSize(starterSize);
+      setLayerRevision((r) => r + 1);
       c.renderAll();
 
       c.on("object:moving", (e) => {
@@ -440,9 +497,9 @@ export default function LiveCustomizer({
         }
 
         if (guidePresetRef.current !== "custom") {
-          const nextZone = getZoneRect(guidePresetRef.current, nw, nh);
+          const nextZone = getZoneRect(guidePresetRef.current, nw, nh, defaultPlateRef.current);
           sz.set({
-            left: nw / 2,
+            left: nextZone.left,
             top: nextZone.top,
             width: nextZone.width,
             height: nextZone.height,
@@ -475,6 +532,50 @@ export default function LiveCustomizer({
       if (canvasInstance) canvasInstance.dispose();
     };
   }, [mounted]);
+
+  // Re-calibrate plate zone smoothly whenever the selected piece changes
+  const plateTop = defaultPlate?.top;
+  const plateLeft = defaultPlate?.left;
+  const plateWidth = defaultPlate?.width;
+  const plateHeight = defaultPlate?.height;
+  const plateInk = defaultPlate?.ink;
+
+  useEffect(() => {
+    if (!canvas || !safeZone || guidePresetRef.current !== "plate") return;
+    const w = canvas.getWidth() || 360;
+    const h = canvas.getHeight() || 320;
+    const nextPlate: Plate | undefined =
+      plateTop && plateLeft && plateWidth
+        ? {
+            top: plateTop,
+            left: plateLeft,
+            width: plateWidth,
+            height: plateHeight,
+            ink: plateInk ?? "ink",
+          }
+        : undefined;
+    const nextZone = getZoneRect("plate", w, h, nextPlate);
+    safeZone.set({
+      left: nextZone.left,
+      top: nextZone.top,
+      width: nextZone.width,
+      height: nextZone.height,
+      scaleX: 1,
+      scaleY: 1,
+    });
+    safeZone.setCoords();
+    const lbl = canvas.getObjects().find((o) => o.name === "safeZoneLabel") as
+      fabric.Text | undefined;
+    if (lbl) {
+      const bound = safeZone.getBoundingRect();
+      lbl.set({
+        text: nextZone.label,
+        left: bound.left + 4,
+        top: Math.max(4, bound.top - 16),
+      });
+    }
+    canvas.requestRenderAll();
+  }, [canvas, safeZone, plateTop, plateLeft, plateWidth, plateHeight, plateInk]);
 
   // ─── SWAP BASE TROPHY PHOTO WITHOUT RESETTING USER LAYERS ──────────────────
   useEffect(() => {
@@ -550,13 +651,17 @@ export default function LiveCustomizer({
 
   // ─── TEXT CONTROLS ─────────────────────────────────────────────────────────
 
-  const addNewText = (initial = "Citation Line") => {
+  const addNewText = (initial = "Citation Line"): fabric.IText | null => {
     const fabricLib = fabricModRef.current;
-    if (!canvas || !safeZone || !fabricLib) return;
+    if (!canvas || !safeZone || !fabricLib) return null;
     const sb = safeZone.getBoundingRect();
+    const existingTextCount = canvas
+      .getObjects()
+      .filter((o) => o.type === "i-text" || o.type === "text").length;
+    const verticalOffset = existingTextCount > 0 ? Math.min(28, existingTextCount * 14) : 0;
     const t = new fabricLib.IText(initial, {
       left: sb.left + sb.width / 2,
-      top: sb.top + sb.height / 2,
+      top: Math.min(sb.top + sb.height - 12, sb.top + sb.height / 2 + verticalOffset),
       originX: "center",
       originY: "center",
       fontFamily: selectedFont,
@@ -576,8 +681,10 @@ export default function LiveCustomizer({
     canvas.setActiveObject(t);
     setSelectedObject(t);
     setTextInput(initial);
+    setLayerRevision((r) => r + 1);
     canvas.renderAll();
     setActiveTab("text");
+    return t;
   };
 
   const getOrCreateActiveText = (fallbackText: string): fabric.IText | null => {
@@ -593,15 +700,14 @@ export default function LiveCustomizer({
       setSelectedObject(existing);
       return existing;
     }
-    addNewText(fallbackText);
-    return null;
+    return addNewText(fallbackText);
   };
 
   const handleTextChange = (val: string) => {
     setTextInput(val);
     const active = getOrCreateActiveText(val || "Recipient Name");
     if (active && canvas) {
-      active.set("text", val || " ");
+      active.set("text", val);
       canvas.renderAll();
     }
   };
@@ -665,9 +771,18 @@ export default function LiveCustomizer({
 
   // ─── LOGO & IMAGE CONTROLS ─────────────────────────────────────────────────
 
-  const applyBrandingFilter = (img: fabric.Image, method: string) => {
+  const applyBrandingFilter = (
+    img: fabric.Image,
+    method: string,
+    keepOriginal = preserveLogoColor,
+  ) => {
     const fabricLib = fabricModRef.current;
     if (!img || !fabricLib) return;
+    if (keepOriginal || method === "full_color") {
+      img.filters = [];
+      img.applyFilters();
+      return;
+    }
     const filters: fabric.IBaseFilter[] = [];
     if (method === "laser" || method === "sandblast") {
       filters.push(
@@ -727,6 +842,7 @@ export default function LiveCustomizer({
           canvas.setActiveObject(group);
           setSelectedObject(group);
           setLogoScalePct(100);
+          setLayerRevision((r) => r + 1);
           canvas.renderAll();
           setActiveTab("logo");
         });
@@ -750,6 +866,7 @@ export default function LiveCustomizer({
           canvas.setActiveObject(img);
           setSelectedObject(img);
           setLogoScalePct(100);
+          setLayerRevision((r) => r + 1);
           canvas.renderAll();
           setActiveTab("logo");
         });
@@ -870,6 +987,7 @@ export default function LiveCustomizer({
     canvas.discardActiveObject();
     canvas.renderAll();
     setSelectedObject(null);
+    setLayerRevision((r) => r + 1);
   };
 
   const clearCanvas = () => {
@@ -882,6 +1000,7 @@ export default function LiveCustomizer({
     canvas.renderAll();
     setSelectedObject(null);
     setTextInput("");
+    setLayerRevision((r) => r + 1);
   };
 
   // ─── SAVE & EXPORT FULFILLMENT ─────────────────────────────────────────────
@@ -1015,10 +1134,10 @@ export default function LiveCustomizer({
     if (!canvas || !safeZone) return;
     const w = canvas.getWidth();
     const h = canvas.getHeight();
-    const zone = getZoneRect(preset, w, h);
+    const zone = getZoneRect(preset, w, h, defaultPlateRef.current);
 
     safeZone.set({
-      left: w / 2,
+      left: zone.left,
       top: zone.top,
       width: zone.width,
       height: zone.height,
@@ -1093,52 +1212,94 @@ export default function LiveCustomizer({
         .filter(Boolean)
     : [];
 
+  const textLayers = userObjects.filter(
+    (o) => o.type === "i-text" || o.type === "text",
+  ) as fabric.IText[];
+
+  const selectCanvasObject = (obj: fabric.Object) => {
+    if (!canvas) return;
+    canvas.setActiveObject(obj);
+    setSelectedObject(obj);
+    if (obj.type === "i-text" || obj.type === "text") {
+      const t = obj as fabric.IText;
+      setTextInput(t.text || "");
+      setSelectedFont(t.fontFamily || FONTS[0].value);
+      setFontSize(Math.round(t.fontSize || 24));
+      setTextColor((t.fill as string) || "#1B0D0F");
+      setIsBold(t.fontWeight === "bold" || t.fontWeight === "700" || t.fontWeight === "800");
+      setIsItalic(t.fontStyle === "italic");
+      setTextAlign((t.textAlign as "left" | "center" | "right") || "center");
+    }
+    canvas.requestRenderAll();
+  };
+
+  const inspectorTabs = [
+    ...(specsTabContent ? [{ id: "specs" as const, label: "Specs", Icon: SlidersHorizontal }] : []),
+    { id: "text" as const, label: "Text", Icon: Type },
+    { id: "logo" as const, label: "Logo", Icon: ImageIcon },
+    { id: "method" as const, label: "Finish", Icon: Sparkles },
+    { id: "align" as const, label: "Align", Icon: Move },
+    { id: "bulk" as const, label: "Bulk", Icon: Layers },
+  ];
+
   const studioShell = (
     <div
       className={
         mode === "modal"
           ? "fixed inset-0 z-200 flex flex-col overflow-hidden bg-[#12080a] font-sans text-[#fff8eb]"
-          : "flex min-h-160 flex-col overflow-hidden rounded-3xl border border-[#e5bf68]/30 bg-[#12080a] font-sans text-[#fff8eb] shadow-[0_24px_54px_rgb(20_8_10/32%)] lg:h-[calc(100svh-12.5rem)] lg:min-h-150 lg:max-h-205"
+          : "flex flex-col rounded-3xl border border-[#e5bf68]/30 bg-[#12080a] font-sans text-[#fff8eb] shadow-[0_24px_54px_rgb(20_8_10/32%)] md:h-[calc(100svh-10.5rem)] md:min-h-[600px] md:max-h-[860px] md:overflow-hidden"
       }
       role={mode === "modal" ? "dialog" : undefined}
       aria-modal={mode === "modal" ? "true" : undefined}
       aria-label={`Customize ${productName}`}
     >
       {/* ── TOP HEADER BAR ── */}
-      <header className="z-30 flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#1b0d0f] px-3 py-2 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <header className="z-30 flex min-h-13 shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[#1b0d0f] px-2.5 py-2 sm:px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {mode === "modal" && onClose ? (
             <button
               type="button"
               onClick={onClose}
-              className="flex min-h-10 min-w-10 items-center justify-center rounded-xl text-[#fff8eb]/75 transition-colors hover:bg-white/10 hover:text-white"
+              className="flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-xl text-[#fff8eb]/75 transition-colors hover:bg-white/10 hover:text-white"
               aria-label="Close customizer"
             >
               <X className="size-5" />
             </button>
+          ) : onChangePiece ? (
+            <button
+              type="button"
+              onClick={onChangePiece}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-[11px] font-semibold text-[#f2d58e] transition-colors hover:border-[#e5bf68] hover:bg-white/10 sm:px-2.5 sm:text-xs"
+            >
+              <ArrowLeft className="size-3.5" />
+              <span className="hidden sm:inline">Change Piece</span>
+            </button>
           ) : null}
-          <div className="min-w-0">
-            <h1 className="truncate font-display text-sm font-semibold text-[#fff8eb] md:text-base">
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate font-display text-xs font-semibold text-[#fff8eb] sm:text-sm md:text-base">
               {productName}
             </h1>
-            <p className="flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#e5bf68]">
+            <p className="flex items-center gap-1.5 truncate font-mono text-[10px] font-medium text-[#e5bf68] sm:text-[11px]">
               <span
-                className="size-2 rounded-full"
+                className="size-2 shrink-0 rounded-full"
                 style={{ backgroundColor: activeMethodMeta.swatch }}
               />
-              {activeMethodMeta.label}
-              {parsedBulkNames.length > 0 ? ` · ${parsedBulkNames.length} names` : ""}
+              <span className="truncate">
+                {activeMethodMeta.label}
+                {parsedBulkNames.length > 0 ? ` · ${parsedBulkNames.length} names` : ""}
+              </span>
             </p>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {headerRight}
           {userObjects.length > 0 ? (
             <button
               type="button"
               onClick={clearCanvas}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs text-[#fff8eb]/75 transition-colors hover:bg-white/5 hover:text-red-400"
+              aria-label="Reset canvas"
+              className="inline-flex min-h-9 items-center gap-1 rounded-xl px-2 text-xs text-[#fff8eb]/75 transition-colors hover:bg-white/5 hover:text-red-400"
             >
               <RefreshCw className="size-3.5" />
               <span className="hidden sm:inline">Reset</span>
@@ -1148,7 +1309,7 @@ export default function LiveCustomizer({
             type="button"
             onClick={() => void handleSave()}
             disabled={saving || userObjects.length === 0 || saved}
-            className={`flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-md transition-all md:px-5 md:text-sm ${
+            className={`flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold shadow-md transition-all sm:min-h-10 sm:px-4 md:px-5 md:text-sm ${
               saved
                 ? "bg-emerald-600 text-white"
                 : userObjects.length === 0
@@ -1174,21 +1335,27 @@ export default function LiveCustomizer({
       </header>
 
       {/* ── MAIN WORKSPACE: STICKY CANVAS TOP ON MOBILE, SPLIT LEFT/RIGHT ON DESKTOP ── */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+      <div
+        className={`flex min-h-0 flex-1 flex-col md:flex-row ${
+          mode === "modal" ? "overflow-hidden" : "md:overflow-hidden"
+        }`}
+      >
         {/* PRODUCT STAGE */}
         <section
-          className={`relative flex shrink-0 flex-col items-center justify-center overflow-hidden bg-linear-to-b from-[#1b0d0f] to-[#12080a] p-3 sm:p-5 md:h-auto md:flex-1 ${
-            mode === "embedded" ? "h-85 sm:h-100" : "h-[45vh]"
+          className={`flex shrink-0 flex-col items-center justify-center bg-linear-to-b from-[#1b0d0f] to-[#12080a] p-2.5 sm:p-4 md:static md:h-auto md:flex-1 ${
+            mode === "embedded"
+              ? "sticky top-14 z-20 h-[36svh] min-h-[240px] max-h-[340px] rounded-t-3xl md:max-h-none md:rounded-none"
+              : "relative h-[43vh]"
           }`}
         >
-          {/* Dynamic Print Zone Guide Bar */}
-          <div className="z-20 mb-2.5 flex flex-wrap items-center justify-center gap-1.5">
-            <span className="mr-1 font-mono text-[11px] font-semibold text-[#fff8eb]/70">
-              Print Zone:
+          {/* Single-Line Scrollable Print Zone Guide Bar */}
+          <div className="no-scrollbar z-20 mb-2 flex w-full max-w-full items-center justify-start gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap sm:justify-center">
+            <span className="mr-0.5 shrink-0 font-mono text-[10px] font-semibold text-[#fff8eb]/70">
+              Zone:
             </span>
             {(
               [
-                { id: "plate", label: "Lower Plate" },
+                { id: "plate", label: defaultPlate ? "Piece Plate" : "Lower Plate" },
                 { id: "center", label: "Center" },
                 { id: "wide", label: "Wide" },
                 { id: "full", label: "Full" },
@@ -1198,9 +1365,9 @@ export default function LiveCustomizer({
                 key={p.id}
                 type="button"
                 onClick={() => applyGuidePreset(p.id)}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                   showGuide && guidePreset === p.id
-                    ? "border-[#712125] bg-[#712125] text-[#fff8eb]"
+                    ? "border-[#c79a32] bg-[#712125] text-[#fff8eb]"
                     : "border-white/12 bg-white/5 text-[#fff8eb]/80 hover:bg-white/10"
                 }`}
               >
@@ -1210,26 +1377,26 @@ export default function LiveCustomizer({
             <button
               type="button"
               onClick={toggleAdjustGuide}
-              className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+              className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                 adjustingGuide
                   ? "border-[#e5bf68] bg-[#c79a32] text-[#230c0f]"
                   : "border-white/12 bg-white/5 text-[#e5bf68] hover:bg-white/10"
               }`}
             >
-              {adjustingGuide ? "Done Resizing" : "Move / Resize"}
+              {adjustingGuide ? "Done" : "Resize"}
             </button>
             <button
               type="button"
               onClick={toggleGuideVisibility}
-              className="rounded-full border border-white/12 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-[#fff8eb]/80 transition-colors hover:bg-white/10"
+              className="shrink-0 rounded-full border border-white/12 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-[#fff8eb]/80 transition-colors hover:bg-white/10"
             >
-              {showGuide ? "Hide Guide" : "Show Guide"}
+              {showGuide ? "Hide" : "Show"}
             </button>
           </div>
 
           <div
             ref={containerRef}
-            className={`relative h-full max-h-75 w-full max-w-xs overflow-hidden rounded-2xl border border-[#e5bf68]/25 bg-[#fbf7ef] shadow-2xl sm:max-h-105 sm:max-w-md md:max-h-135 md:max-w-lg md:rounded-3xl lg:max-w-xl ${
+            className={`relative min-h-0 w-full max-w-[min(100%,360px)] flex-1 overflow-hidden rounded-2xl border border-[#e5bf68]/25 bg-[#fbf7ef] shadow-2xl sm:max-w-md md:flex-none md:max-h-135 md:max-w-lg md:rounded-3xl lg:max-w-xl ${
               CANVAS_ASPECT[materialType] ?? CANVAS_ASPECT.default
             }`}
           >
@@ -1237,12 +1404,12 @@ export default function LiveCustomizer({
           </div>
 
           {/* Floating Stage Pill */}
-          <div className="z-20 mt-2.5 flex items-center gap-2 whitespace-nowrap rounded-full border border-white/12 bg-black/75 px-3 py-1.5 text-[11px] text-[#fff8eb]/85 backdrop-blur-md">
+          <div className="z-20 mt-2 flex items-center gap-2 whitespace-nowrap rounded-full border border-white/12 bg-black/75 px-3 py-1 text-[11px] text-[#fff8eb]/85 backdrop-blur-md">
             <span>
               {userObjects.length} layer{userObjects.length !== 1 ? "s" : ""}
             </span>
             <span className="text-white/30">•</span>
-            <span className="font-medium text-[#e5bf68]">Drag canvas</span>
+            <span className="font-medium text-[#e5bf68]">Drag or pinch canvas</span>
             {selectedObject && (
               <>
                 <span className="text-white/30">•</span>
@@ -1258,24 +1425,23 @@ export default function LiveCustomizer({
           </div>
         </section>
 
-        {/* INSPECTOR SHEET (BOTTOM ON MOBILE, RIGHT SIDEBAR ON DESKTOP) */}
-        <aside className="flex min-h-0 w-full flex-1 flex-col border-t border-white/10 bg-[#1b0d0f] md:w-96 md:flex-none md:border-t-0 md:border-l lg:w-105">
+        {/* INSPECTOR SHEET (FLOWING BOTTOM ON MOBILE EMBEDDED, SIDEBAR ON DESKTOP) */}
+        <aside
+          className={`flex w-full flex-col border-t border-white/10 bg-[#1b0d0f] md:min-h-0 md:w-96 md:flex-none md:border-t-0 md:border-l lg:w-108 ${
+            mode === "modal" ? "min-h-0 flex-1" : "flex-1 md:flex-none"
+          }`}
+        >
           {/* Thumb-Friendly Segmented Tabs */}
-          <nav className="flex shrink-0 items-center gap-1 border-b border-white/10 bg-[#12080a]/80 p-1.5">
-            {(
-              [
-                { id: "text", label: "Text", Icon: Type },
-                { id: "logo", label: "Logo", Icon: ImageIcon },
-                { id: "method", label: "Finish", Icon: Sparkles },
-                { id: "align", label: "Align", Icon: Move },
-                { id: "bulk", label: "Bulk", Icon: Layers },
-              ] as const
-            ).map(({ id, label, Icon }) => (
+          <nav
+            aria-label="Studio tools"
+            className="no-scrollbar flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 bg-[#12080a]/90 p-1.5"
+          >
+            {inspectorTabs.map(({ id, label, Icon }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id)}
-                className={`flex min-h-10.5 flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition-all ${
+                className={`flex min-h-11 min-w-16 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold transition-all ${
                   activeTab === id
                     ? "bg-[#712125] text-[#fff8eb] shadow-sm"
                     : "text-[#fff8eb]/65 hover:bg-white/5 hover:text-[#fff8eb]"
@@ -1287,11 +1453,54 @@ export default function LiveCustomizer({
             ))}
           </nav>
 
-          {/* Scrollable Tool Controls */}
-          <div className="flex-1 space-y-5 overflow-y-auto p-4 md:p-5">
+          {/* Tool Controls Body */}
+          <div
+            className={`flex-1 space-y-5 p-4 md:overflow-y-auto md:p-5 ${
+              mode === "modal" ? "overflow-y-auto" : ""
+            }`}
+          >
+            {/* ── SPECS TAB (OPTIONAL FROM /custom) ── */}
+            {activeTab === "specs" && specsTabContent ? specsTabContent : null}
+
             {/* ── TEXT TAB ── */}
             {activeTab === "text" && (
               <div className="space-y-5">
+                {textLayers.length > 0 ? (
+                  <div>
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-[11px] font-bold tracking-wider text-[#fff8eb]/70 uppercase">
+                        Active Text Layers ({textLayers.length})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => addNewText("2026 Excellence")}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#e5bf68] hover:underline"
+                      >
+                        <Plus className="size-3" /> New line
+                      </button>
+                    </div>
+                    <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+                      {textLayers.map((layer, idx) => {
+                        const isCurrent = selectedObject === layer;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => selectCanvasObject(layer)}
+                            className={`max-w-44 shrink-0 truncate rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                              isCurrent
+                                ? "border-[#c79a32] bg-[#712125]/45 text-[#fff8eb]"
+                                : "border-white/12 bg-white/5 text-[#fff8eb]/75 hover:border-white/25"
+                            }`}
+                          >
+                            {idx + 1}. {layer.text?.trim() || "Empty line"}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
+
                 <div>
                   <label className="mb-2 block text-xs font-bold text-[#fff8eb]">
                     Engraving Text
@@ -1567,6 +1776,32 @@ export default function LiveCustomizer({
                           <AlignCenter className="size-3.5" /> Center
                         </button>
                       </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !preserveLogoColor;
+                          setPreserveLogoColor(next);
+                          if (canvas && selectedObject?.type === "image") {
+                            applyBrandingFilter(
+                              selectedObject as fabric.Image,
+                              brandingMethod,
+                              next,
+                            );
+                            canvas.renderAll();
+                          }
+                        }}
+                        className={`flex min-h-10 w-full items-center justify-between rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                          preserveLogoColor
+                            ? "border-[#c79a32] bg-[#712125]/35 text-[#f2d58e]"
+                            : "border-white/12 bg-white/5 text-[#fff8eb]/80 hover:bg-white/10"
+                        }`}
+                      >
+                        <span>Keep original brand colours</span>
+                        <span className="font-mono text-[10px]">
+                          {preserveLogoColor ? "ON" : "FINISH SIM"}
+                        </span>
+                      </button>
                     </div>
                   )}
               </div>
@@ -1727,7 +1962,13 @@ export default function LiveCustomizer({
           )}
 
           {inspectorFooter ? (
-            <div className="shrink-0 border-t border-white/10 bg-[#12080a] p-3.5 md:p-4">
+            <div
+              className={`shrink-0 border-t border-white/10 bg-[#12080a] p-3.5 md:p-4 ${
+                mode === "embedded"
+                  ? "sticky bottom-0 z-30 rounded-b-3xl md:static md:rounded-none"
+                  : ""
+              }`}
+            >
               {inspectorFooter}
             </div>
           ) : null}

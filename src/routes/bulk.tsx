@@ -8,6 +8,7 @@ import {
   ChevronRight,
   FileText,
   Layers,
+  MessageCircle,
   Minus,
   PackageCheck,
   PenTool,
@@ -25,7 +26,7 @@ import LiveCustomizer, { type CustomizationSavedDetail } from "@/components/Live
 import { AwardPreview } from "@/components/preview";
 import { QuoteForm } from "@/components/quote-form";
 import { TextArea } from "@/components/ui";
-import { BRAND } from "@/lib/brand";
+import { BRAND, buildBulkWhatsAppMessage, waLink } from "@/lib/brand";
 import { getBrandingMethod, getBrandingProfile } from "@/lib/branding";
 import {
   QTY_BREAKS,
@@ -40,13 +41,22 @@ import {
 import { useCatalog } from "@/lib/catalog/context";
 import { applyStudioDetailToEngraving, blankEngraving, useShop, type Engraving } from "@/lib/store";
 import { canonicalUrl } from "@/lib/seo";
+import { trackTelemetryEvent } from "@/lib/telemetry";
 import { cn, kes } from "@/lib/utils";
 
 export const Route = createFileRoute("/bulk")({
-  validateSearch: (raw: Record<string, unknown>): { slug?: string; step?: string } => ({
-    slug: typeof raw.slug === "string" && raw.slug.trim() ? raw.slug.trim() : undefined,
-    step: typeof raw.step === "string" && raw.step.trim() ? raw.step.trim() : undefined,
-  }),
+  validateSearch: (raw: Record<string, unknown>): { slug?: string; step?: string } => {
+    const rawStep =
+      typeof raw.step === "number"
+        ? String(raw.step)
+        : typeof raw.step === "string"
+          ? raw.step.trim()
+          : "";
+    return {
+      slug: typeof raw.slug === "string" && raw.slug.trim() ? raw.slug.trim() : undefined,
+      step: rawStep || undefined,
+    };
+  },
   component: BulkPage,
   head: () => ({
     meta: [
@@ -266,6 +276,38 @@ function BulkPage() {
     `Recipient roster: ${wordingMode === "roster" && names.length ? `${names.length} individual names` : "Uniform logo & text across all units"}`,
     `Estimated run total: ${kes(total)} (${kes(unit)}/each)`,
   ].join("\n");
+
+  const activeSizeLabel = effectiveSizeId
+    ? SIZES.find((s) => s.id === effectiveSizeId)?.label
+    : undefined;
+
+  const bulkWhatsAppHref = waLink(
+    buildBulkWhatsAppMessage({
+      productName: product.name,
+      sku: product.sku,
+      qty: orderQty,
+      sizeLabel: activeSizeLabel,
+      methodLabel: activeMethod?.label ?? "Laser Engraved",
+      sharedLine: line2,
+      subtitleLine: product.lines === 3 ? line3 : undefined,
+      wordingMode,
+      names,
+      studioDesignReady: Boolean(engraving.customPreviewUrl),
+      unitKes: kes(unit),
+      totalKes: kes(total),
+      savingsPct,
+      productUrl: canonicalUrl(`/shop/${product.slug}`),
+    }),
+  );
+
+  function handleBulkWhatsAppClick() {
+    trackTelemetryEvent({
+      eventType: "whatsapp_click",
+      path: "/bulk",
+      productSlug: product.slug,
+      meta: { qty: orderQty, totalKes: total },
+    });
+  }
 
   function handleAddBulkToCart() {
     if (!canProceedOrder) {
@@ -696,17 +738,29 @@ function BulkPage() {
                       <p className="mt-0.5 text-sm font-semibold">
                         {engraving.customPreviewUrl
                           ? engraving.customSummary || "Logo & custom layout ready"
-                          : "Upload your logo or place text live on the award"}
+                          : "Place art in Studio or attach AI / PDF / PNG on WhatsApp"}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setStudioOpen(true)}
-                      className="brass-sheen inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#c79a32] px-4 text-xs font-bold text-[#230c0f] hover:bg-[#d8ab43]"
-                    >
-                      <PenTool className="size-3.5" />
-                      {engraving.customPreviewUrl ? "Edit in Studio" : "Open Live Studio"}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setStudioOpen(true)}
+                        className="brass-sheen inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#c79a32] px-4 text-xs font-bold text-[#230c0f] hover:bg-[#d8ab43]"
+                      >
+                        <PenTool className="size-3.5" />
+                        {engraving.customPreviewUrl ? "Edit in Studio" : "Open Live Studio"}
+                      </button>
+                      <a
+                        href={bulkWhatsAppHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={handleBulkWhatsAppClick}
+                        className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-3.5 text-xs font-semibold text-emerald-100 no-underline transition-colors hover:border-emerald-300 hover:bg-emerald-500/25"
+                      >
+                        <MessageCircle className="size-3.5 text-emerald-300" />
+                        Share Artwork on WhatsApp
+                      </a>
+                    </div>
                   </div>
                 </div>
 
@@ -945,6 +999,33 @@ function BulkPage() {
                   </p>
                 </div>
 
+                {/* Direct WhatsApp Artwork & Details Handoff */}
+                <div className="mt-4">
+                  <a
+                    href={bulkWhatsAppHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={handleBulkWhatsAppClick}
+                    className="surface-soft flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-emerald-600/35 px-4 py-3 text-left no-underline transition-colors hover:border-emerald-600/70"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-600/15 text-emerald-700 dark:text-emerald-300">
+                        <MessageCircle className="size-4.5" />
+                      </span>
+                      <div>
+                        <p className="text-xs font-bold text-ink sm:text-sm">
+                          Share Artwork &amp; Run Details on WhatsApp
+                        </p>
+                        <p className="text-[11px] text-stone">
+                          Opens a pre-filled template so you can attach your logo (AI, PDF, PNG) or
+                          Excel name list directly.
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="size-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
+                  </a>
+                </div>
+
                 {/* Toggle Formal LPO / Quote Form */}
                 <div className="mt-6 border-t border-line/50 pt-5">
                   <button
@@ -1061,6 +1142,16 @@ function BulkPage() {
                 <p className="mt-1 text-xs text-ink-soft">
                   {activeMethod?.label ?? "Laser Engraved"} · Ready in ~{product.lead}d after proof
                 </p>
+                <a
+                  href={bulkWhatsAppHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={handleBulkWhatsAppClick}
+                  className="surface-card mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-emerald-600/35 px-3 text-xs font-semibold text-emerald-800 no-underline transition-colors hover:border-emerald-600/75 dark:text-emerald-300"
+                >
+                  <MessageCircle className="size-3.5 shrink-0" />
+                  Share Artwork &amp; Quote on WhatsApp
+                </a>
               </div>
             </div>
           </aside>
@@ -1294,6 +1385,7 @@ function BulkPage() {
           baseImage={product.image}
           productName={product.name}
           materialType={product.material}
+          defaultPlate={product.plate}
           initialLines={[names[0] ?? "", line2, product.lines === 3 ? line3 : ""]}
           initialMethod={activeMethod?.id}
           initialBulkNames={names}

@@ -729,7 +729,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </div>
         </footer>
       )}
-      {!open ? (
+      {!open && path !== "/custom" ? (
         <a
           href={waLink(WHATSAPP_ENQUIRY_TEMPLATE)}
           className={cn(
