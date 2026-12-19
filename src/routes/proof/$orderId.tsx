@@ -288,19 +288,30 @@ function ProofPage() {
         </ul>
 
         {locked ? (
-          <div className="crystal-glass mt-8 rounded-2xl border p-5">
-            <p className="text-sm text-ink-soft">
-              Approved wording is what we cut. If we miss it, we remake the piece. Follow the order
-              from the workshop steps.
+          <div className="crystal-glass mt-8 rounded-2xl border p-5 sm:p-6">
+            <p className="font-mono text-xs font-semibold tracking-wider text-emerald-800 uppercase">
+              Approved &amp; In Workshop Queue
             </p>
-            <Link
-              to="/orders/$orderId"
-              params={{ orderId: order.id }}
-              search={order.paymentReference ? { reference: order.paymentReference } : {}}
-              className="brass-sheen mt-4 inline-flex min-h-11 items-center rounded-xl bg-ink px-5 text-sm font-medium text-cream"
-            >
-              Track this order
-            </Link>
+            <p className="mt-1.5 text-sm text-ink-soft">
+              Approved wording is what we cut. If we miss it, we remake the piece. Follow live
+              production, QC photos, and rider dispatch on your order tracker.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link
+                to="/orders/$orderId"
+                params={{ orderId: order.id }}
+                search={order.paymentReference ? { reference: order.paymentReference } : {}}
+                className="brass-sheen inline-flex min-h-11 items-center rounded-xl bg-ink px-5 text-sm font-semibold text-cream no-underline"
+              >
+                Track Live Production &amp; Delivery →
+              </Link>
+              <Link
+                to="/shop"
+                className="inline-flex min-h-11 items-center rounded-xl border border-line bg-paper px-4 text-sm font-medium text-ink no-underline hover:border-brass"
+              >
+                Browse More Awards
+              </Link>
+            </div>
           </div>
         ) : (
           <div id="proof-actions" className="crystal-glass mt-8 grid gap-4 rounded-2xl border p-5">

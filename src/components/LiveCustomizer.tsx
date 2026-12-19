@@ -1520,56 +1520,41 @@ export default function LiveCustomizer({
       >
         {/* PRODUCT STAGE */}
         <section
-          className={`flex shrink-0 flex-col items-center justify-center bg-linear-to-b from-[#1b0d0f] to-[#12080a] p-2.5 sm:p-4 md:static md:h-auto md:flex-1 ${
+          className={`flex shrink-0 flex-col items-center justify-center bg-linear-to-b from-[#1b0d0f] to-[#12080a] p-2 sm:p-4 md:static md:h-auto md:flex-1 ${
             mode === "embedded"
-              ? "sticky top-14 z-20 h-[36svh] min-h-[240px] max-h-[340px] rounded-t-3xl md:max-h-none md:rounded-none"
+              ? "sticky top-14 z-20 h-[35svh] min-h-[225px] max-h-[330px] rounded-t-3xl md:max-h-none md:rounded-none"
               : "relative h-[43vh]"
           }`}
         >
-          {/* Single-Line Scrollable Print Zone Guide Bar */}
-          <div className="no-scrollbar z-20 mb-2 flex w-full max-w-full items-center justify-start gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap sm:justify-center">
-            <span className="mr-0.5 shrink-0 font-mono text-[10px] font-semibold text-[#fff8eb]/70">
-              Zone:
-            </span>
-            {(
-              [
-                { id: "plate", label: defaultPlate ? "Piece Plate" : "Lower Plate" },
-                { id: "center", label: "Center" },
-                { id: "wide", label: "Wide" },
-                { id: "full", label: "Full" },
-              ] as const
-            ).map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => applyGuidePreset(p.id)}
-                className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  showGuide && guidePreset === p.id
-                    ? "border-[#c79a32] bg-[#712125] text-[#fff8eb]"
-                    : "border-white/12 bg-white/5 text-[#fff8eb]/80 hover:bg-white/10"
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
+          {/* Clean Print Zone Controls (Resize & Guide Toggle only) */}
+          <div className="no-scrollbar z-20 mb-2 flex w-full max-w-full items-center justify-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap">
             <button
               type="button"
               onClick={toggleAdjustGuide}
-              className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+              className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
                 adjustingGuide
                   ? "border-[#e5bf68] bg-[#c79a32] text-[#230c0f]"
-                  : "border-white/12 bg-white/5 text-[#e5bf68] hover:bg-white/10"
+                  : "border-white/15 bg-white/8 text-[#e5bf68] hover:bg-white/15"
               }`}
             >
-              {adjustingGuide ? "Done" : "Resize"}
+              {adjustingGuide ? "Done Resizing Zone" : "Resize Print Zone"}
             </button>
             <button
               type="button"
               onClick={toggleGuideVisibility}
-              className="shrink-0 rounded-full border border-white/12 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-[#fff8eb]/80 transition-colors hover:bg-white/10"
+              className="shrink-0 rounded-full border border-white/15 bg-white/8 px-3 py-1 text-[11px] font-semibold text-[#fff8eb]/85 transition-colors hover:bg-white/15"
             >
-              {showGuide ? "Hide" : "Show"}
+              {showGuide ? "Hide Guide" : "Show Guide"}
             </button>
+            {showGuide && guidePreset === "custom" ? (
+              <button
+                type="button"
+                onClick={() => applyGuidePreset("plate")}
+                className="shrink-0 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-[#fff8eb]/75 transition-colors hover:bg-white/12"
+              >
+                Reset Zone
+              </button>
+            ) : null}
           </div>
 
           <div
@@ -1677,6 +1662,16 @@ export default function LiveCustomizer({
                 className="inline-flex shrink-0 items-center gap-1 rounded-full border border-red-400/35 bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-red-400 hover:bg-red-500/15"
               >
                 <Trash2 className="size-3" /> Delete
+              </button>
+            ) : null}
+            {userObjects.length > 0 ? (
+              <button
+                type="button"
+                onClick={clearCanvas}
+                title="Clear all text and logos to start fresh"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-[#fff8eb]/75 hover:bg-white/10"
+              >
+                <RefreshCw className="size-3" /> Reset
               </button>
             ) : null}
           </div>
