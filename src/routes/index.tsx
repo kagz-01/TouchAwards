@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 import { Finder } from "@/components/finder";
 import {
   BeforeAfterEngraveSlider,
   CeremonyDeadlineBand,
   HeroGalleryStage,
+  InstitutionalTrustBand,
   ProcessScrollAtelier,
 } from "@/components/home-theater";
 import { ProductCard } from "@/components/product-card";
@@ -33,7 +35,24 @@ export const Route = createFileRoute("/")({
 function Home() {
   const { products, occasions } = useCatalog();
   const { homeHero, craftShowcase } = useSiteContent();
-  const sellers = products.filter((p) => p.best).slice(0, 4);
+  const [collectionTab, setCollectionTab] = useState<
+    "best" | "crystal" | "metal" | "wood" | "medals" | "ready"
+  >("best");
+
+  const showcasedProducts = useMemo(() => {
+    if (collectionTab === "best") {
+      const best = products.filter((p) => p.best);
+      return (best.length ? best : products).slice(0, 8);
+    }
+    if (collectionTab === "ready") {
+      return products.filter((p) => p.ready).slice(0, 8);
+    }
+    if (collectionTab === "medals") {
+      return products.filter((p) => p.type === "medals").slice(0, 8);
+    }
+    return products.filter((p) => p.material === collectionTab).slice(0, 8);
+  }, [products, collectionTab]);
+
   const kenyan = products.filter((p) => p.kenyan).slice(0, 3);
   const finderRef = useScrollRevealRef<HTMLElement>();
   const occasionsRef = useScrollRevealRef<HTMLDivElement>();
@@ -45,10 +64,12 @@ function Home() {
     <div>
       <HeroGalleryStage products={products} homeHero={homeHero} />
 
+      <InstitutionalTrustBand />
+
       <section
         ref={finderRef}
         data-reveal
-        className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12"
+        className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12"
       >
         <div className="mb-4 flex items-end justify-between gap-4">
           <div>
@@ -114,8 +135,8 @@ function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 lg:pb-16">
-        <div className="mb-6 flex items-end justify-between gap-4">
+      <section className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 lg:pb-16">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
             <Eyebrow>Made personal with your message</Eyebrow>
             <h2 className="mt-2 font-display text-3xl sm:text-4xl">
@@ -130,12 +151,39 @@ function Home() {
             Browse all awards
           </Link>
         </div>
+
+        <div className="no-scrollbar mb-6 flex items-center gap-2 overflow-x-auto pb-1 whitespace-nowrap">
+          {(
+            [
+              { id: "best", label: "Best Sellers" },
+              { id: "crystal", label: "Optical Crystal" },
+              { id: "metal", label: "Metal & Brass" },
+              { id: "wood", label: "Wooden Plaques" },
+              { id: "medals", label: "Medals" },
+              { id: "ready", label: "48h Express" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setCollectionTab(tab.id)}
+              className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
+                collectionTab === tab.id
+                  ? "border-ink bg-ink text-cream"
+                  : "border-line bg-cream text-ink hover:border-brass"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         <div
           ref={showcaseRef}
           data-reveal-stagger
           className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-8 md:grid-cols-3 lg:grid-cols-4"
         >
-          {sellers.map((product) => (
+          {showcasedProducts.map((product) => (
             <ProductCard key={product.slug} product={product} />
           ))}
         </div>
