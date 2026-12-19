@@ -1,6 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { FileCheck2, Package } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { FileCheck2, Loader2, Package, Search } from "lucide-react";
+import { useState } from "react";
 import { BackLink } from "@/components/ui";
+import { getCustomerOrder } from "@/lib/payments/functions";
 import { ORDER_STAGES, useShop, useShopReady } from "@/lib/store";
 import { formatDay, kes } from "@/lib/utils";
 
@@ -13,8 +15,44 @@ export const Route = createFileRoute("/orders/")({
 
 function OrdersPage() {
   const ready = useShopReady();
+  const navigate = useNavigate();
   const orders = useShop((s) => s.orders);
   const quotes = useShop((s) => s.quotes);
+  const savePaidOrder = useShop((s) => s.savePaidOrder);
+
+  const [lookupOrderId, setLookupOrderId] = useState("");
+  const [lookupRef, setLookupRef] = useState("");
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [lookupError, setLookupError] = useState("");
+
+  async function handleLookup(e: React.FormEvent) {
+    e.preventDefault();
+    const oid = lookupOrderId.trim();
+    const ref = lookupRef.trim();
+    if (!oid || !ref) {
+      setLookupError("Enter both your Order ID and Paystack Reference (TA-...).");
+      return;
+    }
+    setLookupBusy(true);
+    setLookupError("");
+    try {
+      const found = await getCustomerOrder({ data: { orderId: oid, reference: ref } });
+      savePaidOrder(found);
+      void navigate({
+        to: "/orders/$orderId",
+        params: { orderId: found.id },
+        search: { reference: ref },
+      });
+    } catch (err) {
+      setLookupError(
+        err instanceof Error
+          ? err.message
+          : "No matching order found. Double-check your Order ID and TA-... reference.",
+      );
+    } finally {
+      setLookupBusy(false);
+    }
+  }
 
   if (!ready)
     return <p className="px-4 py-16 text-sm text-stone">Opening orders on this device…</p>;
@@ -45,6 +83,49 @@ function OrdersPage() {
       </section>
 
       <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+        <form
+          onSubmit={handleLookup}
+          className="mb-8 rounded-2xl border border-line bg-cream p-5 shadow-(--shadow-border)"
+        >
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brass-deep">
+            <Search className="size-3.5" aria-hidden="true" />
+            Find an order from any device
+          </div>
+          <p className="mt-1 text-xs text-ink-soft">
+            Ordered on another phone or computer? Enter your Order ID and Paystack reference (from
+            your receipt) to open your proof &amp; live tracker.
+          </p>
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-[1fr_1fr_auto]">
+            <input
+              type="text"
+              value={lookupOrderId}
+              onChange={(e) => setLookupOrderId(e.target.value)}
+              placeholder="Order ID (UUID)"
+              className="h-11 rounded-xl border border-line bg-paper px-3 text-xs text-ink focus:border-brass focus:outline-none"
+            />
+            <input
+              type="text"
+              value={lookupRef}
+              onChange={(e) => setLookupRef(e.target.value)}
+              placeholder="Paystack Ref (TA-...)"
+              className="h-11 rounded-xl border border-line bg-paper px-3 text-xs text-ink focus:border-brass focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={lookupBusy}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-ink px-5 text-xs font-bold text-cream hover:bg-ink-soft disabled:opacity-50"
+            >
+              {lookupBusy ? <Loader2 className="size-3.5 animate-spin" /> : null}
+              Track Order
+            </button>
+          </div>
+          {lookupError ? (
+            <p role="alert" className="mt-2 text-xs font-medium text-red-700">
+              {lookupError}
+            </p>
+          ) : null}
+        </form>
+
         {orders.length === 0 ? (
           <div className="rounded-2xl border border-line bg-cream p-8 shadow-(--shadow-border)">
             <p className="text-sm text-ink-soft">No orders saved on this browser yet.</p>
