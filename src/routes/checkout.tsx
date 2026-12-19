@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronDown, Lock, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ChevronDown, Lock, MessageCircle, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BackLink, Button, Eyebrow, Field, TextArea, TextInput } from "@/components/ui";
-import { BRAND } from "@/lib/brand";
+import { BRAND, waLink } from "@/lib/brand";
 import { ADDONS, SIZES, getProduct, lineTotal } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import { getCheckoutDeliverySlots } from "@/lib/delivery/functions";
@@ -11,7 +11,7 @@ import { effectiveQty, priceCart, priceCheckoutTotals } from "@/lib/pricing";
 import { startCheckout } from "@/lib/payments/functions";
 import { sanitizeLinesForServer, useShop, useShopReady, type OrderContact } from "@/lib/store";
 import { trackTelemetryEvent } from "@/lib/telemetry";
-import { formatDay, kes, readyDate } from "@/lib/utils";
+import { daysUntilDate, formatDay, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/checkout")({
   component: CheckoutPage,
@@ -158,7 +158,7 @@ function CheckoutPage() {
       const checkout = await startCheckout({
         data: {
           lines: sanitizeLinesForServer(lines),
-          contact: { ...contact, eventDate: "", email: contact.email.trim() },
+          contact: { ...contact, eventDate: contact.eventDate.trim(), email: contact.email.trim() },
           code: draft.code,
           deliverySlotId: selectedDeliverySlot?.id,
           acknowledgedTiming: false,
@@ -374,16 +374,59 @@ function CheckoutPage() {
             </div>
           ) : null}
 
-          <div className="mt-4">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Event / presentation date (optional)"
+              hint="Helps our workshop prioritize your proof & dispatch."
+            >
+              <TextInput
+                type="date"
+                className="rounded-xl"
+                value={contact.eventDate}
+                onChange={(e) => set("eventDate", e.target.value)}
+              />
+            </Field>
             <Field label="Note for the desk (optional)">
               <TextArea
                 className="rounded-xl"
-                placeholder="Building gate instructions, recipient contact, or engraving notes"
+                placeholder="Building gate, evening surprise instructions, or engraving notes"
                 value={contact.note}
                 onChange={(e) => set("note", e.target.value)}
               />
             </Field>
           </div>
+
+          {(() => {
+            const daysLeft = daysUntilDate(contact.eventDate);
+            if (daysLeft === null || daysLeft > 3 || daysLeft < 0) return null;
+            return (
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" />
+                  <div>
+                    <p className="font-bold">
+                      Urgent Date ({daysLeft === 0 ? "Today" : daysLeft === 1 ? "Tomorrow" : `In ${daysLeft} days`})
+                    </p>
+                    <p className="mt-0.5 leading-relaxed text-amber-900">
+                      For same-day, next-day, or evening presentations, confirm live blank &amp;
+                      engraver availability with our desk before paying.
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={waLink(
+                    `Hello TouchAwards, urgent event check:\n• Event Date: ${contact.eventDate}\n• Items: ${lines.length} line(s), Total: ${kes(checkoutTotal)}\n• Place: ${deliveryLabel}\nCan you confirm rush engraving & delivery?`,
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-bold text-white hover:bg-emerald-800"
+                >
+                  <MessageCircle className="size-3.5" aria-hidden="true" />
+                  Confirm Rush on WhatsApp
+                </a>
+              </div>
+            );
+          })()}
         </section>
 
         <section className="mt-5 rounded-2xl border border-line bg-cream p-4 sm:p-5">
