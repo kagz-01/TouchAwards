@@ -250,10 +250,15 @@ function CartPage() {
                 <dd className="font-display text-2xl tabular-nums">{kes(priced.total)}</dd>
               </div>
               {priced.deposit ? (
-                <div className="flex justify-between text-xs text-ink-soft">
-                  <dt>Deposit now (50%)</dt>
-                  <dd className="tabular-nums">{kes(priced.dueNow)}</dd>
+                <div className="flex justify-between rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs font-medium text-emerald-900">
+                  <dt>50% Deposit eligible (Pay now)</dt>
+                  <dd className="font-bold tabular-nums">{kes(priced.dueNow)}</dd>
                 </div>
+              ) : priced.total > 0 ? (
+                <p className="rounded-lg border border-line/70 bg-paper px-3 py-2 text-[11px] text-ink-soft">
+                  Add {kes(50_000 - priced.total)} more to unlock the{" "}
+                  <strong className="text-ink">50% production deposit</strong> option.
+                </p>
               ) : null}
             </dl>
 
