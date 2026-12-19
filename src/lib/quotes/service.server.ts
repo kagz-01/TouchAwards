@@ -3,6 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { authorizeAdminActor, type AdminActor } from "@/lib/auth/admin-desk.server";
 import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
 import { getSql } from "@/lib/db";
+import { env } from "@/lib/env.server";
 import {
   nextQuoteStatuses,
   quoteMetaSchema,
@@ -115,7 +116,81 @@ export async function createQuoteRequest(raw: unknown) {
   if (!inserted[0]) {
     throw new QuoteRequestError("Your quote request could not be saved. Please try again.", 500);
   }
+
+  void notifyAdminOfQuote({
+    id: inserted[0].id,
+    organisation: input.organisation,
+    name: input.name,
+    phone: input.phone,
+    email: normalizedEmail,
+    quantity: input.quantity,
+    budget: input.budget,
+    interest: input.interest,
+    eventDate: input.eventDate,
+    message: input.message,
+  });
+
   return { id: inserted[0].id };
+}
+
+async function notifyAdminOfQuote(quote: {
+  id: string;
+  organisation: string;
+  name: string;
+  phone: string;
+  email: string;
+  quantity: string;
+  budget: string;
+  interest: string;
+  eventDate: string;
+  message: string;
+}) {
+  const admins = (env("ADMIN_EMAILS") ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const apiKey = (env("RESEND_API_KEY") ?? "").trim();
+  const from = (env("RESEND_FROM_EMAIL") ?? "").trim();
+  if (!admins.length || !apiKey || !from) return;
+
+  const text = [
+    `New TouchAwards Bulk / LPO Quote Request (${quote.id})`,
+    ``,
+    `Organisation: ${quote.organisation || "Individual"}`,
+    `Contact: ${quote.name}`,
+    `Phone: ${quote.phone}`,
+    `Email: ${quote.email || "—"}`,
+    `Quantity: ${quote.quantity || "—"}`,
+    `Budget: ${quote.budget || "—"}`,
+    `Event date: ${quote.eventDate || "—"}`,
+    `Interest: ${quote.interest || "—"}`,
+    ``,
+    quote.message ? `Notes: ${quote.message}` : "",
+    ``,
+    `Open TouchAwards Desk → Quote requests to send an offer.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  try {
+    await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json",
+        "idempotency-key": `touchawards-quote-${quote.id}`,
+      },
+      body: JSON.stringify({
+        from,
+        to: admins,
+        subject: `New Bulk Quote · ${quote.organisation || quote.name} (${quote.quantity || "RFQ"})`,
+        text,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (err) {
+    console.error("[quotes] Admin quote alarm email failed:", err);
+  }
 }
 
 export async function getAdminQuoteRequests(adminEmail: AdminActor) {
