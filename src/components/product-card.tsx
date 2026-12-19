@@ -45,7 +45,7 @@ export function ProductCard({
 
         {product.ready ? (
           <span className="absolute top-3 left-3 z-10 rounded-lg bg-[#c79a32] px-2.5 py-1 text-[11px] font-semibold text-[#230c0f] shadow-xs">
-            Stocked blank
+            48h Express
           </span>
         ) : product.kenyan ? (
           <span className="absolute top-3 left-3 z-10 rounded-lg bg-[#1b0d0f]/90 px-2.5 py-1 text-[11px] font-semibold text-[#f2d58e] shadow-xs">
