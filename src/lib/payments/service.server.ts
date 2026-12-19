@@ -738,7 +738,8 @@ export async function confirmPaystackPayment(raw: unknown) {
 }
 
 export async function receivePaystackWebhook(request: Request) {
-  const secret = env("PAYSTACK_WEBHOOK_SECRET") ?? env("PAYSTACK_SECRET_KEY");
+  const secret =
+    (env("PAYSTACK_WEBHOOK_SECRET") ?? "").trim() || (env("PAYSTACK_SECRET_KEY") ?? "").trim();
   if (!secret) return new Response("Payment webhook is not configured.", { status: 503 });
   const rawBody = await request.text();
   if (rawBody.length > 1_000_000) return new Response("Payload too large.", { status: 413 });

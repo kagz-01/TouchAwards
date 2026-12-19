@@ -120,6 +120,36 @@ export const Route = createFileRoute("/admin")({
   }),
 });
 
+function playDeskAlarmChime() {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    for (const [offset, freq] of [
+      [0, 880],
+      [0.14, 1174.66],
+    ] as const) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + offset);
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.36);
+    }
+  } catch {
+    // Ignore autoplay restriction before user interaction
+  }
+}
+
 function badgeValue(overview: Overview | null, key?: OverviewBadgeKey): number {
   if (!overview || !key) return 0;
   if (key === "orders_attention") {
@@ -172,6 +202,7 @@ function AdminLayout() {
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [overview, setOverview] = useState<Overview | null>(null);
+  const prevOverviewRef = useRef<Overview | null>(null);
   const scrolled = useScrolled(8);
   const drawerRef = useRef<HTMLDivElement>(null);
 
@@ -297,15 +328,53 @@ function AdminLayout() {
   useEffect(() => {
     if (isLoginPage || sessionState !== "authorized") return;
     let active = true;
-    void getAdminOrderOverview()
-      .then((data) => {
-        if (active) setOverview(data);
-      })
-      .catch(() => undefined);
+
+    const pullOverview = () => {
+      void getAdminOrderOverview()
+        .then((data) => {
+          if (!active) return;
+          const prev = prevOverviewRef.current;
+          if (prev) {
+            const newPaid =
+              data.proof_decisions +
+              data.production_and_qc -
+              (prev.proof_decisions + prev.production_and_qc);
+            const newQuotes = data.quote_follow_up - prev.quote_follow_up;
+
+            if (newPaid > 0 || newQuotes > 0) {
+              playDeskAlarmChime();
+              const msg =
+                newPaid > 0 && newQuotes > 0
+                  ? `${newPaid} new paid order(s) & ${newQuotes} new bulk quote(s) arrived!`
+                  : newPaid > 0
+                    ? `${newPaid} new paid order(s) ready for proof review!`
+                    : `${newQuotes} new bulk quote request(s) arrived!`;
+              toast.success(msg, {
+                duration: 8000,
+                action: {
+                  label: newPaid > 0 ? "View orders" : "View quotes",
+                  onClick: () =>
+                    void navigate({ to: newPaid > 0 ? "/admin/payments" : "/admin/quotes" }),
+                },
+              });
+              if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+                new Notification("TouchAwards Desk Alert", { body: msg });
+              }
+            }
+          }
+          prevOverviewRef.current = data;
+          setOverview(data);
+        })
+        .catch(() => undefined);
+    };
+
+    pullOverview();
+    const timer = window.setInterval(pullOverview, 30_000);
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
-  }, [isLoginPage, pathname, sessionState]);
+  }, [isLoginPage, navigate, pathname, sessionState]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
