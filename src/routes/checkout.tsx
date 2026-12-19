@@ -3,6 +3,7 @@ import { AlertTriangle, ChevronDown, Lock, MessageCircle, ShieldCheck } from "lu
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BackLink, Button, Eyebrow, Field, TextArea, TextInput } from "@/components/ui";
+import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { BRAND, waLink } from "@/lib/brand";
 import { ADDONS, SIZES, getProduct, lineTotal } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/checkout")({
 
 function CheckoutPage() {
   const { products } = useCatalog();
+  const currentUser = useCurrentUser();
   const ready = useShopReady();
   const lines = useShop((s) => s.cart);
   const draft = useShop((s) => s.draft);
@@ -38,6 +40,39 @@ function CheckoutPage() {
     eventDate: "",
     note: "",
   });
+  const [showCorpFields, setShowCorpFields] = useState(false);
+
+  // Auto-fill from saved local contact and signed-in user for frictionless repeat checkout
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("ta-saved-contact");
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<OrderContact>;
+        setContact((prev) => ({
+          ...prev,
+          name: prev.name || saved.name || "",
+          phone: prev.phone || saved.phone || "",
+          email: prev.email || saved.email || "",
+          company: prev.company || saved.company || "",
+          kra: prev.kra || saved.kra || "",
+        }));
+        if (saved.company || saved.kra) {
+          setShowCorpFields(true);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!currentUser || currentUser.isDevFallback) return;
+    setContact((prev) => ({
+      ...prev,
+      name: prev.name || currentUser.displayName || "",
+      email: prev.email || currentUser.primaryEmail || "",
+    }));
+  }, [currentUser]);
   const [deliverySlots, setDeliverySlots] = useState<
     Awaited<ReturnType<typeof getCheckoutDeliverySlots>>
   >([]);
@@ -155,6 +190,20 @@ function CheckoutPage() {
     }
     setBusy(true);
     try {
+      try {
+        window.localStorage.setItem(
+          "ta-saved-contact",
+          JSON.stringify({
+            name: contact.name.trim(),
+            phone: contact.phone.trim(),
+            email: contact.email.trim(),
+            company: contact.company.trim(),
+            kra: contact.kra.trim(),
+          }),
+        );
+      } catch {
+        // ignore storage errors
+      }
       const checkout = await startCheckout({
         data: {
           lines: sanitizeLinesForServer(lines),
@@ -239,11 +288,19 @@ function CheckoutPage() {
         </p>
 
         <section className="mt-6 rounded-2xl border border-line bg-cream p-4 sm:p-5">
-          <h2 className="font-display text-xl">1. Contact &amp; organisation</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xl">1. Contact details</h2>
+            {currentUser && !currentUser.isDevFallback ? (
+              <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900">
+                Signed in as {currentUser.displayName || currentUser.primaryEmail}
+              </span>
+            ) : null}
+          </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field label="Your name">
               <TextInput
                 className="rounded-xl"
+                autoComplete="name"
                 value={contact.name}
                 onChange={(e) => set("name", e.target.value)}
                 required
@@ -252,40 +309,58 @@ function CheckoutPage() {
             <Field label="Phone / WhatsApp">
               <TextInput
                 className="rounded-xl"
+                autoComplete="tel"
                 inputMode="tel"
                 value={contact.phone}
                 onChange={(e) => set("phone", e.target.value)}
                 required
               />
             </Field>
-            <Field label="Email" hint="For your Paystack receipt and proof link">
-              <TextInput
-                type="email"
-                className="rounded-xl"
-                value={contact.email}
-                onChange={(e) => set("email", e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="Organisation (optional)">
-              <TextInput
-                className="rounded-xl"
-                value={contact.company}
-                onChange={(e) => set("company", e.target.value)}
-              />
-            </Field>
             <div className="sm:col-span-2">
-              <Field
-                label="KRA PIN (optional)"
-                hint="For company receipts. We do not invent a tax invoice number."
-              >
+              <Field label="Email" hint="For your Paystack receipt and proof link">
                 <TextInput
+                  type="email"
+                  autoComplete="email"
                   className="rounded-xl"
-                  value={contact.kra}
-                  onChange={(e) => set("kra", e.target.value.toUpperCase())}
+                  value={contact.email}
+                  onChange={(e) => set("email", e.target.value)}
+                  required
                 />
               </Field>
             </div>
+            <div className="sm:col-span-2">
+              <button
+                type="button"
+                onClick={() => setShowCorpFields((v) => !v)}
+                className="text-xs font-semibold text-brass-deep underline underline-offset-4 hover:text-ink"
+              >
+                {showCorpFields
+                  ? "− Hide company & KRA PIN details"
+                  : "+ Adding company / KRA PIN details? (Optional)"}
+              </button>
+            </div>
+            {showCorpFields ? (
+              <>
+                <Field label="Organisation (optional)">
+                  <TextInput
+                    className="rounded-xl"
+                    autoComplete="organization"
+                    value={contact.company}
+                    onChange={(e) => set("company", e.target.value)}
+                  />
+                </Field>
+                <Field
+                  label="KRA PIN (optional)"
+                  hint="For company receipts. We do not invent a tax invoice number."
+                >
+                  <TextInput
+                    className="rounded-xl"
+                    value={contact.kra}
+                    onChange={(e) => set("kra", e.target.value.toUpperCase())}
+                  />
+                </Field>
+              </>
+            ) : null}
           </div>
         </section>
 
