@@ -43,6 +43,7 @@ import { Route as OrdersIndexRouteImport } from './routes/orders/index'
 import { Route as OrdersOrderIdRouteImport } from './routes/orders/$orderId'
 import { Route as PaymentReturnRouteImport } from './routes/payment/return'
 import { Route as ProofOrderIdRouteImport } from './routes/proof/$orderId'
+import { Route as ResolveOrderIdRouteImport } from './routes/resolve/$orderId'
 import { Route as ShopIndexRouteImport } from './routes/shop/index'
 import { Route as ShopSlugRouteImport } from './routes/shop/$slug'
 
@@ -216,6 +217,11 @@ const ProofOrderIdRoute = ProofOrderIdRouteImport.update({
   path: '/proof/$orderId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResolveOrderIdRoute = ResolveOrderIdRouteImport.update({
+  id: '/resolve/$orderId',
+  path: '/resolve/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShopIndexRoute = ShopIndexRouteImport.update({
   id: '/shop/',
   path: '/shop/',
@@ -259,6 +265,7 @@ export interface FileRoutesByFullPath {
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/payment/return': typeof PaymentReturnRoute
   '/proof/$orderId': typeof ProofOrderIdRoute
+  '/resolve/$orderId': typeof ResolveOrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/inspiration/': typeof InspirationIndexRoute
@@ -296,6 +303,7 @@ export interface FileRoutesByTo {
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/payment/return': typeof PaymentReturnRoute
   '/proof/$orderId': typeof ProofOrderIdRoute
+  '/resolve/$orderId': typeof ResolveOrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/admin': typeof AdminIndexRoute
   '/inspiration': typeof InspirationIndexRoute
@@ -335,6 +343,7 @@ export interface FileRoutesById {
   '/orders/$orderId': typeof OrdersOrderIdRoute
   '/payment/return': typeof PaymentReturnRoute
   '/proof/$orderId': typeof ProofOrderIdRoute
+  '/resolve/$orderId': typeof ResolveOrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/inspiration/': typeof InspirationIndexRoute
@@ -375,6 +384,7 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/payment/return'
     | '/proof/$orderId'
+    | '/resolve/$orderId'
     | '/shop/$slug'
     | '/admin/'
     | '/inspiration/'
@@ -412,6 +422,7 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/payment/return'
     | '/proof/$orderId'
+    | '/resolve/$orderId'
     | '/shop/$slug'
     | '/admin'
     | '/inspiration'
@@ -450,6 +461,7 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/payment/return'
     | '/proof/$orderId'
+    | '/resolve/$orderId'
     | '/shop/$slug'
     | '/admin/'
     | '/inspiration/'
@@ -478,6 +490,7 @@ export interface RootRouteChildren {
   OrdersOrderIdRoute: typeof OrdersOrderIdRoute
   PaymentReturnRoute: typeof PaymentReturnRoute
   ProofOrderIdRoute: typeof ProofOrderIdRoute
+  ResolveOrderIdRoute: typeof ResolveOrderIdRoute
   ShopSlugRoute: typeof ShopSlugRoute
   InspirationIndexRoute: typeof InspirationIndexRoute
   OrdersIndexRoute: typeof OrdersIndexRoute
@@ -724,6 +737,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProofOrderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/resolve/$orderId': {
+      id: '/resolve/$orderId'
+      path: '/resolve/$orderId'
+      fullPath: '/resolve/$orderId'
+      preLoaderRoute: typeof ResolveOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shop/': {
       id: '/shop/'
       path: '/shop'
@@ -796,6 +816,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersOrderIdRoute: OrdersOrderIdRoute,
   PaymentReturnRoute: PaymentReturnRoute,
   ProofOrderIdRoute: ProofOrderIdRoute,
+  ResolveOrderIdRoute: ResolveOrderIdRoute,
   ShopSlugRoute: ShopSlugRoute,
   InspirationIndexRoute: InspirationIndexRoute,
   OrdersIndexRoute: OrdersIndexRoute,

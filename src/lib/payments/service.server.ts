@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { getRequest } from "@tanstack/react-start/server";
 import { getPublicCatalogData } from "@/lib/catalog/service.server";
 import { getProduct } from "@/lib/catalog";
@@ -11,14 +11,17 @@ import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
 import { authorizeAdminActor, type AdminActor } from "@/lib/auth/admin-desk.server";
 import { buildPaystackMetadata, toMinorUnits, verifyPaystackSignature } from "./core";
 import {
+  adminConciergeOfferSchema,
   adminCustomerNoteSchema,
   adminOrderLookupSchema,
   adminOrderListSchema,
   adminPreDispatchPhotoSchema,
+  adminReconcileSchema,
   adminReversalSchema,
   adminStatusSchema,
   checkoutInputSchema,
   customerOrderLookupSchema,
+  customerResolveActionSchema,
   paymentReferenceSchema,
   proofDecisionSchema,
   type CheckoutInput,
@@ -914,6 +917,7 @@ export async function getAdminPayments(adminEmail: AdminActor, raw: unknown) {
     OR ($1 = 'paid_active' AND o.payment_status = 'success' AND o.fulfillment_status NOT IN ('delivered', 'cancelled', 'refunded'))
     OR ($1 = 'payment_attention' AND o.payment_status <> 'success')
     OR ($1 = 'failed' AND o.payment_status = 'failed')
+    OR ($1 = 'manual_refund' AND o.refund_status = 'manual_required')
     OR o.fulfillment_status = $1
   )`;
   const search = `(
@@ -1468,7 +1472,11 @@ export async function reverseAdminOrderStatus(raw: unknown, adminActor: AdminAct
 
   let refundStatus = "";
   let refundMessage = "";
-  if (input.status === "refunded") {
+  const shouldRefund =
+    input.status === "refunded" ||
+    (input.status === "cancelled" && input.issueRefund === true && order.payment_status === "success");
+
+  if (shouldRefund) {
     const secret = (env("PAYSTACK_SECRET_KEY") ?? "").trim();
     const txRef = order.provider_transaction_id || order.payment_reference;
     if (!secret) {
@@ -1476,16 +1484,20 @@ export async function reverseAdminOrderStatus(raw: unknown, adminActor: AdminAct
       refundMessage = "PAYSTACK_SECRET_KEY not configured; reconcile customer refund manually.";
     } else {
       try {
+        const refundPayload: Record<string, unknown> = {
+          transaction: txRef,
+          customer_note: input.reason || "Order refunded via TouchAwards Desk",
+        };
+        if (input.refundAmountKes && input.refundAmountKes > 0) {
+          refundPayload.amount = toMinorUnits(input.refundAmountKes);
+        }
         const res = await fetch("https://api.paystack.co/refund", {
           method: "POST",
           headers: {
             authorization: `Bearer ${secret}`,
             "content-type": "application/json",
           },
-          body: JSON.stringify({
-            transaction: txRef,
-            customer_note: input.reason || "Order refunded via TouchAwards Desk",
-          }),
+          body: JSON.stringify(refundPayload),
         });
         const body = (await res.json().catch(() => ({}))) as PaystackResponse<{
           status?: string;
@@ -1493,6 +1505,9 @@ export async function reverseAdminOrderStatus(raw: unknown, adminActor: AdminAct
         if (res.ok && body.status) {
           refundStatus = "submitted";
           refundMessage = body.message || "Paystack refund submitted.";
+          if (input.refundAmountKes) {
+            refundMessage = `${refundMessage} (${input.refundAmountKes.toLocaleString()} KES)`;
+          }
         } else {
           refundStatus = "manual_required";
           refundMessage =
@@ -1509,8 +1524,8 @@ export async function reverseAdminOrderStatus(raw: unknown, adminActor: AdminAct
     `WITH updated_order AS (
        UPDATE store_orders
        SET fulfillment_status = $2,
-           refund_status = CASE WHEN $2 = 'refunded' THEN $7 ELSE refund_status END,
-           refund_message = CASE WHEN $2 = 'refunded' THEN $8 ELSE refund_message END,
+           refund_status = CASE WHEN $9::boolean THEN $7 ELSE refund_status END,
+           refund_message = CASE WHEN $9::boolean THEN $8 ELSE refund_message END,
            updated_at = now()
        WHERE id = $1
        RETURNING id
@@ -1523,7 +1538,8 @@ export async function reverseAdminOrderStatus(raw: unknown, adminActor: AdminAct
          'reason', $5::text,
          'admin_email', $6::text,
          'refund_status', $7::text,
-         'refund_message', $8::text
+         'refund_message', $8::text,
+         'refund_amount_kes', $10::int
        )
      FROM updated_order`,
     [
@@ -1535,6 +1551,8 @@ export async function reverseAdminOrderStatus(raw: unknown, adminActor: AdminAct
       actorLabel,
       refundStatus,
       refundMessage,
+      shouldRefund,
+      input.refundAmountKes ?? null,
     ],
   );
 
@@ -1629,4 +1647,529 @@ export async function searchAdminDesk(query: string, adminActor: AdminActor) {
     ),
   ]);
   return { orders, quotes, products };
+}
+
+/**
+ * Audit-logged manual status conversion with proof (e.g., failed -> refunded,
+ * pending -> approved via M-Pesa/Bank ref + optional proof screenshot).
+ * Never calls Paystack automatically.
+ */
+export async function reconcileAdminOrderStatus(raw: unknown, adminActor: AdminActor) {
+  const actorLabel = assertPaymentAdmin(
+    adminActor,
+    "You are not allowed to reconcile order statuses.",
+  );
+  const input = adminReconcileSchema.parse(raw);
+  const sql = await getSql();
+
+  const [order] = await sql.query<{
+    id: string;
+    payment_status: string;
+    fulfillment_status: string;
+    amount_paid_kes: number;
+  }>(
+    `SELECT id, payment_status, fulfillment_status, amount_paid_kes
+     FROM store_orders
+     WHERE id = $1`,
+    [input.orderId],
+  );
+  if (!order) throw new PaymentError("Order not found.", 404);
+
+  const nextPaymentStatus = input.toPaymentStatus ?? order.payment_status;
+  const isRefundTarget = input.toFulfillmentStatus === "refunded";
+  const isPaidFulfillment = ["proof", "change", "approved", "production", "check", "out", "delivered"].includes(
+    input.toFulfillmentStatus,
+  );
+  const effectivePaymentStatus =
+    input.toPaymentStatus ??
+    (isPaidFulfillment && order.payment_status !== "success" ? "success" : order.payment_status);
+
+  const refundMsg = isRefundTarget
+    ? `Reconciled via ${input.paymentMethod} · Ref: ${input.proofReference}${
+        input.amountKes > 0 ? ` (KES ${input.amountKes.toLocaleString()})` : ""
+      }`
+    : null;
+
+  await sql.query(
+    `WITH upd AS (
+       UPDATE store_orders
+       SET fulfillment_status = $2,
+           payment_status = $3,
+           amount_paid_kes = CASE
+             WHEN $3 = 'success' AND amount_paid_kes = 0 AND $4 > 0 THEN $4
+             ELSE amount_paid_kes
+           END,
+           paid_at = CASE
+             WHEN $3 = 'success' AND paid_at IS NULL THEN now()
+             ELSE paid_at
+           END,
+           refund_status = CASE WHEN $5::boolean THEN 'reconciled' ELSE refund_status END,
+           refund_message = CASE WHEN $5::boolean THEN $6 ELSE refund_message END,
+           updated_at = now()
+       WHERE id = $1
+       RETURNING id
+     )
+     INSERT INTO store_order_events (order_id, event_type, actor, details)
+     SELECT id, 'admin_order_reconciled', 'admin',
+       jsonb_build_object(
+         'fromFulfillment', $7::text,
+         'toFulfillment', $2::text,
+         'fromPayment', $8::text,
+         'toPayment', $3::text,
+         'paymentMethod', $9::text,
+         'amountKes', $4::int,
+         'proofReference', $10::text,
+         'proofUrl', $11::text,
+         'note', $12::text,
+         'admin_email', $13::text
+       )
+     FROM upd`,
+    [
+      input.orderId,
+      input.toFulfillmentStatus,
+      effectivePaymentStatus || nextPaymentStatus,
+      input.amountKes,
+      isRefundTarget,
+      refundMsg,
+      order.fulfillment_status,
+      order.payment_status,
+      input.paymentMethod,
+      input.proofReference,
+      input.proofUrl || "",
+      input.note || `Converted ${order.fulfillment_status} → ${input.toFulfillmentStatus} with proof`,
+      actorLabel,
+    ],
+  );
+
+  return {
+    orderId: input.orderId,
+    fulfillmentStatus: input.toFulfillmentStatus,
+    paymentStatus: effectivePaymentStatus,
+  };
+}
+
+/** Verifies all unpaid orders with Paystack first (recovering late payments) and removes genuine abandoned attempts. */
+export async function cleanupUnpaidAdminOrders(adminActor: AdminActor) {
+  assertPaymentAdmin(adminActor, "You are not allowed to clean up unpaid orders.");
+  const { secret } = assertPaymentConfiguration();
+  const sql = await getSql();
+
+  const unpaid = await sql.query<{ id: string; payment_reference: string }>(
+    `SELECT id, payment_reference
+     FROM store_orders
+     WHERE payment_status <> 'success'
+       AND fulfillment_status NOT IN ('cancelled', 'refunded')
+     ORDER BY created_at DESC
+     LIMIT 100`,
+  );
+
+  let recovered = 0;
+  let deleted = 0;
+
+  for (const row of unpaid) {
+    let isPaid = false;
+    try {
+      const tx = await verifyPaystackTransaction(row.payment_reference, secret);
+      if (tx.status === "success") {
+        await persistVerifiedTransaction(row.payment_reference, tx);
+        isPaid = true;
+        recovered++;
+      }
+    } catch {
+      // Reference not paid or never reached Paystack
+    }
+
+    if (!isPaid) {
+      await sql.query(
+        `DELETE FROM store_payment_notifications
+         WHERE payment_id IN (SELECT id FROM store_payments WHERE order_id = $1)`,
+        [row.id],
+      );
+      await sql.query(`DELETE FROM store_payments WHERE order_id = $1`, [row.id]);
+      await sql.query(`DELETE FROM store_order_events WHERE order_id = $1`, [row.id]);
+      await sql.query(`DELETE FROM store_orders WHERE id = $1 AND payment_status <> 'success'`, [
+        row.id,
+      ]);
+      deleted++;
+    }
+  }
+
+  return { checked: unpaid.length, recovered, deleted };
+}
+
+type ConciergeResolutionState = {
+  token: string;
+  status: "open" | "awaiting_topup" | "resolved";
+  reason: string;
+  suggestedSlugs: string[];
+  complimentaryTouch: string;
+  allowBrowseAll: boolean;
+  summary?: string;
+  pendingTopupRef?: string;
+  pendingNewSlug?: string;
+  pendingDiffKes?: number;
+};
+
+async function loadLatestConciergeEvent(orderId: string): Promise<ConciergeResolutionState | null> {
+  const sql = await getSql();
+  const [row] = await sql.query<{ details: ConciergeResolutionState }>(
+    `SELECT details
+     FROM store_order_events
+     WHERE order_id = $1
+       AND event_type IN ('admin_concierge_resolution', 'customer_concierge_resolved')
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [orderId],
+  );
+  return row?.details ?? null;
+}
+
+/** Saves or updates a Concierge Blank-Unavailable Swap link for an order. */
+export async function saveAdminConciergeResolution(raw: unknown, adminActor: AdminActor) {
+  const actorLabel = assertPaymentAdmin(
+    adminActor,
+    "You are not allowed to create concierge resolution links.",
+  );
+  const input = adminConciergeOfferSchema.parse(raw);
+  const sql = await getSql();
+
+  const [order] = await sql.query<{ id: string }>(
+    `SELECT id FROM store_orders WHERE id = $1`,
+    [input.orderId],
+  );
+  if (!order) throw new PaymentError("Order not found.", 404);
+
+  const existing = await loadLatestConciergeEvent(input.orderId);
+  const token = existing?.token || randomBytes(12).toString("hex");
+  const state: ConciergeResolutionState = {
+    token,
+    status: "open",
+    reason: input.reason,
+    suggestedSlugs: input.suggestedSlugs,
+    complimentaryTouch: input.complimentaryTouch,
+    allowBrowseAll: input.allowBrowseAll,
+  };
+
+  await sql.query(
+    `INSERT INTO store_order_events (order_id, event_type, actor, details)
+     VALUES ($1, 'admin_concierge_resolution', 'admin', $2::jsonb)`,
+    [input.orderId, JSON.stringify({ ...state, admin_email: actorLabel })],
+  );
+
+  const requestOrigin = new URL(getRequest().url).origin;
+  return {
+    token,
+    resolveUrl: `${requestOrigin}/resolve/${input.orderId}?token=${token}`,
+    state,
+  };
+}
+
+/** Public token-verified loader for /resolve/$orderId. */
+export async function getCustomerConciergeResolution(orderId: string, token: string) {
+  const sql = await getSql();
+  const [order] = await sql.query<{
+    id: string;
+    contact: OrderContact;
+    lines: CartLine[];
+    total_kes: number;
+    subtotal_kes: number;
+    delivery_fee_kes: number;
+    amount_paid_kes: number;
+    fulfillment_status: string;
+    payment_reference: string;
+  }>(
+    `SELECT id, contact, lines, total_kes, subtotal_kes, delivery_fee_kes,
+            amount_paid_kes, fulfillment_status, payment_reference
+     FROM store_orders
+     WHERE id = $1`,
+    [orderId],
+  );
+  if (!order) throw new PaymentError("Order not found.", 404);
+
+  const state = await loadLatestConciergeEvent(orderId);
+  if (!state || state.token !== token) {
+    throw new PaymentError("Concierge resolution link not found or expired.", 404);
+  }
+
+  const catalog = await getPublicCatalogData();
+  const activeProducts = catalog.products;
+  const suggestedProducts = state.suggestedSlugs
+    .map((slug) => activeProducts.find((p) => p.slug === slug))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+  const primaryLine = order.lines[0];
+  const paidItemsKes = Math.max(0, Number(order.subtotal_kes || order.total_kes - order.delivery_fee_kes));
+
+  return {
+    state,
+    order: {
+      id: order.id,
+      senderFirstName: (order.contact?.name || "Friend").split(" ")[0],
+      company: order.contact?.company || "",
+      currentSlug: primaryLine?.slug || "",
+      currentQty: primaryLine ? Math.max(primaryLine.qty, primaryLine.names.length, 1) : 1,
+      primaryLine: primaryLine ?? null,
+      paidItemsKes,
+      deliveryFeeKes: order.delivery_fee_kes,
+      paidTotalKes: order.amount_paid_kes || order.total_kes,
+      fulfillmentStatus: order.fulfillment_status,
+      paymentReference: order.payment_reference,
+    },
+    suggestedProducts,
+    catalogProducts: state.allowBrowseAll ? activeProducts : [],
+  };
+}
+
+/** Public token-verified action handler for /resolve/$orderId. */
+export async function applyCustomerConciergeResolution(raw: unknown) {
+  const input = customerResolveActionSchema.parse(raw);
+  const sql = await getSql();
+  const [order] = await sql.query<{
+    id: string;
+    contact: OrderContact;
+    lines: CartLine[];
+    total_kes: number;
+    subtotal_kes: number;
+    delivery_fee_kes: number;
+    amount_paid_kes: number;
+    payment_reference: string;
+    provider_transaction_id: string | null;
+  }>(
+    `SELECT o.id, o.contact, o.lines, o.total_kes, o.subtotal_kes, o.delivery_fee_kes,
+            o.amount_paid_kes, o.payment_reference, p.provider_transaction_id
+     FROM store_orders o
+     LEFT JOIN store_payments p ON p.order_id = o.id
+     WHERE o.id = $1
+     ORDER BY p.created_at DESC NULLS LAST
+     LIMIT 1`,
+    [input.orderId],
+  );
+  if (!order) throw new PaymentError("Order not found.", 404);
+
+  const state = await loadLatestConciergeEvent(input.orderId);
+  if (!state || state.token !== input.token) {
+    throw new PaymentError("Concierge resolution link not found or expired.", 404);
+  }
+  if (state.status === "resolved") {
+    return { state, alreadyResolved: true };
+  }
+
+  const catalog = await getPublicCatalogData();
+  const paidItemsKes = Math.max(0, Number(order.subtotal_kes || order.total_kes - order.delivery_fee_kes));
+
+  if (input.action === "confirm_topup") {
+    const ref = input.topupRef || state.pendingTopupRef;
+    if (!ref || state.pendingTopupRef !== ref || !state.pendingNewSlug) {
+      throw new PaymentError("Invalid top-up reference.", 400);
+    }
+    const { secret } = assertPaymentConfiguration();
+    const tx = await verifyPaystackTransaction(ref, secret);
+    if (tx.status !== "success") {
+      throw new PaymentError("Top-up payment not confirmed yet. Please wait a moment.", 409);
+    }
+
+    const replacement = getProduct(state.pendingNewSlug, catalog.products);
+    if (!replacement) throw new PaymentError("Replacement product no longer available.", 404);
+
+    const updatedLines = order.lines.map((l, idx) =>
+      idx === 0 ? { ...l, slug: replacement.slug } : l,
+    );
+    const diff = state.pendingDiffKes ?? 0;
+    const newTotal = order.total_kes + diff;
+
+    await sql.query(
+      `UPDATE store_orders
+       SET lines = $2::jsonb,
+           subtotal_kes = subtotal_kes + $3,
+           total_kes = $4,
+           amount_paid_kes = amount_paid_kes + $3,
+           fulfillment_status = 'proof',
+           proof_note = CASE
+             WHEN $5::text <> '' THEN COALESCE(proof_note, '') || E'\n[Concierge Bonus: ' || $5::text || ']'
+             ELSE proof_note
+           END,
+           updated_at = now()
+       WHERE id = $1`,
+      [order.id, JSON.stringify(updatedLines), diff, newTotal, state.complimentaryTouch],
+    );
+
+    const resolved: ConciergeResolutionState = {
+      ...state,
+      status: "resolved",
+      summary: `Swapped to ${replacement.name} (top-up ${diff.toLocaleString()} KES confirmed). Your order is back in Proof Review!`,
+    };
+    await sql.query(
+      `INSERT INTO store_order_events (order_id, event_type, actor, details)
+       VALUES ($1, 'customer_concierge_resolved', 'customer', $2::jsonb)`,
+      [order.id, JSON.stringify(resolved)],
+    );
+    return { state: resolved };
+  }
+
+  if (input.action === "swap") {
+    if (!input.newSlug) throw new PaymentError("Choose a replacement award.", 400);
+    const replacement = getProduct(input.newSlug, catalog.products);
+    if (!replacement) throw new PaymentError("Selected award is unavailable.", 404);
+
+    const primaryLine = order.lines[0];
+    const nextLines: CartLine[] = primaryLine
+      ? [{ ...primaryLine, slug: replacement.slug }, ...order.lines.slice(1)]
+      : [];
+    const priced = priceCart(nextLines, "", catalog.products);
+    const diff = Math.round(priced.total - paidItemsKes);
+
+    if (diff > 0) {
+      const { secret } = assertPaymentConfiguration();
+      const requestOrigin = new URL(getRequest().url).origin;
+      const topupRef = `TA-RES-${order.id.slice(0, 8)}-${Date.now()}`;
+      const callbackUrl = `${requestOrigin}/resolve/${order.id}?token=${input.token}&topup=1&ref=${topupRef}`;
+
+      const res = await fetch("https://api.paystack.co/transaction/initialize", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${secret}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          email: order.contact.email,
+          amount: toMinorUnits(diff),
+          currency: "KES",
+          reference: topupRef,
+          callback_url: callbackUrl,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as PaystackResponse<{
+        authorization_url?: string;
+      }>;
+      if (!res.ok || !json.status || !json.data?.authorization_url) {
+        throw new PaymentError("Could not initialize Paystack top-up.", 502);
+      }
+
+      const awaiting: ConciergeResolutionState = {
+        ...state,
+        status: "awaiting_topup",
+        pendingTopupRef: topupRef,
+        pendingNewSlug: replacement.slug,
+        pendingDiffKes: diff,
+        summary: `Awaiting ${diff.toLocaleString()} KES top-up for ${replacement.name}.`,
+      };
+      await sql.query(
+        `INSERT INTO store_order_events (order_id, event_type, actor, details)
+         VALUES ($1, 'admin_concierge_resolution', 'customer', $2::jsonb)`,
+        [order.id, JSON.stringify(awaiting)],
+      );
+
+      return {
+        requiresPayment: true,
+        redirectUrl: json.data.authorization_url,
+        diffKes: diff,
+        state: awaiting,
+      };
+    }
+
+    // Even swap or lesser-priced award (refund surplus if diff < 0)
+    const surplus = diff < 0 ? Math.abs(diff) : 0;
+    let surplusNote = "";
+    if (surplus > 0) {
+      const secret = (env("PAYSTACK_SECRET_KEY") ?? "").trim();
+      const txRef = order.provider_transaction_id || order.payment_reference;
+      if (secret) {
+        const refRes = await fetch("https://api.paystack.co/refund", {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${secret}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            transaction: txRef,
+            amount: toMinorUnits(surplus),
+            customer_note: `Award swap surplus refund for order ${order.id}`,
+          }),
+        });
+        const refJson = (await refRes.json().catch(() => ({}))) as PaystackResponse<unknown>;
+        surplusNote =
+          refRes.ok && refJson.status
+            ? ` Surplus ${surplus.toLocaleString()} KES refund queued via Paystack.`
+            : ` Surplus ${surplus.toLocaleString()} KES will be refunded manually via M-Pesa.`;
+      }
+    }
+
+    await sql.query(
+      `UPDATE store_orders
+       SET lines = $2::jsonb,
+           subtotal_kes = $3,
+           total_kes = $3 + delivery_fee_kes,
+           fulfillment_status = 'proof',
+           proof_note = CASE
+             WHEN $4::text <> '' THEN COALESCE(proof_note, '') || E'\n[Concierge Bonus: ' || $4::text || ']'
+             ELSE proof_note
+           END,
+           updated_at = now()
+       WHERE id = $1`,
+      [order.id, JSON.stringify(nextLines), priced.total, state.complimentaryTouch],
+    );
+
+    const resolved: ConciergeResolutionState = {
+      ...state,
+      status: "resolved",
+      summary: `Swapped to ${replacement.name}!${surplusNote} Your order is now in Proof Review.`,
+    };
+    await sql.query(
+      `INSERT INTO store_order_events (order_id, event_type, actor, details)
+       VALUES ($1, 'customer_concierge_resolved', 'customer', $2::jsonb)`,
+      [order.id, JSON.stringify(resolved)],
+    );
+    return { state: resolved };
+  }
+
+  // full_refund
+  const secret = (env("PAYSTACK_SECRET_KEY") ?? "").trim();
+  const txRef = order.provider_transaction_id || order.payment_reference;
+  let refundStatus = "manual_required";
+  let refundMessage = "Manual M-Pesa/Bank refund required.";
+  if (secret) {
+    const refRes = await fetch("https://api.paystack.co/refund", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${secret}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        transaction: txRef,
+        customer_note: `Customer requested full refund via concierge link (${order.id})`,
+      }),
+    });
+    const refJson = (await refRes.json().catch(() => ({}))) as PaystackResponse<unknown>;
+    if (refRes.ok && refJson.status) {
+      refundStatus = "submitted";
+      refundMessage = refJson.message || "Paystack refund submitted.";
+    } else {
+      refundMessage = refJson.message || refundMessage;
+    }
+  }
+
+  await sql.query(
+    `UPDATE store_orders
+     SET fulfillment_status = 'refunded',
+         refund_status = $2,
+         refund_message = $3,
+         updated_at = now()
+     WHERE id = $1`,
+    [order.id, refundStatus, refundMessage],
+  );
+
+  const resolved: ConciergeResolutionState = {
+    ...state,
+    status: "resolved",
+    summary:
+      refundStatus === "submitted"
+        ? `Full refund of ${(order.amount_paid_kes || order.total_kes).toLocaleString()} KES submitted via Paystack.`
+        : `Refund logged (${refundMessage}). Our team will settle via M-Pesa shortly.`,
+  };
+  await sql.query(
+    `INSERT INTO store_order_events (order_id, event_type, actor, details)
+     VALUES ($1, 'customer_concierge_resolved', 'customer', $2::jsonb)`,
+    [order.id, JSON.stringify(resolved)],
+  );
+  return { state: resolved };
 }

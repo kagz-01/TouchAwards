@@ -6,18 +6,26 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
+  FileCheck2,
+  HeartHandshake,
   Landmark,
   MessageCircle,
   Printer,
   RefreshCw,
   RotateCcw,
   Search,
+  Sparkles,
   Trash2,
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AdminImageUploader } from "@/components/admin-image-uploader";
+import {
+  AdminConciergeSwapModal,
+  AdminReconcileModal,
+  AdminReversalModal,
+} from "@/components/admin-order-modals";
 import { AdminErrorBanner, AdminPageHeader } from "@/components/admin-ui";
 import { Button } from "@/components/ui";
 import { getBrandingMethod } from "@/lib/branding";
@@ -26,11 +34,11 @@ import { ADDONS, SIZES, getProduct } from "@/lib/catalog";
 import { useCatalog } from "@/lib/catalog/context";
 import {
   attachAdminPreDispatchPhoto,
+  cleanupUnpaidOrders,
   getAdminPaystackSummary,
   listAdminPayments,
   removeAdminUnpaidOrder,
   resendAdminPaymentNotice,
-  reverseAdminOrder,
   setAdminOrderStatus,
   verifyAdminOrderPayment,
 } from "@/lib/payments/admin-functions";
@@ -125,10 +133,13 @@ function AdminPaymentsPage() {
   const [paystackSummary, setPaystackSummary] = useState<PaystackSummary | null>(null);
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
-  const [confirmReverseId, setConfirmReverseId] = useState<{
-    id: string;
+  const [reversalModalOrder, setReversalModalOrder] = useState<{
+    order: AdminPayment;
     mode: "cancelled" | "refunded";
   } | null>(null);
+  const [reconcileModalOrder, setReconcileModalOrder] = useState<AdminPayment | null>(null);
+  const [conciergeModalOrder, setConciergeModalOrder] = useState<AdminPayment | null>(null);
+  const [cleaningUnpaid, setCleaningUnpaid] = useState(false);
   const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<string | null>(null);
   const [totalCount, setTotalCount] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -238,23 +249,25 @@ function AdminPaymentsPage() {
     }
   }
 
-  async function handleReverse(orderId: string, mode: "cancelled" | "refunded") {
-    setBusyOrder(orderId);
+  async function handleCleanupUnpaid() {
+    if (
+      !window.confirm(
+        "Verify all unpaid orders with Paystack first (recovering any late payments) and permanently delete genuinely abandoned unpaid attempts?",
+      )
+    ) {
+      return;
+    }
+    setCleaningUnpaid(true);
     try {
-      const res = await reverseAdminOrder({ data: { orderId, status: mode, reason: "" } });
-      if (mode === "refunded") {
-        toast.success(
-          res.refundMessage ? `Marked refunded · ${res.refundMessage}` : "Order marked refunded.",
-        );
-      } else {
-        toast.success("Order cancelled.");
-      }
-      setConfirmReverseId(null);
+      const res = await cleanupUnpaidOrders();
+      toast.success(
+        `Checked ${res.checked} unpaid orders: ${res.recovered} recovered, ${res.deleted} abandoned removed.`,
+      );
       await refresh();
     } catch (reason) {
-      toast.error(reason instanceof Error ? reason.message : "Could not reverse order.");
+      toast.error(reason instanceof Error ? reason.message : "Cleanup failed.");
     } finally {
-      setBusyOrder("");
+      setCleaningUnpaid(false);
     }
   }
 
@@ -370,24 +383,35 @@ function AdminPaymentsPage() {
         onRefresh={() => void refresh()}
         refreshing={loading}
         actions={
-          <button
-            type="button"
-            onClick={() => setLedgerOpen((open) => !open)}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-brass/45 bg-cream px-3.5 text-xs font-semibold text-ink shadow-2xs transition-colors hover:border-brass"
-          >
-            <Landmark className="size-3.5 text-brass-deep" aria-hidden="true" />
-            <span>Paystack &amp; Bank Payouts</span>
-            {paystackSummary?.configured ? (
-              <span className="rounded-full bg-paper-deep px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink-soft">
-                {paystackSummary.isLiveKey ? "LIVE" : "TEST"}
-              </span>
-            ) : null}
-            {ledgerOpen ? (
-              <ChevronUp className="size-3.5 text-stone" />
-            ) : (
-              <ChevronDown className="size-3.5 text-stone" />
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={cleaningUnpaid}
+              onClick={() => void handleCleanupUnpaid()}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-cream px-3 text-xs font-semibold text-ink shadow-2xs transition-colors hover:border-red-300 hover:bg-red-50 disabled:opacity-50"
+            >
+              <Sparkles className={cn("size-3.5 text-brass-deep", cleaningUnpaid && "animate-spin")} />
+              {cleaningUnpaid ? "Syncing Paystack…" : "Sync & Clean Unpaid"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setLedgerOpen((open) => !open)}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-brass/45 bg-cream px-3.5 text-xs font-semibold text-ink shadow-2xs transition-colors hover:border-brass"
+            >
+              <Landmark className="size-3.5 text-brass-deep" aria-hidden="true" />
+              <span>Paystack &amp; Bank Payouts</span>
+              {paystackSummary?.configured ? (
+                <span className="rounded-full bg-paper-deep px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink-soft">
+                  {paystackSummary.isLiveKey ? "LIVE" : "TEST"}
+                </span>
+              ) : null}
+              {ledgerOpen ? (
+                <ChevronUp className="size-3.5 text-stone" />
+              ) : (
+                <ChevronDown className="size-3.5 text-stone" />
+              )}
+            </button>
+          </div>
         }
       />
 
@@ -787,47 +811,44 @@ function AdminPaymentsPage() {
                             Retry email
                           </Button>
                         ) : null}
+                        {payment.payment_status === "success" &&
+                        payment.fulfillment_status !== "cancelled" &&
+                        payment.fulfillment_status !== "refunded" ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="rounded-xl px-2.5 text-xs text-[#712125] hover:bg-[#712125]/10"
+                            disabled={busyOrder === payment.id}
+                            onClick={() => setConciergeModalOrder(payment)}
+                          >
+                            <HeartHandshake className="size-3.5" aria-hidden="true" />
+                            Blank Unavailable? Offer Swap
+                          </Button>
+                        ) : null}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="rounded-xl px-2.5 text-xs text-ink hover:bg-paper"
+                          disabled={busyOrder === payment.id}
+                          onClick={() => setReconcileModalOrder(payment)}
+                        >
+                          <FileCheck2 className="size-3.5 text-brass-deep" aria-hidden="true" />
+                          Convert Status with Proof
+                        </Button>
                         {payment.fulfillment_status !== "cancelled" &&
                         payment.fulfillment_status !== "refunded" ? (
-                          confirmReverseId?.id === payment.id ? (
-                            <div className="flex items-center gap-1.5 rounded-xl border border-red-300 bg-red-50 px-2.5 py-1 text-xs text-red-900">
-                              <span>
-                                Confirm{" "}
-                                {confirmReverseId.mode === "refunded"
-                                  ? "Paystack refund"
-                                  : "cancel"}
-                                ?
-                              </span>
-                              <button
-                                type="button"
-                                disabled={busyOrder === payment.id}
-                                onClick={() =>
-                                  void handleReverse(payment.id, confirmReverseId.mode)
-                                }
-                                className="rounded bg-red-700 px-2 py-0.5 font-semibold text-white hover:bg-red-800"
-                              >
-                                Yes
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmReverseId(null)}
-                                className="px-1 text-stone hover:text-ink"
-                              >
-                                No
-                              </button>
-                            </div>
-                          ) : payment.payment_status === "success" ? (
+                          payment.payment_status === "success" ? (
                             <Button
                               type="button"
                               variant="ghost"
                               className="rounded-xl px-2.5 text-xs text-amber-800 hover:bg-amber-50"
                               disabled={busyOrder === payment.id}
                               onClick={() =>
-                                setConfirmReverseId({ id: payment.id, mode: "refunded" })
+                                setReversalModalOrder({ order: payment, mode: "refunded" })
                               }
                             >
                               <RotateCcw className="size-3.5" aria-hidden="true" />
-                              Mark refunded
+                              Cancel / Refund
                             </Button>
                           ) : (
                             <Button
@@ -836,7 +857,7 @@ function AdminPaymentsPage() {
                               className="rounded-xl px-2.5 text-xs text-red-700 hover:bg-red-50"
                               disabled={busyOrder === payment.id}
                               onClick={() =>
-                                setConfirmReverseId({ id: payment.id, mode: "cancelled" })
+                                setReversalModalOrder({ order: payment, mode: "cancelled" })
                               }
                             >
                               <XCircle className="size-3.5" aria-hidden="true" />
@@ -1114,6 +1135,46 @@ function AdminPaymentsPage() {
             {loadingMore ? "Loading orders…" : "Load more orders"}
           </Button>
         </div>
+      ) : null}
+
+      {reversalModalOrder ? (
+        <AdminReversalModal
+          order={{
+            id: reversalModalOrder.order.id,
+            totalKes: reversalModalOrder.order.total_kes,
+            amountPaidKes: reversalModalOrder.order.amount_paid_kes,
+            paymentStatus: reversalModalOrder.order.payment_status,
+            customerName: reversalModalOrder.order.contact.name,
+          }}
+          initialMode={reversalModalOrder.mode}
+          onClose={() => setReversalModalOrder(null)}
+          onDone={refresh}
+        />
+      ) : null}
+
+      {reconcileModalOrder ? (
+        <AdminReconcileModal
+          order={{
+            id: reconcileModalOrder.id,
+            fulfillmentStatus: reconcileModalOrder.fulfillment_status,
+            paymentStatus: reconcileModalOrder.payment_status,
+            totalKes: reconcileModalOrder.amount_paid_kes || reconcileModalOrder.total_kes,
+          }}
+          onClose={() => setReconcileModalOrder(null)}
+          onDone={refresh}
+        />
+      ) : null}
+
+      {conciergeModalOrder ? (
+        <AdminConciergeSwapModal
+          order={{
+            id: conciergeModalOrder.id,
+            customerName: conciergeModalOrder.contact.name,
+            customerPhone: conciergeModalOrder.contact.phone,
+          }}
+          products={products}
+          onClose={() => setConciergeModalOrder(null)}
+        />
       ) : null}
     </div>
   );

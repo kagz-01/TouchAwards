@@ -8,10 +8,12 @@ import {
 } from "@/lib/delivery/input";
 import { quoteMetaSchema, quoteOfferSchema, quoteStatusSchema } from "@/lib/quotes/input";
 import {
+  adminConciergeOfferSchema,
   adminCustomerNoteSchema,
   adminOrderListSchema,
   adminOrderLookupSchema,
   adminPreDispatchPhotoSchema,
+  adminReconcileSchema,
   adminReversalSchema,
   adminStatusSchema,
 } from "./input";
@@ -185,4 +187,27 @@ export const quickSearchAdminDesk = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { searchAdminDesk } = await import("./service.server");
     return searchAdminDesk(data.query, context.adminActor);
+  });
+
+export const reconcileAdminOrder = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(adminReconcileSchema)
+  .handler(async ({ data, context }) => {
+    const { reconcileAdminOrderStatus } = await import("./service.server");
+    return reconcileAdminOrderStatus(data, context.adminActor);
+  });
+
+export const cleanupUnpaidOrders = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .handler(async ({ context }) => {
+    const { cleanupUnpaidAdminOrders } = await import("./service.server");
+    return cleanupUnpaidAdminOrders(context.adminActor);
+  });
+
+export const saveAdminConciergeOffer = createServerFn({ method: "POST" })
+  .middleware([adminMiddleware])
+  .validator(adminConciergeOfferSchema)
+  .handler(async ({ data, context }) => {
+    const { saveAdminConciergeResolution } = await import("./service.server");
+    return saveAdminConciergeResolution(data, context.adminActor);
   });

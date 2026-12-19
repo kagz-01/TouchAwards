@@ -18,6 +18,7 @@ export type QueueFilter =
   | "failed"
   | "cancelled"
   | "refunded"
+  | "manual_refund"
   | Exclude<OrderStatus, "received">;
 
 export const queueFilters: { id: QueueFilter; label: string }[] = [
@@ -25,6 +26,7 @@ export const queueFilters: { id: QueueFilter; label: string }[] = [
   { id: "paid_active", label: "Paid & active" },
   { id: "payment_attention", label: "Payment follow-up" },
   { id: "failed", label: "Failed payment" },
+  { id: "manual_refund", label: "Manual refund needed" },
   { id: "proof", label: "Proof review" },
   { id: "change", label: "Changes requested" },
   { id: "approved", label: "Approved" },
@@ -48,6 +50,11 @@ export function matchesFilter(payment: AdminQueuePayment, filter: QueueFilter) {
   }
   if (filter === "payment_attention") return payment.payment_status !== "success";
   if (filter === "failed") return payment.payment_status === "failed";
+  if (filter === "manual_refund") {
+    return (
+      (payment as AdminQueuePayment & { refund_status?: string }).refund_status === "manual_required"
+    );
+  }
   return payment.fulfillment_status === filter;
 }
 

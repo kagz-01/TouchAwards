@@ -105,6 +105,60 @@ export const adminReversalSchema = z.object({
   orderId: z.string().uuid(),
   status: z.enum(["cancelled", "refunded"]),
   reason: z.string().trim().max(300).default(""),
+  issueRefund: z.boolean().optional(),
+  refundAmountKes: z.number().int().positive().max(10_000_000).optional(),
+});
+
+export const adminReconcileSchema = z.object({
+  orderId: z.string().uuid(),
+  toFulfillmentStatus: z.enum([
+    "awaiting_payment",
+    "proof",
+    "change",
+    "approved",
+    "production",
+    "check",
+    "out",
+    "delivered",
+    "cancelled",
+    "refunded",
+  ]),
+  toPaymentStatus: z.enum(["initializing", "pending", "success", "failed"]).optional(),
+  paymentMethod: z.enum([
+    "mpesa_manual",
+    "paystack",
+    "bank_transfer",
+    "cash",
+    "other",
+  ]),
+  amountKes: z.number().int().min(0).max(10_000_000).default(0),
+  proofReference: z.string().trim().min(2).max(160),
+  proofUrl: z
+    .string()
+    .trim()
+    .max(600)
+    .refine((v) => !v || v.startsWith("https://") || v.startsWith("/"), {
+      message: "Proof URL must use HTTPS or a site-relative path.",
+    })
+    .optional()
+    .default(""),
+  note: z.string().trim().max(500).default(""),
+});
+
+export const adminConciergeOfferSchema = z.object({
+  orderId: z.string().uuid(),
+  reason: z.string().trim().min(5).max(600),
+  suggestedSlugs: z.array(z.string().trim().min(1).max(120)).max(6).default([]),
+  complimentaryTouch: z.string().trim().max(180).default(""),
+  allowBrowseAll: z.boolean().default(true),
+});
+
+export const customerResolveActionSchema = z.object({
+  orderId: z.string().uuid(),
+  token: z.string().trim().min(8).max(120),
+  action: z.enum(["swap", "confirm_topup", "full_refund"]),
+  newSlug: z.string().trim().max(120).optional(),
+  topupRef: z.string().trim().max(120).optional(),
 });
 
 export const adminPreDispatchPhotoSchema = z.object({
@@ -143,6 +197,7 @@ export const adminOrderListSchema = z.object({
       "delivered",
       "cancelled",
       "refunded",
+      "manual_refund",
     ])
     .default("all"),
   query: z.string().trim().max(120).default(""),
