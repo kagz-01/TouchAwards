@@ -253,16 +253,12 @@ function ProductPage() {
     });
   }
 
-  function addToCart() {
-    if (justAdded) {
-      void navigate({ to: "/cart" });
-      return;
-    }
+  function commitLineToCart() {
     if (hasLongNames) {
       toast.error(
         "Some recipient names exceed 24 characters. Please trim them inside Studio or Bulk Order.",
       );
-      return;
+      return false;
     }
     addLine({
       slug: selectedProduct.slug,
@@ -282,6 +278,15 @@ function ProductPage() {
       place: draft.place,
       town: draft.place === "upcountry" ? draft.town : "Nairobi",
     });
+    return true;
+  }
+
+  function addToCart() {
+    if (justAdded) {
+      void navigate({ to: "/cart" });
+      return;
+    }
+    if (!commitLineToCart()) return;
     setJustAdded(true);
     toast.success(`${selectedProduct.name} added to cart.`, {
       action: {
@@ -289,6 +294,11 @@ function ProductPage() {
         onClick: () => void navigate({ to: "/cart" }),
       },
     });
+  }
+
+  function expressCheckout() {
+    if (!justAdded && !commitLineToCart()) return;
+    void navigate({ to: "/checkout" });
   }
 
   return (
@@ -666,16 +676,25 @@ function ProductPage() {
               </div>
             </div>
 
-            {/* Action 1: Primary Buy Button */}
+            {/* Action 1: Primary Buy & Express Checkout Buttons */}
             <div className="space-y-2">
-              <button
-                type="button"
-                onClick={addToCart}
-                className="brass-sheen flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-[#c79a32] px-6 text-base font-bold text-[#230c0f] shadow-[0_10px_28px_rgb(199_154_50/28%)] transition-all hover:bg-[#d8ab43] active:scale-[0.99]"
-              >
-                {justAdded ? <Check className="size-5" /> : <ShoppingBag className="size-4" />}
-                {justAdded ? "Added to Cart — Review Cart" : `Buy / Order Now — ${kes(total)}`}
-              </button>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={addToCart}
+                  className="brass-sheen flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-[#c79a32] px-4 text-sm font-bold text-[#230c0f] shadow-[0_10px_28px_rgb(199_154_50/28%)] transition-all hover:bg-[#d8ab43] active:scale-[0.99]"
+                >
+                  {justAdded ? <Check className="size-4" /> : <ShoppingBag className="size-4" />}
+                  {justAdded ? "In Cart — View Cart" : `Add to Cart — ${kes(total)}`}
+                </button>
+                <button
+                  type="button"
+                  onClick={expressCheckout}
+                  className="flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 text-sm font-bold text-cream shadow-sm transition-all hover:bg-ink-soft active:scale-[0.99]"
+                >
+                  Express Checkout →
+                </button>
+              </div>
               <p className="text-center text-xs text-stone">
                 Free digital engraving proof · Nationwide Kenya delivery
               </p>
