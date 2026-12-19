@@ -36,6 +36,19 @@ export function readyDate(lead: number, place: PlaceId, from = new Date()) {
   return addBusinessDays(from, proof + lead + ship);
 }
 
+export function isRushEligible(lead: number, qty: number, ready?: boolean) {
+  return qty <= 5 && (Boolean(ready) || lead <= 3);
+}
+
+export function daysUntilDate(dateStr: string): number | null {
+  if (!dateStr) return null;
+  const target = new Date(`${dateStr}T12:00:00`);
+  if (Number.isNaN(target.getTime())) return null;
+  const now = new Date();
+  now.setHours(12, 0, 0, 0);
+  return Math.round((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+}
+
 export function uid(prefix: string) {
   const n = Math.random().toString(36).slice(2, 6).toUpperCase();
   const t = Date.now().toString().slice(-4);

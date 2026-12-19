@@ -7,12 +7,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  MessageCircle,
   Minus,
   PenTool,
   Plus,
   Ruler,
   Scale,
   ShoppingBag,
+  Sparkles,
   Star,
   X,
 } from "lucide-react";
@@ -21,7 +23,7 @@ import { toast } from "sonner";
 import LiveCustomizer, { type CustomizationSavedDetail } from "@/components/LiveCustomizer";
 import { ProductCard } from "@/components/product-card";
 import { getApprovedCustomerReviews } from "@/lib/reviews/functions";
-import { BRAND } from "@/lib/brand";
+import { BRAND, waLink } from "@/lib/brand";
 import { getBrandingMethod } from "@/lib/branding";
 import { SIZES, materialLabel, relatedProducts, unitPrice } from "@/lib/catalog";
 import { getPublicCatalog } from "@/lib/catalog/functions";
@@ -29,7 +31,7 @@ import { useCatalog } from "@/lib/catalog/context";
 import { applyStudioDetailToEngraving, blankEngraving, useShop, useShopReady } from "@/lib/store";
 import { canonicalUrl, serializeJsonLd } from "@/lib/seo";
 import { trackTelemetryEvent } from "@/lib/telemetry";
-import { cn, formatDay, kes, readyDate } from "@/lib/utils";
+import { cn, formatDay, isRushEligible, kes, readyDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/shop/$slug")({
   loader: async ({ params }) => {
@@ -89,6 +91,9 @@ function ProductPage() {
   const [isHovering, setIsHovering] = useState(false);
   const [zoomStyle, setZoomStyle] = useState<CSSProperties>({});
   const [justAdded, setJustAdded] = useState(false);
+  const [rushOpen, setRushOpen] = useState(false);
+  const [rushEventDate, setRushEventDate] = useState("");
+  const [rushArea, setRushArea] = useState("Nairobi CBD / Westlands");
   const [reviews, setReviews] = useState<ProductReviewItem[]>([]);
   const [reviewsLoaded, setReviewsLoaded] = useState(false);
 
@@ -511,11 +516,82 @@ function ProductPage() {
                 <Camera className="size-3.5 text-brass-deep" aria-hidden="true" />
                 Proof before cutting
               </div>
-              <div className="surface-card inline-flex items-center gap-1.5 rounded-full border border-line/65 px-3 py-1.5 text-xs font-semibold text-ink-soft shadow-2xs">
-                <Clock className="size-3.5 text-stone" aria-hidden="true" />
-                Ready {formatDay(eta)} ({selectedProduct.lead}d)
-              </div>
+              {isRushEligible(selectedProduct.lead, orderQty, selectedProduct.ready) ? (
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 shadow-2xs">
+                  <Sparkles className="size-3.5 text-emerald-700" aria-hidden="true" />
+                  24–48h Express Eligible (1–5 pcs)
+                </div>
+              ) : (
+                <div className="surface-card inline-flex items-center gap-1.5 rounded-full border border-line/65 px-3 py-1.5 text-xs font-semibold text-ink-soft shadow-2xs">
+                  <Clock className="size-3.5 text-stone" aria-hidden="true" />
+                  Ready {formatDay(eta)} ({selectedProduct.lead}d)
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setRushOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-brass/55 bg-paper px-3 py-1.5 text-xs font-semibold text-brass-deep hover:border-brass"
+              >
+                <Clock className="size-3.5" aria-hidden="true" />
+                Need it sooner or tonight?
+              </button>
             </div>
+
+            {rushOpen ? (
+              <div className="rounded-2xl border border-brass/45 bg-cream p-4 shadow-2xs space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-ink">
+                      Tight deadline or same-day / evening presentation?
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-ink-soft">
+                      Single pieces &amp; stocked blanks can often be engraved in 24h (or same-day for
+                      Nairobi evening surprises). Confirm live workshop stock on WhatsApp before paying.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRushOpen(false)}
+                    className="rounded-lg p-1 text-stone hover:bg-paper"
+                    aria-label="Close rush check"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="text-[11px] font-semibold text-stone">
+                    Event / presentation date
+                    <input
+                      type="date"
+                      value={rushEventDate}
+                      onChange={(e) => setRushEventDate(e.target.value)}
+                      className="mt-1 h-9 w-full rounded-xl border border-line bg-paper px-2.5 text-xs text-ink"
+                    />
+                  </label>
+                  <label className="text-[11px] font-semibold text-stone">
+                    Delivery area / evening drop-off
+                    <input
+                      type="text"
+                      value={rushArea}
+                      onChange={(e) => setRushArea(e.target.value)}
+                      placeholder="e.g. Westlands, Kilimani, Park Towers"
+                      className="mt-1 h-9 w-full rounded-xl border border-line bg-paper px-2.5 text-xs text-ink"
+                    />
+                  </label>
+                </div>
+                <a
+                  href={waLink(
+                    `Hello TouchAwards, I need a RUSH availability check:\n• Award: ${selectedProduct.name} (${selectedProduct.sku})\n• Qty: ${orderQty}\n• Event/Presentation Date: ${rushEventDate || "Within 24–72h"}\n• Area / Timing: ${rushArea}\nCan we engrave and deliver on time?`,
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-bold text-white hover:bg-emerald-800"
+                >
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                  Confirm Live Rush Stock on WhatsApp
+                </a>
+              </div>
+            ) : null}
 
             {/* About This Award Card */}
             <div className="surface-card rounded-2xl border border-line/65 p-5 shadow-2xs">

@@ -4,6 +4,7 @@ import {
   Award,
   CheckCircle2,
   Clock,
+  MessageCircle,
   MoveHorizontal,
   Pause,
   Play,
@@ -12,6 +13,7 @@ import {
   Truck,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { waLink } from "@/lib/brand";
 import { AwardPreview } from "@/components/preview";
 import { DEFAULT_CRAFT_SHOWCASE, type CraftShowcaseItem } from "@/lib/content/defaults";
 import { CeremonialMarquee } from "@/components/ui";
@@ -892,13 +894,26 @@ export function CeremonyDeadlineBand() {
               <p className="mt-2 font-display text-2xl text-[#fff8eb]">{scenario.turnaround}</p>
               <p className="mt-1 font-mono text-xs text-[#fff8eb]/70">{scenario.qtyHint}</p>
             </div>
-            <Link
-              to="/shop"
-              search={{ ready: "1" }}
-              className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#f2d58e] hover:underline"
-            >
-              Browse express-ready awards <Award className="size-3.5" aria-hidden="true" />
-            </Link>
+            <div className="mt-4 flex flex-col gap-2">
+              <Link
+                to="/shop"
+                search={{ ready: "1" }}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#f2d58e] hover:underline"
+              >
+                Browse express-ready awards <Award className="size-3.5" aria-hidden="true" />
+              </Link>
+              <a
+                href={waLink(
+                  `Hello TouchAwards, I have an urgent event (${scenario.label}) and need to check live rush stock & same/next-day engraving.`,
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-600"
+              >
+                <MessageCircle className="size-3.5" aria-hidden="true" />
+                Need it in 24–48h? Check Rush Stock
+              </a>
+            </div>
           </div>
         </div>
       </div>
