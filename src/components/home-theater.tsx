@@ -106,12 +106,18 @@ export function HeroGalleryStage({
         aria-hidden="true"
       />
 
-      <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-4 pt-6 pb-8 sm:px-6 sm:pt-10 lg:min-h-156 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-12">
+      <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-4 pt-6 pb-6 sm:px-6 sm:pt-10 lg:min-h-148 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-10">
         <div className="hero-enter min-w-0 lg:col-span-6">
-          <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/5 px-3 py-1.5 backdrop-blur-sm">
-            <span className="size-2 shrink-0 rounded-full bg-[#e5bf68]" aria-hidden="true" />
-            <span className="truncate font-mono text-[11px] font-medium tracking-[0.16em] text-[#f2d58e] uppercase">
-              {homeHero.eyebrow || "Nairobi Awards Atelier"}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#e5bf68]/30 bg-white/5 px-3 py-1.5 backdrop-blur-sm">
+              <span className="size-2 shrink-0 rounded-full bg-[#e5bf68]" aria-hidden="true" />
+              <span className="truncate font-mono text-[11px] font-medium tracking-[0.16em] text-[#f2d58e] uppercase">
+                {homeHero.eyebrow || "Nairobi Awards Atelier"}
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-emerald-300 uppercase">
+              <Sparkles className="size-3" aria-hidden="true" />
+              48h Nairobi Express
             </span>
           </div>
 
@@ -255,6 +261,50 @@ export function HeroGalleryStage({
         </div>
       </div>
 
+      {/* Ceremony Mood / Intent Quick-Route Bar */}
+      <div className="relative z-10 border-t border-white/10 bg-black/25 px-4 py-3 backdrop-blur-sm sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto pb-0.5 whitespace-nowrap no-scrollbar">
+          <span className="shrink-0 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#f2d58e]/75 uppercase">
+            Who are you honouring?
+          </span>
+          <Link
+            to="/occasion/$slug"
+            params={{ slug: "corporate" }}
+            className="shrink-0 rounded-full border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-[#fff8eb] transition-colors hover:border-[#e5bf68] hover:bg-white/12"
+          >
+            Corporate Excellence
+          </Link>
+          <Link
+            to="/occasion/$slug"
+            params={{ slug: "sports" }}
+            className="shrink-0 rounded-full border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-[#fff8eb] transition-colors hover:border-[#e5bf68] hover:bg-white/12"
+          >
+            Sports &amp; Tournaments
+          </Link>
+          <Link
+            to="/occasion/$slug"
+            params={{ slug: "school" }}
+            className="shrink-0 rounded-full border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-[#fff8eb] transition-colors hover:border-[#e5bf68] hover:bg-white/12"
+          >
+            School Prize-Giving
+          </Link>
+          <Link
+            to="/shop"
+            search={{ sort: "best" }}
+            className="shrink-0 rounded-full border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-[#fff8eb] transition-colors hover:border-[#e5bf68] hover:bg-white/12"
+          >
+            Long Service &amp; Gala
+          </Link>
+          <Link
+            to="/custom"
+            className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[#e5bf68]/45 bg-[#c79a32]/20 px-3 py-1.5 text-xs font-semibold text-[#f2d58e] transition-colors hover:bg-[#c79a32]/30"
+          >
+            <Sparkles className="size-3" aria-hidden="true" />
+            Custom Studio
+          </Link>
+        </div>
+      </div>
+
       <CeremonialMarquee
         ariaLabel="TouchAwards quality guarantees and Nairobi services"
         className="border-t border-white/10 bg-[#140709]/85 text-[#f2d58e]"
@@ -267,6 +317,52 @@ export function HeroGalleryStage({
           { label: "Bulk recipient lists", detail: "SCHOOLS & TEAMS" },
         ]}
       />
+    </section>
+  );
+}
+
+export function InstitutionalTrustBand() {
+  const pillars = [
+    {
+      Icon: ShieldCheck,
+      title: "Proof-Before-Cut Guarantee",
+      detail: "We never engrave until you approve the live digital wording proof.",
+    },
+    {
+      Icon: Award,
+      title: "Trusted Across Kenya",
+      detail: "Serving corporates, universities, sports federations, NGOs & schools.",
+    },
+    {
+      Icon: Clock,
+      title: "48h Express Nairobi Blanks",
+      detail: "Ready-to-brand crystal, brass & wood stock dispatched from CBD.",
+    },
+    {
+      Icon: Truck,
+      title: "Event-Date Delivery Lock",
+      detail: "Scheduled Nairobi rider drop-off & upcountry courier tracking.",
+    },
+  ];
+
+  return (
+    <section
+      aria-label="TouchAwards institutional guarantees"
+      className="border-b border-line/70 bg-cream/90 px-4 py-5 sm:px-6"
+    >
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {pillars.map(({ Icon, title, detail }) => (
+          <div key={title} className="flex items-start gap-3">
+            <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-brass/35 bg-paper text-brass-deep">
+              <Icon className="size-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-ink">{title}</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-ink-soft">{detail}</p>
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
@@ -386,9 +482,10 @@ export function BeforeAfterEngraveSlider({
           <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
             <Link
               to="/custom"
+              search={linkedProduct ? { slug: linkedProduct.slug } : {}}
               className="brass-sheen inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink px-5 text-sm font-medium text-cream no-underline transition-transform hover:-translate-y-0.5"
             >
-              Personalise this piece <ArrowRight className="size-4" aria-hidden="true" />
+              Try your name on this piece <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             {linkedProduct ? (
               <Link
